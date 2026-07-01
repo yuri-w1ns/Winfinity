@@ -17,6 +17,9 @@ dist-ssr
 *.zip
 *.7z
 
+# Личные локальные настройки Claude Code (у каждого разработчика свои)
+.claude/settings.local.json
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

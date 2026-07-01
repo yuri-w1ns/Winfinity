@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { createId } from '../utils/id';
 
 const MainContent = ({
   tasks, setTasks,
@@ -186,12 +187,12 @@ const MainContent = ({
   const createItem = () => {
     if (newItem.title.trim()) {
       const item = {
-        id: Date.now(),
+        id: createId(),
         title: newItem.title.trim(),
         completed: false,
         icon: newItem.icon.trim() || '📝',
         folder: null,
-        order: Date.now(),
+        order: Date.now(), // порядок сортировки — это число, не идентификатор
         type: activeTab === 'goals' ? 'goal' : activeTab === 'plans' ? 'plan' : 'task',
         createdAt: new Date().toISOString(),
         completedAt: null,

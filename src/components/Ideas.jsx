@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createId } from '../utils/id';
 
 const Ideas = ({ onClose }) => {
   const [notes, setNotes] = useState(() => {
@@ -18,8 +19,8 @@ const Ideas = ({ onClose }) => {
 
   const addNote = () => {
     if (newNote.title.trim() && newNote.content.trim()) {
-      setNotes([{ 
-        id: Date.now(), 
+      setNotes([{
+        id: createId(),
         ...newNote,
         createdAt: new Date()
       }, ...notes]);
