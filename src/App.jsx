@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
 import MainContent from './components/MainContent';
 import RightPanel from './components/RightPanel';
@@ -17,15 +17,23 @@ import { useAppNavigation } from './hooks/useAppNavigation';
 import { useAchievements } from './hooks/useAchievements'; // Added import
 
 function App() {
-  // Navigation & UI State
+  // Роутинг: текущий раздел теперь живёт в адресной строке.
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // Sidebar подсвечивает активную кнопку по имени раздела — выводим его из URL.
+  // '/' -> 'tasks', '/calendar' -> 'calendar' и т.д.
+  const activeView = location.pathname === '/' ? 'tasks' : location.pathname.slice(1);
+
+  // Переход в раздел = смена адреса. Так работают «назад/вперёд» и ссылки.
+  const handleViewChange = (view) => navigate(view === 'tasks' ? '/' : `/${view}`);
+
+  // UI-состояние, не связанное с навигацией (правая панель, drag).
   const {
-    activeView,
-    isTransitioning,
     isRightPanelVisible,
     draggedTaskId,
     handleRightPanelEnter,
     handleRightPanelLeave,
-    handleViewChange,
     handleDragStart,
     handleDragEnd
   } = useAppNavigation();
@@ -73,39 +81,15 @@ function App() {
   // Achievements Hook
   const { unlockedAchievements, newlyUnlocked, clearNotification, allAchievements } = useAchievements(userStats); // Added hook call
 
-  // Derived UI State
-  const showRightPanel = useMemo(() =>
-    !['calendar', 'ideas', 'settings', 'achievements'].includes(activeView), // Modified to include 'achievements'
-    [activeView]
-  );
+  // Правая панель (папки) нужна только на главном экране задач.
+  const showRightPanel = location.pathname === '/';
 
-  // Content Selection
-  const content = useMemo(() => {
-    switch (activeView) {
-      case 'calendar':
-        return <Calendar onClose={() => handleViewChange('tasks')} />;
-      case 'ideas':
-        return <Ideas onClose={() => handleViewChange('tasks')} />;
-      case 'settings':
-        return (
-          <Settings
-            onClose={() => handleViewChange('tasks')}
-            userStats={userStats}
-            backgroundImage={backgroundImage}
-            setBackgroundImage={setBackgroundImage}
-            userAvatar={userAvatar}
-            setUserAvatar={setUserAvatar}
-          />
-        );
-      case 'achievements': // Added case for achievements
-        return (
-          <AchievementsView
-            achievements={allAchievements}
-            unlockedIds={unlockedAchievements}
-          />
-        );
-      default:
-        return (
+  // Каждому адресу — свой экран. Неизвестный адрес перенаправляем на главную.
+  const content = (
+    <Routes>
+      <Route
+        path="/"
+        element={
           <MainContent
             tasks={tasks}
             setTasks={setTasks}
@@ -119,29 +103,36 @@ function App() {
             onToggleTask={handleToggleTask}
             setTotalXP={setTotalXP}
           />
-        );
-    }
-  }, [
-    activeView,
-    tasks,
-    goals,
-    plans,
-    userStats,
-    backgroundImage,
-    userAvatar,
-    handleViewChange,
-    handleDragStart,
-    handleDragEnd,
-    handleToggleTask,
-    setTasks,
-    setGoals,
-    setPlans,
-    setBackgroundImage,
-    setUserAvatar,
-    setTotalXP,
-    allAchievements, // Added dependency
-    unlockedAchievements // Added dependency
-  ]);
+        }
+      />
+      <Route path="/calendar" element={<Calendar onClose={() => navigate('/')} />} />
+      <Route path="/ideas" element={<Ideas onClose={() => navigate('/')} />} />
+      <Route
+        path="/settings"
+        element={
+          <Settings
+            onClose={() => navigate('/')}
+            userStats={userStats}
+            backgroundImage={backgroundImage}
+            setBackgroundImage={setBackgroundImage}
+            userAvatar={userAvatar}
+            setUserAvatar={setUserAvatar}
+          />
+        }
+      />
+      <Route
+        path="/achievements"
+        element={
+          <AchievementsView
+            achievements={allAchievements}
+            unlockedIds={unlockedAchievements}
+          />
+        }
+      />
+      {/* Фолбэк: любой неизвестный путь -> главная */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
 
   return (
     <div className="min-h-screen relative flex items-center justify-center overflow-hidden">
@@ -222,14 +213,9 @@ function App() {
               onViewChange={handleViewChange}
             />
 
-            {/* Content */}
-            <div
-              className={`
-                flex-1 flex
-                transition-opacity duration-200 ease-out
-                ${isTransitioning ? 'opacity-0' : 'opacity-100'}
-              `}
-            >
+            {/* Content. key={pathname} перезапускает анимацию появления
+                при каждой смене раздела — мягкий fade-in вместо ручной задержки. */}
+            <div key={location.pathname} className="flex-1 flex animate-fade-in">
               {content}
             </div>
 
