@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createId } from '../utils/id';
 
 const Calendar = ({ onClose }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -67,7 +68,7 @@ const Calendar = ({ onClose }) => {
     if (newEventText.trim()) {
       const key = getDateKey(selectedDate);
       const newEvent = {
-        id: Date.now(),
+        id: createId(),
         text: newEventText.trim(),
         completed: false
       };

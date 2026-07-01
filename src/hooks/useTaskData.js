@@ -1,10 +1,11 @@
 import { useCallback } from 'react';
 import { useLocalStorage } from './useLocalStorage';
+import { createId } from '../utils/id';
 
 export function useTaskData(setTotalXP) {
     const [tasks, setTasks] = useLocalStorage('winfinity_tasks', [
         {
-            id: 1,
+            id: createId(),
             title: 'Разработать дизайн Winfinity',
             completed: false,
             folder: null,
@@ -15,7 +16,7 @@ export function useTaskData(setTotalXP) {
             completedAt: null
         },
         {
-            id: 2,
+            id: createId(),
             title: 'Встреча с командой',
             completed: true,
             folder: 'work',
@@ -26,7 +27,7 @@ export function useTaskData(setTotalXP) {
             completedAt: new Date(Date.now() - 43200000).toISOString()
         },
         {
-            id: 3,
+            id: createId(),
             title: 'Изучить React hooks',
             completed: false,
             folder: null,

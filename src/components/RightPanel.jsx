@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { createId } from '../utils/id';
 
 const RightPanel = ({ folders, tasks, setTasks, goals, setGoals, plans, setPlans, onAddFolder, onFolderClick, draggedTaskId }) => {
   const [isAddingFolder, setIsAddingFolder] = useState(false);
@@ -49,7 +50,7 @@ const RightPanel = ({ folders, tasks, setTasks, goals, setGoals, plans, setPlans
     }
 
     const newFolder = {
-      id: Date.now().toString(),
+      id: createId(),
       name: newFolderName.trim(),
       icon: newFolderIcon || '📁'
     };
