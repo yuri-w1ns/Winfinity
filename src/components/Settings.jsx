@@ -1,0 +1,386 @@
+import { useState } from 'react';
+
+const Settings = ({ onClose, userStats, setUserStats, backgroundImage, setBackgroundImage, userAvatar, setUserAvatar }) => {
+    const [profile, setProfile] = useState({
+        name: userStats.name,
+        email: 'yuri@winfinity.app'
+    });
+    // Локальный state для URL-инпута — не обновляем глобальный фон на каждую клавишу
+    const [bgUrlInput, setBgUrlInput] = useState(backgroundImage);
+
+    // Массив предустановленных иконок
+    const presetAvatars = [
+        '/icon/logo-alien.png',
+        '/icon/logo-bear.png',
+        '/icon/logo-ares.png',
+        '/icon/logo-zim.png',
+        '/icon/logo-wins.png'
+    ];
+
+    const handleImageUpload = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setBackgroundImage(reader.result);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    const handleAvatarUpload = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setUserAvatar(reader.result);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    const handleSaveProfile = () => {
+        setUserStats({
+            ...userStats,
+            name: profile.name
+        });
+    };
+
+    const presetBackgrounds = [
+        { id: 1, url: 'https://images.unsplash.com/photo-1557683316-973673baf926', name: 'Gradient 1' },
+        { id: 2, url: 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809', name: 'Gradient 2' },
+        { id: 3, url: 'https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d', name: 'Gradient 3' },
+        { id: 4, url: 'https://images.unsplash.com/photo-1561212044-bac5ef688a07', name: 'Nature' },
+    ];
+
+    return (
+        <div className="flex-1 flex flex-col p-6 overflow-y-auto">
+
+            {/* Header with Close Button */}
+            <div className="flex items-center justify-between mb-8">
+                <h2 className="text-2xl font-semibold text-gray-700 flex items-center gap-3">
+                    <span className="text-3xl">⚙️</span>
+                    Настройки
+                </h2>
+                <button
+                    onClick={onClose}
+                    className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-red-100 transition-all text-red-400 hover:text-red-600"
+                    title="Закрыть"
+                >
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div className="max-w-4xl mx-auto w-full space-y-6">
+
+                {/* Profile Section */}
+                <div
+                    className="settings-section"
+                    style={{
+                        background: 'rgba(255, 255, 255, 0.75)',
+                        borderRadius: '24px',
+                        border: '1px solid rgba(255, 255, 255, 0.8)',
+                        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.08)',
+                        padding: '32px',
+                    }}
+                >
+                    <h3 className="text-lg font-semibold text-gray-700 mb-6 flex items-center gap-2">
+                        <span>👤</span>
+                        Профиль
+                    </h3>
+
+                    {/* Avatar Upload Section */}
+                    <div className="mb-6 pb-6 border-b border-gray-100">
+                        <div className="flex items-start gap-6">
+                            {/* Current Avatar */}
+                            <div className="flex-shrink-0">
+                                <div className="relative group" style={{ width: '112px', height: '112px' }}>
+                                    <div className="w-full h-full rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center border-4 border-white shadow-lg overflow-hidden">
+                                        {userAvatar ? (
+                                            <img
+                                                src={userAvatar}
+                                                alt="Avatar"
+                                                className="w-full h-full object-cover"
+                                            />
+                                        ) : (
+                                            <span className="text-4xl font-bold text-white">
+                                                {profile.name.split(' ')[0][0]}
+                                            </span>
+                                        )}
+                                    </div>
+                                    {/* Hover overlay */}
+                                    <label
+                                        className="absolute top-0 left-0 w-full h-full bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                                        style={{ width: '112px', height: '112px' }}
+                                    >
+                                        <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        </svg>
+                                        <input
+                                            type="file"
+                                            accept="image/*"
+                                            onChange={handleAvatarUpload}
+                                            className="hidden"
+                                        />
+                                    </label>
+                                </div>
+                                <div className="mt-3 text-center" style={{ width: '112px' }}>
+                                    <p className="text-xs font-medium text-gray-700 mb-1">Фото профиля</p>
+                                    <p className="text-xs text-gray-400 mb-2">Нажмите, чтобы изменить</p>
+                                    {userAvatar && (
+                                        <button
+                                            onClick={() => setUserAvatar(null)}
+                                            className="text-xs text-red-500 hover:text-red-600 transition-colors"
+                                        >
+                                            Удалить
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Preset Avatars Gallery */}
+                            <div className="flex-1">
+                                <label className="text-sm font-medium text-gray-600 block mb-3">
+                                    Выберите готовую иконку
+                                </label>
+                                <div className="grid grid-cols-5 gap-3">
+                                    {presetAvatars.map((avatar, index) => (
+                                        <button
+                                            key={index}
+                                            onClick={() => setUserAvatar(avatar)}
+                                            className={`aspect-square rounded-2xl overflow-hidden border-2 transition-all hover:scale-105 ${userAvatar === avatar
+                                                ? 'border-purple-400 shadow-lg shadow-purple-200'
+                                                : 'border-gray-200 hover:border-purple-300'
+                                                }`}
+                                            style={{
+                                                animation: `iconFadeIn 0.3s ease-out ${index * 0.05}s both`
+                                            }}
+                                        >
+                                            <img
+                                                src={avatar}
+                                                alt={`Avatar ${index + 1}`}
+                                                className="w-full h-full object-cover"
+                                            />
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Profile Form */}
+                    <div className="space-y-4">
+                        <div>
+                            <label className="text-sm font-medium text-gray-600 block mb-2">Имя</label>
+                            <input
+                                type="text"
+                                className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-300 focus:bg-white transition-all placeholder:text-gray-400"
+                                value={profile.name}
+                                onChange={(e) => setProfile({ ...profile, name: e.target.value })}
+                            />
+                        </div>
+                        <div>
+                            <label className="text-sm font-medium text-gray-600 block mb-2">Email</label>
+                            <input
+                                type="email"
+                                className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-300 focus:bg-white transition-all placeholder:text-gray-400"
+                                value={profile.email}
+                                onChange={(e) => setProfile({ ...profile, email: e.target.value })}
+                            />
+                        </div>
+
+                        <button
+                            onClick={handleSaveProfile}
+                            className="w-full py-3 bg-gradient-to-r from-purple-200 to-purple-300 hover:from-purple-300 hover:to-purple-400 text-purple-700 font-medium text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md"
+                        >
+                            Сохранить профиль
+                        </button>
+                    </div>
+                </div>
+
+                {/* Background Section */}
+                <div
+                    className="settings-section"
+                    style={{
+                        background: 'rgba(255, 255, 255, 0.75)',
+                        borderRadius: '24px',
+                        border: '1px solid rgba(255, 255, 255, 0.8)',
+                        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.08)',
+                        padding: '32px',
+                    }}
+                >
+                    <h3 className="text-lg font-semibold text-gray-700 mb-6 flex items-center gap-2">
+                        <span>🖼️</span>
+                        Фон приложения
+                    </h3>
+
+                    {/* Upload Custom Image */}
+                    <div className="mb-6">
+                        <label className="text-sm font-medium text-gray-600 block mb-3">
+                            Загрузить свою картинку
+                        </label>
+                        <div className="relative">
+                            <input
+                                type="file"
+                                accept="image/*"
+                                onChange={handleImageUpload}
+                                id="bg-upload"
+                                className="hidden"
+                            />
+                            <label
+                                htmlFor="bg-upload"
+                                className="flex items-center justify-center gap-3 w-full py-4 px-4 bg-gray-50 border-2 border-dashed border-gray-300 hover:border-purple-400 rounded-xl cursor-pointer transition-all group"
+                            >
+                                <svg className="w-6 h-6 text-gray-400 group-hover:text-purple-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                                </svg>
+                                <span className="text-sm text-gray-600 group-hover:text-purple-600 font-medium">
+                                    Выберите файл или перетащите сюда
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    {/* Preset Backgrounds */}
+                    <div className="mb-6">
+                        <label className="text-sm font-medium text-gray-600 block mb-3">
+                            Готовые фоны
+                        </label>
+                        <div className="grid grid-cols-4 gap-3">
+                            {presetBackgrounds.map(bg => (
+                                <button
+                                    key={bg.id}
+                                    className={`aspect-video rounded-xl overflow-hidden border-2 transition-all ${backgroundImage === bg.url
+                                        ? 'border-purple-400 shadow-lg shadow-purple-200'
+                                        : 'border-gray-200 hover:border-purple-300'
+                                        }`}
+                                    onClick={() => setBackgroundImage(bg.url)}
+                                >
+                                    <img
+                                        src={bg.url}
+                                        alt={bg.name}
+                                        className="w-full h-full object-cover"
+                                    />
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* URL Input */}
+                    <div>
+                        <label className="text-sm font-medium text-gray-600 block mb-3">
+                            Или введите URL картинки
+                        </label>
+                        <input
+                            type="text"
+                            className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-300 focus:bg-white transition-all placeholder:text-gray-400"
+                            placeholder="https://example.com/image.jpg"
+                            value={bgUrlInput}
+                            onChange={(e) => setBgUrlInput(e.target.value)}
+                            onBlur={() => setBackgroundImage(bgUrlInput)}
+                            onKeyDown={(e) => e.key === 'Enter' && setBackgroundImage(bgUrlInput)}
+                        />
+                    </div>
+                </div>
+
+                {/* Danger Zone */}
+                <div
+                    className="settings-section"
+                    style={{
+                        background: 'linear-gradient(135deg, rgba(255, 245, 245, 0.9) 0%, rgba(254, 226, 226, 0.8) 100%)',
+                        borderRadius: '24px',
+                        border: '1px solid rgba(239, 68, 68, 0.3)',
+                        boxShadow: '0 8px 32px rgba(239, 68, 68, 0.1)',
+                        padding: '32px',
+                    }}
+                >
+                    <div className="flex items-start gap-4">
+                        <div className="w-12 h-12 rounded-xl bg-red-100 flex items-center justify-center flex-shrink-0">
+                            <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                            </svg>
+                        </div>
+                        <div className="flex-1">
+                            <h3 className="text-lg font-bold text-red-600 mb-2">
+                                Опасная зона
+                            </h3>
+                            <p className="text-sm text-red-700/80 mb-4 leading-relaxed">
+                                Сброс всех данных приложения приведёт к безвозвратному удалению:
+                            </p>
+                            <ul className="text-sm text-red-700/80 mb-6 space-y-1.5 ml-4">
+                                <li className="flex items-center gap-2">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                                    Всех заметок и идей
+                                </li>
+                                <li className="flex items-center gap-2">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                                    События календаря
+                                </li>
+                                <li className="flex items-center gap-2">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                                    Настроек профиля и фона
+                                </li>
+                                <li className="flex items-center gap-2">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                                    Фото профиля
+                                </li>
+                            </ul>
+                            <button
+                                onClick={() => {
+                                    if (confirm('⚠️ Вы уверены? Все данные будут безвозвратно удалены!\n\nЭто действие нельзя отменить.')) {
+                                        localStorage.clear();
+                                        window.location.reload();
+                                    }
+                                }}
+                                className="px-6 py-3 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-xl transition-all shadow-md hover:shadow-lg flex items-center gap-2"
+                            >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                                Сбросить все данные
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <style jsx>{`
+                @keyframes sectionFadeIn {
+                    0% {
+                        opacity: 0;
+                        transform: translateY(20px);
+                    }
+                    100% {
+                        opacity: 1;
+                        transform: translateY(0);
+                    }
+                }
+
+                @keyframes iconFadeIn {
+                    0% {
+                        opacity: 0;
+                        transform: scale(0.8);
+                    }
+                    100% {
+                        opacity: 1;
+                        transform: scale(1);
+                    }
+                }
+
+                .settings-section {
+                    transition: transform 0.3s ease, box-shadow 0.3s ease;
+                }
+
+                .settings-section:hover {
+                    transform: translateY(-2px);
+                    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.12);
+                }
+            `}</style>
+        </div>
+    );
+};
+
+export default Settings;

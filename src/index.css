@@ -1,0 +1,408 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(107, 114, 128, 0.1);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(107, 114, 128, 0.3);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(107, 114, 128, 0.5);
+}
+
+@layer components {
+
+  /* macOS Window Style */
+  .mac-window {
+    @apply bg-white/40 backdrop-blur-[16px] backdrop-saturate-[150%];
+    @apply relative overflow-hidden;
+    will-change: transform;
+    contain: layout style paint;
+  }
+
+  /* Cold Glass Card */
+  .glass-card {
+    @apply bg-white/40 backdrop-blur-[20px];
+    @apply border border-gray-300/30 rounded-xl;
+    @apply transition-all duration-200;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  }
+
+  .glass-card:hover {
+    @apply bg-white/50;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  }
+
+  /* Cassette Top */
+  .cassette-top {
+    @apply rounded-t-[12px];
+  }
+
+  .cassette-top::after {
+    content: '';
+    @apply absolute top-0 left-1/2 -translate-x-1/2 w-1/3 h-[3px];
+    @apply bg-gray-400/20 rounded-b-sm;
+  }
+
+  /* Simple Glass Icons */
+  .glass-icon-3d {
+    @apply w-12 h-12 flex items-center justify-center;
+    @apply bg-white/50 backdrop-blur-[10px] rounded-xl;
+    @apply text-xl;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  }
+
+  .glass-icon-3d:hover {
+    @apply bg-white/60 -translate-y-0.5;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+  }
+
+  .glass-icon-3d:active {
+    @apply translate-y-0 scale-[0.98];
+  }
+
+  .glass-icon-3d.small {
+    @apply w-8 h-8 text-sm;
+  }
+
+  .glass-icon-3d.large {
+    @apply w-20 h-20 text-4xl;
+  }
+
+  /* Glass Input */
+  .glass-input {
+    @apply bg-white/50 backdrop-blur-[10px];
+    @apply border border-gray-300/40 rounded-xl;
+    @apply px-4 py-3 text-sm text-gray-700;
+    @apply outline-none transition-all duration-200;
+    @apply placeholder:text-gray-400;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .glass-input:focus {
+    @apply bg-white/60 border-gray-400/50;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.08), 0 0 0 3px rgba(107, 114, 128, 0.1);
+  }
+
+  /* Progress Bar */
+  .progress-bar {
+    @apply h-2 bg-gray-200/50 rounded-full overflow-hidden;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+  }
+
+  .progress-fill {
+    @apply h-full rounded-full transition-all duration-500;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+
+  /* Task Item */
+  .task-item {
+    @apply bg-white/40 backdrop-blur-[15px];
+    @apply border border-gray-300/30 rounded-xl;
+    @apply p-4 transition-all duration-200;
+    @apply hover:bg-white/50;
+  }
+
+  .task-item:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  }
+
+  /* Folder Card */
+  .folder-card {
+    @apply bg-white/40 backdrop-blur-[15px];
+    @apply border border-gray-300/30 rounded-2xl;
+    @apply p-4 transition-all duration-200;
+    @apply hover:bg-white/50;
+  }
+
+  .folder-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  }
+
+  /* Tab Button */
+  .tab-button {
+    @apply px-6 py-3 text-sm font-medium transition-all relative;
+    @apply text-gray-500 hover:text-gray-700;
+  }
+
+  .tab-button.active {
+    @apply text-gray-800;
+  }
+
+  .tab-button.active::after {
+    content: '';
+    @apply absolute bottom-0 left-0 right-0 h-[2px];
+    @apply bg-gray-600 rounded-t-full;
+  }
+
+
+
+  /* Keyboard kbd styling */
+  kbd {
+    @apply inline-flex items-center justify-center;
+    @apply font-mono font-semibold;
+    @apply shadow-sm;
+  }
+
+  /* Fluid Glass Card (для модальных окон) */
+  .fluid-glass-card {
+    @apply bg-white/70 backdrop-blur-[30px] backdrop-saturate-[180%];
+    @apply border border-white/40 rounded-3xl;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .fluid-glass-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent);
+  }
+
+  .fluid-glass-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.1));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* Fluid Glass Item */
+  .fluid-glass-item {
+    @apply bg-white/50 backdrop-blur-[15px];
+    @apply border border-white/30 rounded-2xl;
+    @apply shadow-[0_2px_8px_rgba(0, 0, 0, 0.06)];
+    @apply transition-all duration-200;
+  }
+
+  .fluid-glass-item:hover {
+    @apply bg-white/70 shadow-[0_4px_16px_rgba(0, 0, 0, 0.1)];
+    @apply -translate-y-0.5;
+  }
+
+  /* Modal Animation */
+  @keyframes modal-appear {
+    from {
+      opacity: 0;
+      transform: scale(0.95) translateY(-20px);
+    }
+
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  .animate-modal-appear {
+    animation: modal-appear 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+
+/* Базовая glass-контейнер */
+.search-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(8px) saturate(150%);
+  backdrop-filter: blur(8px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 24px;
+  padding: 8px 12px;
+  box-shadow: 0 8px 32px rgba(31, 38, 135, 0.12), inset 0 2px 10px rgba(255, 255, 255, 0.06);
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+  /* Центрирование */
+  transition: backdrop-filter 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+  will-change: backdrop-filter;
+  transform: translateZ(0);
+}
+
+/* Liquid Glass Effect for Search Container */
+.search-container.glass {
+  /* Основной эффект преломления */
+  backdrop-filter: url(#liquid-glass) blur(10px) saturate(180%) brightness(0.8);
+  -webkit-backdrop-filter: url(#liquid-glass) blur(10px) saturate(180%) brightness(0.8);
+
+  /* Многослойные эффекты */
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow:
+    0 8px 32px rgba(31, 38, 135, 0.15),
+    /* Основная тень */
+    inset 0 2px 10px rgba(255, 255, 255, 0.2),
+    /* Внутренняя подсветка */
+    0 0 20px rgba(255, 255, 255, 0.1);
+  /* Блик */
+
+  /* Анимации */
+  transition: all 0.3s ease-out;
+  will-change: backdrop-filter, box-shadow, transform;
+  transform: translateZ(0);
+}
+
+.search-container.glass:hover {
+  backdrop-filter: url(#liquid-glass) blur(12px) saturate(200%) brightness(0.9);
+  -webkit-backdrop-filter: url(#liquid-glass) blur(12px) saturate(200%) brightness(0.9);
+  box-shadow:
+    0 12px 40px rgba(31, 38, 135, 0.2),
+    inset 0 3px 12px rgba(255, 255, 255, 0.25),
+    0 0 30px rgba(255, 255, 255, 0.15);
+  transform: scale(1.01);
+}
+
+.search-container.glass:focus-within {
+  backdrop-filter: url(#liquid-glass) blur(15px) saturate(220%) brightness(0.95);
+  -webkit-backdrop-filter: url(#liquid-glass) blur(15px) saturate(220%) brightness(0.95);
+  box-shadow:
+    0 16px 48px rgba(31, 38, 135, 0.25),
+    inset 0 4px 15px rgba(255, 255, 255, 0.3),
+    0 0 40px rgba(255, 255, 255, 0.2);
+  transform: scale(1.02);
+}
+
+/* Фолбек для старых браузеров */
+@supports not (backdrop-filter: blur(1px)) {
+  .search-container.glass {
+    background: rgba(255, 255, 255, 0.8);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .search-container.glass {
+      background: rgba(0, 0, 0, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+  }
+}
+
+/* Инпут */
+.search-input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: rgba(0, 0, 0, 0.85);
+  font-size: 14px;
+  flex: 1;
+  padding: 6px 8px;
+}
+
+/* Кнопки справа */
+.search-button,
+.add-button {
+  background: rgba(255, 255, 255, 0.18);
+  border: none;
+  padding: 6px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: background 0.18s ease, transform 0.12s ease;
+  color: rgba(0, 0, 0, 0.8);
+}
+
+.search-button:hover,
+.add-button:hover {
+  background: rgba(255, 255, 255, 0.28);
+  transform: translateY(-1px);
+}
+
+/* Состояния фокуса */
+.search-container:focus-within {
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.18);
+  transform: scale(1.01);
+  backdrop-filter: blur(12px) saturate(180%);
+}
+
+/* Темная тема */
+@media (prefers-color-scheme: dark) {
+  .search-container.glass {
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow:
+      0 8px 32px rgba(0, 0, 0, 0.6),
+      inset 0 2px 10px rgba(255, 255, 255, 0.05),
+      0 0 20px rgba(255, 255, 255, 0.05);
+  }
+
+  .search-container.glass:hover {
+    box-shadow:
+      0 12px 40px rgba(0, 0, 0, 0.7),
+      inset 0 3px 12px rgba(255, 255, 255, 0.08),
+      0 0 30px rgba(255, 255, 255, 0.08);
+  }
+
+  .search-container.glass:focus-within {
+    box-shadow:
+      0 16px 48px rgba(0, 0, 0, 0.8),
+      inset 0 4px 15px rgba(255, 255, 255, 0.1),
+      0 0 40px rgba(255, 255, 255, 0.1);
+  }
+
+  .search-input,
+  .search-button,
+  .add-button {
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  .search-button,
+  .add-button {
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+
+/* Адаптация ширины в мобильных */
+@media (max-width: 640px) {
+  .search-container {
+    padding: 8px;
+    border-radius: 18px;
+  }
+
+  .search-button,
+  .add-button {
+    padding: 6px 8px;
+    border-radius: 8px;
+  }
+}
