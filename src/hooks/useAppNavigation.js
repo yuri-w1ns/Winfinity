@@ -1,22 +1,19 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 
+// Управляет только UI-состоянием, не связанным с навигацией:
+// видимостью правой панели (папки) и перетаскиванием задач.
+// Сам раздел (какой экран открыт) теперь хранится в URL через react-router.
 export function useAppNavigation() {
-    const [activeView, setActiveView] = useState('tasks');
-    const [isTransitioning, setIsTransitioning] = useState(false);
     const [isRightPanelVisible, setIsRightPanelVisible] = useState(false);
     const [draggedTaskId, setDraggedTaskId] = useState(null);
 
     const rightPanelTimeout = useRef(null);
-    const transitionTimeout = useRef(null);
 
     // Cleanup таймеров при размонтировании
     useEffect(() => {
         return () => {
             if (rightPanelTimeout.current) {
                 clearTimeout(rightPanelTimeout.current);
-            }
-            if (transitionTimeout.current) {
-                clearTimeout(transitionTimeout.current);
             }
         };
     }, []);
@@ -43,25 +40,6 @@ export function useAppNavigation() {
         }, 400);
     }, [draggedTaskId]);
 
-    // Плавная смена view
-    const handleViewChange = useCallback((newView) => {
-        if (newView === activeView || isTransitioning) return;
-
-        setIsTransitioning(true);
-
-        if (transitionTimeout.current) {
-            clearTimeout(transitionTimeout.current);
-        }
-
-        transitionTimeout.current = setTimeout(() => {
-            setActiveView(newView);
-            transitionTimeout.current = setTimeout(() => {
-                setIsTransitioning(false);
-                transitionTimeout.current = null;
-            }, 50);
-        }, 200);
-    }, [activeView, isTransitioning]);
-
     const handleDragStart = useCallback((taskId) => {
         setDraggedTaskId(taskId);
         setIsRightPanelVisible(true);
@@ -81,14 +59,11 @@ export function useAppNavigation() {
     }, []);
 
     return {
-        activeView,
-        isTransitioning,
         isRightPanelVisible,
         setIsRightPanelVisible,
         draggedTaskId,
         handleRightPanelEnter,
         handleRightPanelLeave,
-        handleViewChange,
         handleDragStart,
         handleDragEnd
     };
