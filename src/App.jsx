@@ -203,12 +203,8 @@ function App() {
             </div>
           </div>
 
-          {/* Main Content Area.
-              Матовое стекло на всё тело окна: фон-картинка размывается под
-              сайдбаром, контентом и правой панелью единообразно. Раньше здесь
-              не было backdrop-blur — поэтому в разделах календаря/настроек фон
-              просвечивал резко, а на главной размытие казалось слабым. */}
-          <div className="flex flex-1 overflow-hidden rounded-b-[32px] border-r border-l border-gray-300/30 bg-white/25 backdrop-blur-[22px] backdrop-saturate-[150%]">
+          {/* Main Content Area */}
+          <div className="flex flex-1 overflow-hidden rounded-b-[32px] border-r border-l border-gray-300/30">
             <Sidebar
               userStats={userStats}
               userAvatar={userAvatar}
@@ -216,14 +212,18 @@ function App() {
               onViewChange={handleViewChange}
             />
 
-            {/* Content. key={pathname} перезапускает анимацию появления
-                при каждой смене раздела — мягкий fade-in вместо ручной задержки. */}
-            <div key={location.pathname} className="flex-1 flex animate-fade-in">
-              {content}
-            </div>
+            {/* Матовое стекло — только на контент и правую панель, НЕ под
+                сайдбаром (иначе его собственное стекло пересветляется).
+                Фон-картинка размывается единообразно во всех разделах. */}
+            <div className="flex-1 flex overflow-hidden bg-white/25 backdrop-blur-[22px] backdrop-saturate-[150%]">
+              {/* Content. key={pathname} перезапускает анимацию появления
+                  при каждой смене раздела — мягкий fade-in. */}
+              <div key={location.pathname} className="flex-1 flex animate-fade-in">
+                {content}
+              </div>
 
-            {/* Right Panel */}
-            {showRightPanel && (
+              {/* Right Panel */}
+              {showRightPanel && (
               <div
                 className="relative h-full flex"
                 onMouseEnter={handleRightPanelEnter}
@@ -274,6 +274,7 @@ function App() {
                 </div>
               </div>
             )}
+            </div>
           </div>
         </div>
       </div>
