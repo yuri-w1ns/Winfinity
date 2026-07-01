@@ -203,9 +203,12 @@ function App() {
             </div>
           </div>
 
-          {/* Main Content Area */}
-          <div className="flex flex-1 overflow-hidden rounded-b-[32px] border-r border-l border-gray-300/30">
-            {/* className="mac-window flex flex-1 overflow-hidden bg-gray-50/20 rounded-b-[32px]" */}
+          {/* Main Content Area.
+              Матовое стекло на всё тело окна: фон-картинка размывается под
+              сайдбаром, контентом и правой панелью единообразно. Раньше здесь
+              не было backdrop-blur — поэтому в разделах календаря/настроек фон
+              просвечивал резко, а на главной размытие казалось слабым. */}
+          <div className="flex flex-1 overflow-hidden rounded-b-[32px] border-r border-l border-gray-300/30 bg-white/25 backdrop-blur-[22px] backdrop-saturate-[150%]">
             <Sidebar
               userStats={userStats}
               userAvatar={userAvatar}
