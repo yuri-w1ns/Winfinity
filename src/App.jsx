@@ -151,55 +151,22 @@ function App() {
       {/* Main Window */}
       <div className="relative z-10 w-[90vw] h-[85vh] max-w-[1400px] rounded-b-[32px] shadow-xl">
         <div className="h-full flex flex-col overflow-hidden rounded-b-[32px]">
-          {/* Header */}
-          <div className=" w-full">
-            {/* cassette-top relative px-6 py-4 border-b border-gray-300/30 bg-gray-50/30 */}
-            <div className="grid grid-cols-3 relative z-20 -mb-[1px] border-r border-l border-gray-300/30 rounded-tl-[32px] rounded-tr-[32px]">
-              <div className="w-full h-full items-center justify-start flex gap-2 p-5 mac-window bg-white/40 backdrop-blur-[20px] rounded-tl-[32px] !rounded-tr-none !rounded-b-none border-b-0 border-r-0 relative z-10 !shadow-none">
-                <div className="w-3 h-3 rounded-full bg-red-500 hover:bg-red-600 transition-colors cursor-pointer shadow-sm"></div>
-                <div className="w-3 h-3 rounded-full bg-yellow-500 hover:bg-yellow-600 transition-colors cursor-pointer shadow-sm"></div>
-                <div className="w-3 h-3 rounded-full bg-green-500 hover:bg-green-600 transition-colors cursor-pointer shadow-sm"></div>
+          {/* Header — тонкая стеклянная полоса, сливается с окном.
+              По центру плавающая «пилюля» Dynamic Island с названием. */}
+          <div className="relative flex items-center h-14 px-5 rounded-t-[32px] border-t border-l border-r border-gray-300/30 bg-white/30 backdrop-blur-[22px] backdrop-saturate-[150%]">
+            {/* Кнопки-«светофор» в стиле macOS */}
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 rounded-full bg-red-500 hover:bg-red-600 transition-colors cursor-pointer shadow-sm" />
+              <div className="w-3 h-3 rounded-full bg-yellow-500 hover:bg-yellow-600 transition-colors cursor-pointer shadow-sm" />
+              <div className="w-3 h-3 rounded-full bg-green-500 hover:bg-green-600 transition-colors cursor-pointer shadow-sm" />
+            </div>
+
+            {/* Dynamic Island — плавающая пилюля по центру */}
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+              <div className="flex items-center gap-2.5 px-5 py-1.5 rounded-full bg-gray-900/85 backdrop-blur-md shadow-lg ring-1 ring-white/10">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]" />
+                <span className="text-sm font-semibold tracking-[0.2em] text-white/95">WINFINITY</span>
               </div>
-
-              <div className="w-full h-full relative flex justify-center items-center z-0">
-                {/* Левый гладкий мостик */}
-                <div className='absolute top-0 bottom-0 left-0 w-[60px] pointer-events-none'>
-                  <div
-                    className="absolute inset-0 bg-white/60 backdrop-blur-[16px] backdrop-saturate-[150%]"
-                    style={{
-                      WebkitMaskImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'%3E%3Cpath d='M0,0 C50,0 50,100 100,100 L0,100 Z' fill='black'/%3E%3C/svg%3E")`,
-                      WebkitMaskSize: '100% 100%',
-                      maskImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'%3E%3Cpath d='M0,0 C50,0 50,100 100,100 L0,100 Z' fill='black'/%3E%3C/svg%3E")`,
-                      maskSize: '100% 100%',
-                    }}
-                  />
-                  <svg className="absolute inset-0 w-full h-full" preserveAspectRatio="none" viewBox="0 0 1 1" style={{ overflow: 'visible' }}>
-                    <path d="M 0,0 C 0.5,0 0.5,1 1,1" fill="none" stroke="rgba(209, 213, 219, 0.4)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-                  </svg>
-                </div>
-
-                <div className="text-2xl font-bold tracking-wider text-gray-700 z-20 drop-shadow-sm">
-                  WINFINITY
-                </div>
-
-                {/* Правый гладкий мостик */}
-                <div className='absolute top-0 bottom-0 right-0 w-[60px] pointer-events-none'>
-                  <div
-                    className="absolute inset-0 bg-white/60 backdrop-blur-[16px] backdrop-saturate-[150%]"
-                    style={{
-                      WebkitMaskImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'%3E%3Cpath d='M100,0 C50,0 50,100 0,100 L100,100 Z' fill='black'/%3E%3C/svg%3E")`,
-                      WebkitMaskSize: '100% 100%',
-                      maskImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'%3E%3Cpath d='M100,0 C50,0 50,100 0,100 L100,100 Z' fill='black'/%3E%3C/svg%3E")`,
-                      maskSize: '100% 100%',
-                    }}
-                  />
-                  <svg className="absolute inset-0 w-full h-full" preserveAspectRatio="none" viewBox="0 0 1 1" style={{ overflow: 'visible' }}>
-                    <path d="M 1,0 C 0.5,0 0.5,1 0,1" fill="none" stroke="rgba(209, 213, 219, 0.4)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-                  </svg>
-                </div>
-              </div>
-
-              <div className="w-full h-full mac-window !rounded-tl-none rounded-tr-[32px] !rounded-b-none border-b-0 border-l-0 relative z-10 !shadow-none"></div>
             </div>
           </div>
 
