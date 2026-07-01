@@ -292,7 +292,7 @@ const MainContent = ({
     <div className="flex-1 flex flex-col relative">
 
       {/* Tabs */}
-      <div className="flex justify-center items-center border-b border-gray-300/30 px-6 mac-window">
+      <div className="flex justify-center items-center border-b border-gray-300/30 px-6">
         <div className="flex gap-8">
           {tabs.map(tab => (
             <button
@@ -318,7 +318,7 @@ const MainContent = ({
       </div>
 
       {/* Content Area */}
-      <div className="flex-1 overflow-y-auto p-6 mac-window bg-gray-50/30">
+      <div className="flex-1 overflow-y-auto p-6">
         <div
           key={activeTab}
           className={`max-w-3xl mx-auto transition-all duration-300 ${isTransitioning ? 'content-fade-out' : 'content-fade-in'
@@ -643,7 +643,7 @@ const MainContent = ({
       </div>
 
       {/* Bottom Bar */}
-      <div className="p-4 rounded-br-[32px] mac-window bg-gray-50/30">
+      <div className="p-4 rounded-br-[32px] border-t border-gray-300/30">
         <div className="max-w-3xl mx-auto flex items-center gap-3">
           <div
             className={`search-bar relative flex items-center flex-1 h-[60px] px-6 gap-3 rounded-full overflow-hidden ${isSearchFocused ? 'search-focused' : ''
