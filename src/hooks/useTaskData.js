@@ -90,9 +90,10 @@ export function useTaskData(setTotalXP) {
             const updatedItems = items.map((item) => {
                 if (item.id !== taskId) return item;
                 const newCompletedState = !item.completed;
-                if (newCompletedState && !item.completed) {
-                    const xpGain = item.xpReward || 10;
-                    if (setTotalXP) setTotalXP((prev) => prev + xpGain);
+                // Симметрично: выполнил -> +XP, отменил -> -XP (не ниже нуля).
+                const xpDelta = item.xpReward || 10;
+                if (setTotalXP) {
+                    setTotalXP((prev) => Math.max(0, newCompletedState ? prev + xpDelta : prev - xpDelta));
                 }
                 return {
                     ...item,
@@ -120,9 +121,10 @@ export function useTaskData(setTotalXP) {
         const updateItem = (item) => {
             if (item.id !== taskId) return item;
             const newCompletedState = !item.completed;
-            if (newCompletedState && !item.completed) {
-                const xpGain = item.type === 'goal' ? 30 : 10;
-                if (setTotalXP) setTotalXP((prev) => prev + xpGain);
+            // Та же сумма, что и в handleToggleTask, и симметрично (+/-).
+            const xpDelta = item.xpReward || 10;
+            if (setTotalXP) {
+                setTotalXP((prev) => Math.max(0, newCompletedState ? prev + xpDelta : prev - xpDelta));
             }
             return {
                 ...item,

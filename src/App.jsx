@@ -11,7 +11,7 @@ import FolderModal from './components/FolderModal';
 import AchievementsView from './components/AchievementsView';
 import NotificationToast from './components/NotificationToast'; // Added import
 
-import { useLocalStorage } from './hooks/useLocalStorage';
+import { useProfile } from './hooks/useProfile';
 import { useTaskData } from './hooks/useTaskData';
 import { useFolders } from './hooks/useFolders';
 import { useGamification } from './hooks/useGamification';
@@ -45,13 +45,12 @@ function AppShell() {
     handleDragEnd
   } = useAppNavigation();
 
-  // Global Settings State
-  const [backgroundImage, setBackgroundImage] = useLocalStorage(
-    'winfinity_background',
-    'https://images.unsplash.com/photo-1557683316-973673baf926'
-  );
-  const [userAvatar, setUserAvatar] = useLocalStorage('winfinity_avatar', null);
-  const [totalXP, setTotalXP] = useLocalStorage('winfinity_totalXP', 450);
+  // Профиль: опыт, аватар, фон — теперь из базы, синхронно между устройствами.
+  const {
+    backgroundImage, setBackgroundImage,
+    userAvatar, setUserAvatar,
+    totalXP, setTotalXP,
+  } = useProfile();
 
   // Business Logic Hooks
   const {
@@ -161,11 +160,20 @@ function AppShell() {
           {/* Header — тонкая стеклянная полоса, сливается с окном.
               По центру плавающая «пилюля» Dynamic Island с названием. */}
           <div className="relative flex items-center h-14 px-5 rounded-t-[32px] border-t border-l border-r border-gray-300/30 bg-white/30 backdrop-blur-[22px] backdrop-saturate-[150%]">
-            {/* Кнопки-«светофор» в стиле macOS */}
+            {/* Кнопки-«светофор» macOS. Красная = выход из аккаунта
+                (при наведении показывает крестик, как в macOS). */}
             <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-red-500 hover:bg-red-600 transition-colors cursor-pointer shadow-sm" />
-              <div className="w-3 h-3 rounded-full bg-yellow-500 hover:bg-yellow-600 transition-colors cursor-pointer shadow-sm" />
-              <div className="w-3 h-3 rounded-full bg-green-500 hover:bg-green-600 transition-colors cursor-pointer shadow-sm" />
+              <button
+                onClick={signOut}
+                title="Выйти из аккаунта"
+                className="group w-3 h-3 rounded-full bg-red-500 hover:bg-red-600 transition-colors shadow-sm flex items-center justify-center"
+              >
+                <svg className="w-2 h-2 text-red-950/70 opacity-0 group-hover:opacity-100 transition-opacity" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round">
+                  <path d="M2.5 2.5l5 5M7.5 2.5l-5 5" />
+                </svg>
+              </button>
+              <div className="w-3 h-3 rounded-full bg-yellow-500 shadow-sm" />
+              <div className="w-3 h-3 rounded-full bg-green-500 shadow-sm" />
             </div>
 
             {/* Dynamic Island — плавающая стеклянная пилюля по центру.
@@ -176,17 +184,6 @@ function AppShell() {
                 <span className="text-base font-semibold tracking-[0.2em] text-gray-700">WINFINITY</span>
               </div>
             </div>
-
-            {/* Выход из аккаунта (справа) */}
-            <button
-              onClick={signOut}
-              title="Выйти из аккаунта"
-              className="ml-auto flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-white/40 transition-all"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-              </svg>
-            </button>
           </div>
 
           {/* Main Content Area */}
