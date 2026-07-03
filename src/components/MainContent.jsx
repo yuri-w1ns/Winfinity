@@ -7,7 +7,7 @@ const MainContent = ({
   plans, setPlans,
   onDragStart, onDragEnd,
   onToggleTask, // Новый проп
-  onAddSubtask, onToggleSubtask, onDeleteSubtask // Подзадачи
+  onAddSubtask, onToggleSubtask, onEditSubtask, onDeleteSubtask // Подзадачи
 }) => {
 
   const [activeTab, setActiveTab] = useState('tasks');
@@ -30,8 +30,12 @@ const MainContent = ({
   const [showArchive, setShowArchive] = useState(false);
   const [archiveDisplayCount, setArchiveDisplayCount] = useState(20);
 
-  // Тексты полей ввода новых подзадач (ключ — id задачи)
+  // Подзадачи: тексты полей ввода (ключ — id задачи), свёрнутые задачи,
+  // для какой задачи открыто поле добавления, и какая подзадача редактируется.
   const [subtaskInputs, setSubtaskInputs] = useState({});
+  const [collapsedTasks, setCollapsedTasks] = useState({});
+  const [addingSubtaskFor, setAddingSubtaskFor] = useState(null);
+  const [editingSubtask, setEditingSubtask] = useState(null); // { taskId, subId, title }
 
   // Доступные иконки
   const availableIcons = ['🎯', '✅', '📋', '💡', '🚀', '⭐', '🔥', '💪', '📝', '💼', '🏆', '📚', '🎓', '⚡',];
@@ -567,6 +571,30 @@ const MainContent = ({
 
                                 {/* Action Buttons */}
                                 <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  {/* Свернуть/развернуть (если есть подзадачи) */}
+                                  {item.subtasks && item.subtasks.length > 0 && (
+                                    <button
+                                      onClick={() => setCollapsedTasks(p => ({ ...p, [item.id]: !p[item.id] }))}
+                                      className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-all"
+                                      title={collapsedTasks[item.id] ? 'Развернуть подзадачи' : 'Свернуть подзадачи'}
+                                    >
+                                      <svg className={`w-4 h-4 transition-transform ${collapsedTasks[item.id] ? '-rotate-90' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                                      </svg>
+                                    </button>
+                                  )}
+                                  {/* Добавить подзадачу (для незавершённых) */}
+                                  {!item.completed && (
+                                    <button
+                                      onClick={() => { setAddingSubtaskFor(item.id); setCollapsedTasks(p => ({ ...p, [item.id]: false })); }}
+                                      className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-[#0ABAB5] hover:bg-cyan-50 rounded-lg transition-all"
+                                      title="Добавить подзадачу"
+                                    >
+                                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v14M5 12h14" />
+                                      </svg>
+                                    </button>
+                                  )}
                                   <button
                                     onClick={() => startEditing(item)}
                                     className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-purple-500 hover:bg-purple-50 rounded-lg transition-all"
@@ -588,57 +616,99 @@ const MainContent = ({
                                 </div>
                                 </div>
 
-                                {/* Подзадачи: прогресс, список, поле добавления */}
-                                {(!item.completed || (item.subtasks && item.subtasks.length > 0)) && (
+                                {/* Подзадачи */}
+                                {((item.subtasks && item.subtasks.length > 0) || addingSubtaskFor === item.id) && (
                                   <div className="mt-3 pl-8" onMouseDown={(e) => e.stopPropagation()}>
                                     {item.subtasks && item.subtasks.length > 0 && (
                                       <>
-                                        {/* Прогресс-бар X/Y */}
-                                        <div className="flex items-center gap-2 mb-2">
+                                        {/* Прогресс-бар X/Y — клик сворачивает/разворачивает список */}
+                                        <button
+                                          onClick={() => setCollapsedTasks(p => ({ ...p, [item.id]: !p[item.id] }))}
+                                          className="w-full flex items-center gap-2 mb-2"
+                                          title={collapsedTasks[item.id] ? 'Развернуть' : 'Свернуть'}
+                                        >
                                           <div className="flex-1 h-1.5 bg-gray-200/70 rounded-full overflow-hidden">
                                             <div
                                               className="h-full bg-[#0ABAB5] rounded-full transition-all duration-300"
                                               style={{ width: `${(item.subtasks.filter(s => s.completed).length / item.subtasks.length) * 100}%` }}
                                             />
                                           </div>
-                                          <span className="text-xs font-medium text-gray-500">
+                                          <span className="text-xs font-medium text-gray-500 tabular-nums">
                                             {item.subtasks.filter(s => s.completed).length}/{item.subtasks.length}
                                           </span>
-                                        </div>
-                                        {/* Список подзадач */}
-                                        <div className="space-y-1.5">
-                                          {item.subtasks.map(sub => (
-                                            <div key={sub.id} className="group/sub flex items-center gap-2">
-                                              <button
-                                                onClick={() => onToggleSubtask && onToggleSubtask(item.id, sub.id)}
-                                                className={`w-4 h-4 rounded-md border flex items-center justify-center flex-shrink-0 transition-all ${sub.completed ? 'bg-[#0ABAB5] border-[#0ABAB5]' : 'border-gray-300 hover:border-[#0ABAB5]'}`}
-                                              >
-                                                {sub.completed && (
-                                                  <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                                                  </svg>
-                                                )}
-                                              </button>
-                                              <span className={`flex-1 text-sm ${sub.completed ? 'text-gray-400 line-through' : 'text-gray-600'}`}>
-                                                {sub.title}
-                                              </span>
-                                              <button
-                                                onClick={() => onDeleteSubtask && onDeleteSubtask(item.id, sub.id)}
-                                                className="opacity-0 group-hover/sub:opacity-100 w-5 h-5 flex items-center justify-center text-gray-300 hover:text-red-400 transition-all"
-                                                title="Удалить подзадачу"
-                                              >
-                                                <svg className="w-3 h-3" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round"><path d="M2 2l6 6M8 2l-6 6" /></svg>
-                                              </button>
-                                            </div>
-                                          ))}
-                                        </div>
+                                        </button>
+
+                                        {/* Список подзадач (скрыт при сворачивании) */}
+                                        {!collapsedTasks[item.id] && (
+                                          <div className="space-y-1">
+                                            {item.subtasks.map(sub => {
+                                              const isEditing = editingSubtask && editingSubtask.taskId === item.id && editingSubtask.subId === sub.id;
+                                              return (
+                                                <div key={sub.id} className="group/sub flex items-center gap-2 rounded-lg px-1 py-0.5 hover:bg-white/50 transition-colors">
+                                                  <button
+                                                    onClick={() => onToggleSubtask && onToggleSubtask(item.id, sub.id)}
+                                                    className={`w-4 h-4 rounded-md border flex items-center justify-center flex-shrink-0 transition-all ${sub.completed ? 'bg-[#0ABAB5] border-[#0ABAB5]' : 'border-gray-300 hover:border-[#0ABAB5]'}`}
+                                                  >
+                                                    {sub.completed && (
+                                                      <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                                                      </svg>
+                                                    )}
+                                                  </button>
+
+                                                  {isEditing ? (
+                                                    <input
+                                                      autoFocus
+                                                      value={editingSubtask.title}
+                                                      onChange={(e) => setEditingSubtask(prev => ({ ...prev, title: e.target.value }))}
+                                                      onKeyDown={(e) => {
+                                                        if (e.key === 'Enter') { onEditSubtask && onEditSubtask(item.id, sub.id, editingSubtask.title); setEditingSubtask(null); }
+                                                        if (e.key === 'Escape') setEditingSubtask(null);
+                                                      }}
+                                                      onBlur={() => { onEditSubtask && onEditSubtask(item.id, sub.id, editingSubtask.title); setEditingSubtask(null); }}
+                                                      className="flex-1 text-sm px-2 py-0.5 rounded-md border border-[#0ABAB5]/50 focus:outline-none focus:border-[#0ABAB5] text-gray-700"
+                                                    />
+                                                  ) : (
+                                                    <span
+                                                      onDoubleClick={() => setEditingSubtask({ taskId: item.id, subId: sub.id, title: sub.title })}
+                                                      className={`flex-1 text-sm cursor-text ${sub.completed ? 'text-gray-400 line-through' : 'text-gray-600'}`}
+                                                    >
+                                                      {sub.title}
+                                                    </span>
+                                                  )}
+
+                                                  {!isEditing && (
+                                                    <div className="flex gap-0.5 opacity-0 group-hover/sub:opacity-100 transition-opacity">
+                                                      <button
+                                                        onClick={() => setEditingSubtask({ taskId: item.id, subId: sub.id, title: sub.title })}
+                                                        className="w-6 h-6 flex items-center justify-center text-gray-300 hover:text-purple-500 rounded-md transition-all"
+                                                        title="Редактировать"
+                                                      >
+                                                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                                                      </button>
+                                                      <button
+                                                        onClick={() => onDeleteSubtask && onDeleteSubtask(item.id, sub.id)}
+                                                        className="w-6 h-6 flex items-center justify-center text-gray-300 hover:text-red-400 rounded-md transition-all"
+                                                        title="Удалить"
+                                                      >
+                                                        <svg className="w-3.5 h-3.5" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round"><path d="M2 2l6 6M8 2l-6 6" /></svg>
+                                                      </button>
+                                                    </div>
+                                                  )}
+                                                </div>
+                                              );
+                                            })}
+                                          </div>
+                                        )}
                                       </>
                                     )}
-                                    {/* Поле добавления подзадачи (для незавершённых задач) */}
-                                    {!item.completed && (
+
+                                    {/* Поле добавления — появляется только по кнопке «+» */}
+                                    {addingSubtaskFor === item.id && (
                                       <input
+                                        autoFocus
                                         type="text"
-                                        placeholder="+ добавить подзадачу"
+                                        placeholder="Новая подзадача — Enter"
                                         value={subtaskInputs[item.id] || ''}
                                         onChange={(e) => setSubtaskInputs(prev => ({ ...prev, [item.id]: e.target.value }))}
                                         onKeyDown={(e) => {
@@ -646,8 +716,10 @@ const MainContent = ({
                                             onAddSubtask && onAddSubtask(item.id, e.target.value);
                                             setSubtaskInputs(prev => ({ ...prev, [item.id]: '' }));
                                           }
+                                          if (e.key === 'Escape') { setAddingSubtaskFor(null); setSubtaskInputs(prev => ({ ...prev, [item.id]: '' })); }
                                         }}
-                                        className="mt-2 w-full text-sm px-2 py-1 bg-transparent border-b border-gray-200 focus:outline-none focus:border-[#0ABAB5] placeholder:text-gray-400 text-gray-600"
+                                        onBlur={() => { if (!(subtaskInputs[item.id] || '').trim()) setAddingSubtaskFor(null); }}
+                                        className="mt-2 w-full text-sm px-2 py-1 bg-white/60 rounded-lg border border-[#0ABAB5]/40 focus:outline-none focus:border-[#0ABAB5] placeholder:text-gray-400 text-gray-600"
                                       />
                                     )}
                                   </div>
