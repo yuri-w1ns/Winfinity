@@ -94,3 +94,10 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- Дозаполнение: создать профили для пользователей, зарегистрированных
+-- ДО появления триггера (иначе у них не будет строки в profiles).
+insert into public.profiles (id, name)
+select id, split_part(email, '@', 1)
+from auth.users
+on conflict (id) do nothing;
