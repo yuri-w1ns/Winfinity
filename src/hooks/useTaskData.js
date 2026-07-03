@@ -184,6 +184,13 @@ export function useTaskData(setTotalXP) {
         );
     }, [applyToSubtasks]);
 
+    const handleEditSubtask = useCallback((itemId, subId, title) => {
+        if (!title || !title.trim()) return;
+        applyToSubtasks(itemId, (subs) =>
+            subs.map((s) => (s.id === subId ? { ...s, title: title.trim() } : s))
+        );
+    }, [applyToSubtasks]);
+
     const handleDeleteSubtask = useCallback((itemId, subId) => {
         applyToSubtasks(itemId, (subs) => subs.filter((s) => s.id !== subId));
     }, [applyToSubtasks]);
@@ -200,6 +207,7 @@ export function useTaskData(setTotalXP) {
         handleRemoveFromFolder,
         handleAddSubtask,
         handleToggleSubtask,
+        handleEditSubtask,
         handleDeleteSubtask,
     };
 }

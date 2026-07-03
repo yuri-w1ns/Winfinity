@@ -65,6 +65,7 @@ function AppShell() {
     handleRemoveFromFolder,
     handleAddSubtask,
     handleToggleSubtask,
+    handleEditSubtask,
     handleDeleteSubtask
   } = useTaskData(setTotalXP);
 
@@ -112,6 +113,7 @@ function AppShell() {
             onToggleTask={handleToggleTask}
             onAddSubtask={handleAddSubtask}
             onToggleSubtask={handleToggleSubtask}
+            onEditSubtask={handleEditSubtask}
             onDeleteSubtask={handleDeleteSubtask}
             setTotalXP={setTotalXP}
           />
