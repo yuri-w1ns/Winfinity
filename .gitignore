@@ -20,6 +20,10 @@ dist-ssr
 # Личные локальные настройки Claude Code (у каждого разработчика свои)
 .claude/settings.local.json
 
+# Переменные окружения с секретами (.env.local покрыт *.local выше;
+# .env.example — образец без секретов — коммитим)
+.env
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
