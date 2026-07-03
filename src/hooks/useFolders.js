@@ -1,12 +1,46 @@
-import { useState, useCallback } from 'react';
-import { useLocalStorage } from './useLocalStorage';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { supabase } from '../lib/supabaseClient';
+import { useAuth } from '../context/AuthProvider';
+import { folderToRow, rowToFolder, syncCollection } from '../lib/dbSync';
 
 export function useFolders(setTasks, setGoals, setPlans) {
-    const [folders, setFolders] = useLocalStorage('winfinity_folders', [
-        { id: 'work', name: 'Работа', icon: '💼' },
-        { id: 'personal', name: 'Личное', icon: '🏠' },
-        { id: 'health', name: 'Здоровье', icon: '❤️' }
-    ]);
+    const { user } = useAuth();
+
+    const [folders, setFoldersState] = useState([]);
+    const foldersRef = useRef(folders);
+    foldersRef.current = folders;
+
+    // Загрузка папок из базы при входе.
+    useEffect(() => {
+        if (!user) {
+            setFoldersState([]);
+            return;
+        }
+        let cancelled = false;
+        (async () => {
+            const { data, error } = await supabase
+                .from('folders')
+                .select('*')
+                .order('created_at', { ascending: true });
+            if (error) {
+                console.error('Ошибка загрузки папок:', error.message);
+                return;
+            }
+            if (!cancelled) setFoldersState((data || []).map(rowToFolder));
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [user]);
+
+    // Сеттер-обёртка: локальное состояние + сохранение разницы в базу.
+    const setFolders = useCallback((valueOrFn) => {
+        const prev = foldersRef.current;
+        const next = typeof valueOrFn === 'function' ? valueOrFn(prev) : valueOrFn;
+        foldersRef.current = next;
+        setFoldersState(next);
+        if (user) syncCollection('folders', prev, next, (f) => folderToRow(f, user.id));
+    }, [user]);
 
     const [openedFolder, setOpenedFolder] = useState(null);
     const [isEditingFolder, setIsEditingFolder] = useState(false);

@@ -1,126 +1,138 @@
-import { useCallback } from 'react';
-import { useLocalStorage } from './useLocalStorage';
-import { createId } from '../utils/id';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { supabase } from '../lib/supabaseClient';
+import { useAuth } from '../context/AuthProvider';
+import { itemToRow, rowToItem, syncCollection } from '../lib/dbSync';
 
 export function useTaskData(setTotalXP) {
-    const [tasks, setTasks] = useLocalStorage('winfinity_tasks', [
-        {
-            id: createId(),
-            title: 'Разработать дизайн Winfinity',
-            completed: false,
-            folder: null,
-            subtasks: [],
-            icon: '📝',
-            order: 1,
-            createdAt: new Date().toISOString(),
-            completedAt: null
-        },
-        {
-            id: createId(),
-            title: 'Встреча с командой',
-            completed: true,
-            folder: 'work',
-            subtasks: [],
-            icon: '💼',
-            order: 2,
-            createdAt: new Date(Date.now() - 86400000).toISOString(),
-            completedAt: new Date(Date.now() - 43200000).toISOString()
-        },
-        {
-            id: createId(),
-            title: 'Изучить React hooks',
-            completed: false,
-            folder: null,
-            subtasks: [],
-            icon: '📚',
-            order: 3,
-            createdAt: new Date().toISOString(),
-            completedAt: null
+    const { user } = useAuth();
+
+    const [tasks, setTasksState] = useState([]);
+    const [goals, setGoalsState] = useState([]);
+    const [plans, setPlansState] = useState([]);
+
+    // Refs всегда держат актуальное состояние — чтобы сеттеры могли
+    // синхронно взять «прошлое» значение для вычисления разницы (diff),
+    // не полагаясь на асинхронный setState.
+    const tasksRef = useRef(tasks);
+    const goalsRef = useRef(goals);
+    const plansRef = useRef(plans);
+    tasksRef.current = tasks;
+    goalsRef.current = goals;
+    plansRef.current = plans;
+
+    // Загрузка элементов из базы при входе пользователя.
+    useEffect(() => {
+        if (!user) {
+            setTasksState([]);
+            setGoalsState([]);
+            setPlansState([]);
+            return;
         }
-    ]);
+        let cancelled = false;
+        (async () => {
+            const { data, error } = await supabase
+                .from('items')
+                .select('*')
+                .order('sort_order', { ascending: true });
+            if (error) {
+                console.error('Ошибка загрузки задач:', error.message);
+                return;
+            }
+            if (cancelled) return;
+            const items = (data || []).map(rowToItem);
+            setTasksState(items.filter((i) => i.type === 'task'));
+            setGoalsState(items.filter((i) => i.type === 'goal'));
+            setPlansState(items.filter((i) => i.type === 'plan'));
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [user]);
 
-    const [goals, setGoals] = useLocalStorage('winfinity_goals', []);
-    const [plans, setPlans] = useLocalStorage('winfinity_plans', []);
+    // Сохраняет разницу в таблицу items, помечая элементы нужным type.
+    const persistItems = useCallback(
+        (type, prev, next) => {
+            if (!user) return;
+            syncCollection('items', prev, next, (it) => itemToRow(it, user.id, type));
+        },
+        [user]
+    );
 
-    // Toggle задачи в MainContent с начислением XP и статов
+    // Сеттеры-обёртки: обновляют локальное состояние И сохраняют в базу.
+    // Совместимы со старым API (принимают значение или функцию-апдейтер).
+    const setTasks = useCallback((valueOrFn) => {
+        const prev = tasksRef.current;
+        const next = typeof valueOrFn === 'function' ? valueOrFn(prev) : valueOrFn;
+        tasksRef.current = next;
+        setTasksState(next);
+        persistItems('task', prev, next);
+    }, [persistItems]);
+
+    const setGoals = useCallback((valueOrFn) => {
+        const prev = goalsRef.current;
+        const next = typeof valueOrFn === 'function' ? valueOrFn(prev) : valueOrFn;
+        goalsRef.current = next;
+        setGoalsState(next);
+        persistItems('goal', prev, next);
+    }, [persistItems]);
+
+    const setPlans = useCallback((valueOrFn) => {
+        const prev = plansRef.current;
+        const next = typeof valueOrFn === 'function' ? valueOrFn(prev) : valueOrFn;
+        plansRef.current = next;
+        setPlansState(next);
+        persistItems('plan', prev, next);
+    }, [persistItems]);
+
+    // Toggle задачи с начислением XP (логика не изменилась — работает поверх новых сеттеров).
     const handleToggleTask = useCallback((taskId, taskType) => {
         const updateItem = (items, setter) => {
-            const updatedItems = items.map(item => {
+            const updatedItems = items.map((item) => {
                 if (item.id !== taskId) return item;
-
                 const newCompletedState = !item.completed;
-
-                // Начисляем XP и статы при выполнении
                 if (newCompletedState && !item.completed) {
-                    // Начисляем XP
                     const xpGain = item.xpReward || 10;
-                    if (setTotalXP) {
-                        setTotalXP(prev => prev + xpGain);
-                    }
+                    if (setTotalXP) setTotalXP((prev) => prev + xpGain);
                 }
-
                 return {
                     ...item,
                     completed: newCompletedState,
-                    completedAt: newCompletedState ? new Date().toISOString() : null
+                    completedAt: newCompletedState ? new Date().toISOString() : null,
                 };
             });
-
             setter(updatedItems);
         };
 
-        // Обновляем соответствующий массив
-        if (taskType === 'goals') {
-            updateItem(goals, setGoals);
-        } else if (taskType === 'plans') {
-            updateItem(plans, setPlans);
-        } else {
-            updateItem(tasks, setTasks);
-        }
-    }, [goals, plans, tasks, setGoals, setPlans, setTasks, setTotalXP]);
+        if (taskType === 'goals') updateItem(goalsRef.current, setGoals);
+        else if (taskType === 'plans') updateItem(plansRef.current, setPlans);
+        else updateItem(tasksRef.current, setTasks);
+    }, [setGoals, setPlans, setTasks, setTotalXP]);
 
     const handleRemoveFromFolder = useCallback((taskId) => {
-        setTasks(prevTasks =>
-            prevTasks.map(task =>
-                task.id === taskId ? { ...task, folder: null } : task
-            )
-        );
-        setGoals(prevGoals =>
-            prevGoals.map(goal =>
-                goal.id === taskId ? { ...goal, folder: null } : goal
-            )
-        );
-        setPlans(prevPlans =>
-            prevPlans.map(plan =>
-                plan.id === taskId ? { ...plan, folder: null } : plan
-            )
-        );
+        const clearFolder = (item) => (item.id === taskId ? { ...item, folder: null } : item);
+        setTasks((prev) => prev.map(clearFolder));
+        setGoals((prev) => prev.map(clearFolder));
+        setPlans((prev) => prev.map(clearFolder));
     }, [setTasks, setGoals, setPlans]);
 
-    // Toggle задачи в папке с добавлением completedAt и начислением XP
+    // Toggle задачи внутри папки с начислением XP.
     const handleToggleTaskInFolder = useCallback((taskId) => {
         const updateItem = (item) => {
             if (item.id !== taskId) return item;
             const newCompletedState = !item.completed;
-
-            // Начисляем XP при выполнении
             if (newCompletedState && !item.completed) {
-                const xpGain = item.type === 'goal' ? 30 : 10; // Цели дают больше XP
-                if (setTotalXP) {
-                    setTotalXP(prev => prev + xpGain);
-                }
+                const xpGain = item.type === 'goal' ? 30 : 10;
+                if (setTotalXP) setTotalXP((prev) => prev + xpGain);
             }
-
             return {
                 ...item,
                 completed: newCompletedState,
-                completedAt: newCompletedState ? new Date().toISOString() : null
+                completedAt: newCompletedState ? new Date().toISOString() : null,
             };
         };
-
-        setTasks(prevTasks => prevTasks.map(updateItem));
-        setGoals(prevGoals => prevGoals.map(updateItem));
-        setPlans(prevPlans => prevPlans.map(updateItem));
+        setTasks((prev) => prev.map(updateItem));
+        setGoals((prev) => prev.map(updateItem));
+        setPlans((prev) => prev.map(updateItem));
     }, [setTasks, setGoals, setPlans, setTotalXP]);
 
     return {
@@ -132,6 +144,6 @@ export function useTaskData(setTotalXP) {
         setPlans,
         handleToggleTask,
         handleToggleTaskInFolder,
-        handleRemoveFromFolder
+        handleRemoveFromFolder,
     };
 }
