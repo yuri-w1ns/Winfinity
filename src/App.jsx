@@ -1,4 +1,6 @@
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from './context/AuthProvider';
+import AuthScreen from './components/AuthScreen';
 import Sidebar from './components/Sidebar';
 import MainContent from './components/MainContent';
 import RightPanel from './components/RightPanel';
@@ -17,6 +19,9 @@ import { useAppNavigation } from './hooks/useAppNavigation';
 import { useAchievements } from './hooks/useAchievements'; // Added import
 
 function App() {
+  // Авторизация: кто вошёл и грузится ли ещё проверка сессии.
+  const { user, loading: authLoading, signOut } = useAuth();
+
   // Роутинг: текущий раздел теперь живёт в адресной строке.
   const location = useLocation();
   const navigate = useNavigate();
@@ -134,6 +139,23 @@ function App() {
     </Routes>
   );
 
+  // Ворота авторизации (после всех хуков — иначе нарушим правила React).
+  // Пока проверяем сессию — короткая загрузка.
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-cyan-100 via-blue-100 to-indigo-200">
+        <div className="flex items-center gap-3 px-6 py-2.5 rounded-full bg-white/60 backdrop-blur-md ring-1 ring-white/50 shadow-sm">
+          <span className="w-2 h-2 rounded-full bg-[#0ABAB5] animate-pulse" />
+          <span className="text-sm font-medium text-gray-600">Загрузка…</span>
+        </div>
+      </div>
+    );
+  }
+  // Не вошёл — показываем экран входа/регистрации вместо приложения.
+  if (!user) {
+    return <AuthScreen />;
+  }
+
   return (
     <div className="min-h-screen relative flex items-center justify-center overflow-hidden">
       {/* Background Image */}
@@ -169,6 +191,17 @@ function App() {
                 <span className="text-base font-semibold tracking-[0.2em] text-gray-700">WINFINITY</span>
               </div>
             </div>
+
+            {/* Выход из аккаунта (справа) */}
+            <button
+              onClick={signOut}
+              title="Выйти из аккаунта"
+              className="ml-auto flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-white/40 transition-all"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+            </button>
           </div>
 
           {/* Main Content Area */}
