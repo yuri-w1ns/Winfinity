@@ -19,6 +19,7 @@ export const itemToRow = (item, userId, type) => ({
   stat_type: item.statType ?? null,
   stat_bonus: item.statBonus ?? null,
   xp_reward: item.xpReward ?? 10,
+  subtasks: item.subtasks ?? [],
   created_at: item.createdAt ?? new Date().toISOString(),
   completed_at: item.completedAt ?? null,
 });
@@ -35,9 +36,9 @@ export const rowToItem = (r) => ({
   statType: r.stat_type,
   statBonus: r.stat_bonus,
   xpReward: r.xp_reward,
+  subtasks: r.subtasks ?? [],
   createdAt: r.created_at,
   completedAt: r.completed_at,
-  subtasks: [],
 });
 
 // Папка: код <-> база.

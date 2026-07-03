@@ -62,7 +62,10 @@ function AppShell() {
     setPlans,
     handleToggleTask,
     handleToggleTaskInFolder,
-    handleRemoveFromFolder
+    handleRemoveFromFolder,
+    handleAddSubtask,
+    handleToggleSubtask,
+    handleDeleteSubtask
   } = useTaskData(setTotalXP);
 
   const {
@@ -107,6 +110,9 @@ function AppShell() {
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
             onToggleTask={handleToggleTask}
+            onAddSubtask={handleAddSubtask}
+            onToggleSubtask={handleToggleSubtask}
+            onDeleteSubtask={handleDeleteSubtask}
             setTotalXP={setTotalXP}
           />
         }

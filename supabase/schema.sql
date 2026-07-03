@@ -36,9 +36,13 @@ create table if not exists public.items (
   stat_type    text,               -- health | strength | mind | success
   stat_bonus   integer,
   xp_reward    integer not null default 10,
+  subtasks     jsonb not null default '[]'::jsonb,  -- список подзадач [{id,title,completed}]
   created_at   timestamptz not null default now(),
   completed_at timestamptz
 );
+
+-- Миграция для уже существующей таблицы items (безопасно повторно):
+alter table public.items add column if not exists subtasks jsonb not null default '[]'::jsonb;
 
 -- Индексы для быстрых выборок «мои элементы такого-то типа»
 create index if not exists items_user_id_idx on public.items (user_id);
