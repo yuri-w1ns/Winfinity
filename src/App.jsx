@@ -18,9 +18,11 @@ import { useGamification } from './hooks/useGamification';
 import { useAppNavigation } from './hooks/useAppNavigation';
 import { useAchievements } from './hooks/useAchievements'; // Added import
 
-function App() {
-  // Авторизация: кто вошёл и грузится ли ещё проверка сессии.
-  const { user, loading: authLoading, signOut } = useAuth();
+// AppShell — само приложение. Монтируется ТОЛЬКО когда пользователь вошёл,
+// поэтому все хуки данных всегда выполняются в стабильном порядке.
+function AppShell() {
+  // Нужна только кнопка выхода — пользователь здесь заведомо есть.
+  const { signOut } = useAuth();
 
   // Роутинг: текущий раздел теперь живёт в адресной строке.
   const location = useLocation();
@@ -138,23 +140,6 @@ function App() {
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
-
-  // Ворота авторизации (после всех хуков — иначе нарушим правила React).
-  // Пока проверяем сессию — короткая загрузка.
-  if (authLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-cyan-100 via-blue-100 to-indigo-200">
-        <div className="flex items-center gap-3 px-6 py-2.5 rounded-full bg-white/60 backdrop-blur-md ring-1 ring-white/50 shadow-sm">
-          <span className="w-2 h-2 rounded-full bg-[#0ABAB5] animate-pulse" />
-          <span className="text-sm font-medium text-gray-600">Загрузка…</span>
-        </div>
-      </div>
-    );
-  }
-  // Не вошёл — показываем экран входа/регистрации вместо приложения.
-  if (!user) {
-    return <AuthScreen />;
-  }
 
   return (
     <div className="min-h-screen relative flex items-center justify-center overflow-hidden">
@@ -307,6 +292,27 @@ function App() {
       />
     </div>
   );
+}
+
+// App — тонкий «привратник»: решает, что показать в зависимости от авторизации.
+// Пока идёт проверка — загрузка; не вошёл — экран входа; вошёл — приложение.
+function App() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-cyan-100 via-blue-100 to-indigo-200">
+        <div className="flex items-center gap-3 px-6 py-2.5 rounded-full bg-white/60 backdrop-blur-md ring-1 ring-white/50 shadow-sm">
+          <span className="w-2 h-2 rounded-full bg-[#0ABAB5] animate-pulse" />
+          <span className="text-sm font-medium text-gray-600">Загрузка…</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) return <AuthScreen />;
+
+  return <AppShell />;
 }
 
 export default App;
