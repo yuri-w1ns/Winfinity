@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthProvider';
 import { itemToRow, rowToItem, syncCollection } from '../lib/dbSync';
+import { createId } from '../utils/id';
 
 export function useTaskData(setTotalXP) {
     const { user } = useAuth();
@@ -137,6 +138,56 @@ export function useTaskData(setTotalXP) {
         setPlans((prev) => prev.map(updateItem));
     }, [setTasks, setGoals, setPlans, setTotalXP]);
 
+    // --- Подзадачи ---
+    // Обновляет подзадачи элемента и авто-пересчитывает его завершённость:
+    // задача с подзадачами считается выполненной, когда отмечены ВСЕ подзадачи.
+    // XP начисляется/списывается при смене состояния завершения (симметрично).
+    const applyToSubtasks = useCallback((itemId, updateSubs) => {
+        const update = (item) => {
+            if (item.id !== itemId) return item;
+            const newSubtasks = updateSubs(item.subtasks || []);
+            const hasSubs = newSubtasks.length > 0;
+            const wasCompleted = item.completed;
+            // Если подзадач нет — завершённость не трогаем (ручной режим).
+            const nowCompleted = hasSubs ? newSubtasks.every((s) => s.completed) : wasCompleted;
+
+            if (nowCompleted !== wasCompleted && setTotalXP) {
+                const xpDelta = item.xpReward || 10;
+                setTotalXP((prev) => Math.max(0, nowCompleted ? prev + xpDelta : prev - xpDelta));
+            }
+
+            return {
+                ...item,
+                subtasks: newSubtasks,
+                completed: nowCompleted,
+                completedAt: nowCompleted
+                    ? (wasCompleted ? item.completedAt : new Date().toISOString())
+                    : null,
+            };
+        };
+        // Элемент лежит в одном из массивов; в остальных map вернёт то же самое
+        // (syncCollection не найдёт изменений и не тронет базу).
+        setTasks((prev) => prev.map(update));
+        setGoals((prev) => prev.map(update));
+        setPlans((prev) => prev.map(update));
+    }, [setTasks, setGoals, setPlans, setTotalXP]);
+
+    const handleAddSubtask = useCallback((itemId, title) => {
+        if (!title || !title.trim()) return;
+        const sub = { id: createId(), title: title.trim(), completed: false };
+        applyToSubtasks(itemId, (subs) => [...subs, sub]);
+    }, [applyToSubtasks]);
+
+    const handleToggleSubtask = useCallback((itemId, subId) => {
+        applyToSubtasks(itemId, (subs) =>
+            subs.map((s) => (s.id === subId ? { ...s, completed: !s.completed } : s))
+        );
+    }, [applyToSubtasks]);
+
+    const handleDeleteSubtask = useCallback((itemId, subId) => {
+        applyToSubtasks(itemId, (subs) => subs.filter((s) => s.id !== subId));
+    }, [applyToSubtasks]);
+
     return {
         tasks,
         setTasks,
@@ -147,5 +198,8 @@ export function useTaskData(setTotalXP) {
         handleToggleTask,
         handleToggleTaskInFolder,
         handleRemoveFromFolder,
+        handleAddSubtask,
+        handleToggleSubtask,
+        handleDeleteSubtask,
     };
 }
