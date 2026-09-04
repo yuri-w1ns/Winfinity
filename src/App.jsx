@@ -294,6 +294,10 @@ function AppShell() {
         handleCloseFolder={handleCloseFolder}
         handleToggleTaskInFolder={handleToggleTaskInFolder}
         handleRemoveFromFolder={handleRemoveFromFolder}
+        onToggleSubtask={handleToggleSubtask}
+        onAddSubtask={handleAddSubtask}
+        onEditSubtask={handleEditSubtask}
+        onDeleteSubtask={handleDeleteSubtask}
       />
 
       {/* Achievement Notification */}

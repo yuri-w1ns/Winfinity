@@ -81,7 +81,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
       {/* Arrow Toggle Button */}
       <button
         onClick={() => setIsExpanded(!isExpanded)}
-        className="absolute top-4 right-3 w-8 h-8 flex items-center justify-center hover:bg-white/20 rounded-lg transition-all z-20"
+        className={`absolute top-4 ${isExpanded ? 'right-3' : 'left-1/2 -translate-x-1/2'} w-8 h-8 flex items-center justify-center hover:bg-white/20 rounded-lg transition-all z-20`}
         title={isExpanded ? 'Свернуть' : 'Развернуть'}
       >
         <svg
