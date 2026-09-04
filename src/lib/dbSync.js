@@ -57,7 +57,9 @@ export const rowToFolder = (r) => ({ id: r.id, name: r.name, icon: r.icon });
 //  Работает оптимистично: UI уже обновлён, база догоняет в фоне.
 // ============================================================
 export async function syncCollection(table, prev, next, toRow) {
+  if (!supabase) return;
   const prevById = new Map(prev.map((i) => [i.id, i]));
+
   const nextIds = new Set(next.map((i) => i.id));
 
   // Добавленные или изменённые строки.

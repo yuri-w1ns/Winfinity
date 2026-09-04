@@ -1,19 +1,21 @@
 import { useState, useEffect } from 'react';
 import { createId } from '../utils/id';
 
-const Calendar = ({ onClose }) => {
+const Calendar = ({ onClose, userId }) => {
+  const storageKey = userId ? `winfinity_calendar_events_${userId}` : 'winfinity_calendar_events';
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date().getDate());
   const [events, setEvents] = useState(() => {
-    const saved = localStorage.getItem('winfinity_calendar_events');
+    const saved = localStorage.getItem(storageKey);
     return saved ? JSON.parse(saved) : {};
   });
   const [editingEvent, setEditingEvent] = useState(null);
   const [newEventText, setNewEventText] = useState('');
   
   useEffect(() => {
-    localStorage.setItem('winfinity_calendar_events', JSON.stringify(events));
-  }, [events]);
+    localStorage.setItem(storageKey, JSON.stringify(events));
+  }, [events, storageKey]);
+
 
   const daysInMonth = new Date(
     currentDate.getFullYear(),
@@ -44,12 +46,19 @@ const Calendar = ({ onClose }) => {
   ];
 
   const prevMonth = () => {
-    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1));
+    const newDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1);
+    const maxDays = new Date(newDate.getFullYear(), newDate.getMonth() + 1, 0).getDate();
+    setCurrentDate(newDate);
+    setSelectedDate(prev => Math.min(prev, maxDays));
   };
 
   const nextMonth = () => {
-    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1));
+    const newDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1);
+    const maxDays = new Date(newDate.getFullYear(), newDate.getMonth() + 1, 0).getDate();
+    setCurrentDate(newDate);
+    setSelectedDate(prev => Math.min(prev, maxDays));
   };
+
 
   const startDay = firstDayOfMonth === 0 ? 0 : firstDayOfMonth;
 

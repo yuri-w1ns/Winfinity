@@ -10,6 +10,8 @@ const DEFAULT_BACKGROUND = 'https://images.unsplash.com/photo-1557683316-973673b
 export function useProfile() {
     const { user } = useAuth();
 
+    const defaultName = user?.email ? user.email.split('@')[0] : 'Герой';
+    const [userName, setUserNameState] = useState(defaultName);
     const [totalXP, setTotalXPState] = useState(0);
     const [userAvatar, setUserAvatarState] = useState(null);
     const [backgroundImage, setBackgroundImageState] = useState(DEFAULT_BACKGROUND);
@@ -20,11 +22,15 @@ export function useProfile() {
     // Загрузка профиля при входе.
     useEffect(() => {
         if (!user) return;
+        setUserNameState(user.email ? user.email.split('@')[0] : 'Герой');
+
+        if (!supabase) return;
+
         let cancelled = false;
         (async () => {
             const { data, error } = await supabase
                 .from('profiles')
-                .select('total_xp, avatar, background')
+                .select('name, total_xp, avatar, background')
                 .eq('id', user.id)
                 .single();
             if (error) {
@@ -32,6 +38,7 @@ export function useProfile() {
                 return;
             }
             if (cancelled || !data) return;
+            if (data.name) setUserNameState(data.name);
             setTotalXPState(data.total_xp ?? 0);
             setUserAvatarState(data.avatar ?? null);
             setBackgroundImageState(data.background ?? DEFAULT_BACKGROUND);
@@ -44,7 +51,7 @@ export function useProfile() {
     // Сохранить одно поле профиля в базу (не блокирует UI).
     const patchProfile = useCallback(
         (patch) => {
-            if (!user) return;
+            if (!user || !supabase) return;
             supabase
                 .from('profiles')
                 .update(patch)
@@ -55,6 +62,11 @@ export function useProfile() {
         },
         [user]
     );
+
+    const setUserName = useCallback((value) => {
+        setUserNameState(value);
+        patchProfile({ name: value });
+    }, [patchProfile]);
 
     const setTotalXP = useCallback((valueOrFn) => {
         const prev = xpRef.current;
@@ -75,6 +87,8 @@ export function useProfile() {
     }, [patchProfile]);
 
     return {
+        userName: userName || defaultName,
+        setUserName,
         totalXP,
         setTotalXP,
         userAvatar,
@@ -83,3 +97,4 @@ export function useProfile() {
         setBackgroundImage,
     };
 }
+

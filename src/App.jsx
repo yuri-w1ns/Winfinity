@@ -21,8 +21,8 @@ import { useAchievements } from './hooks/useAchievements'; // Added import
 // AppShell — само приложение. Монтируется ТОЛЬКО когда пользователь вошёл,
 // поэтому все хуки данных всегда выполняются в стабильном порядке.
 function AppShell() {
-  // Нужна только кнопка выхода — пользователь здесь заведомо есть.
-  const { signOut } = useAuth();
+  // Нужна кнопка выхода и информация о пользователе
+  const { signOut, user } = useAuth();
 
   // Роутинг: текущий раздел теперь живёт в адресной строке.
   const location = useLocation();
@@ -45,8 +45,9 @@ function AppShell() {
     handleDragEnd
   } = useAppNavigation();
 
-  // Профиль: опыт, аватар, фон — теперь из базы, синхронно между устройствами.
+  // Профиль: имя, опыт, аватар, фон — синхронно с базой.
   const {
+    userName, setUserName,
     backgroundImage, setBackgroundImage,
     userAvatar, setUserAvatar,
     totalXP, setTotalXP,
@@ -86,10 +87,10 @@ function AppShell() {
     handleDeleteFolder
   } = useFolders(setTasks, setGoals, setPlans);
 
-  const { userStats } = useGamification(tasks, goals, plans, totalXP);
+  const { userStats } = useGamification(tasks, goals, plans, totalXP, userName);
 
-  // Achievements Hook
-  const { unlockedAchievements, newlyUnlocked, clearNotification, allAchievements } = useAchievements(userStats); // Added hook call
+  // Achievements Hook (привязан к пользователю)
+  const { unlockedAchievements, newlyUnlocked, clearNotification, allAchievements } = useAchievements(userStats, user?.id);
 
   // Правая панель (папки) нужна только на главном экране задач.
   const showRightPanel = location.pathname === '/';
@@ -119,14 +120,17 @@ function AppShell() {
           />
         }
       />
-      <Route path="/calendar" element={<Calendar onClose={() => navigate('/')} />} />
-      <Route path="/ideas" element={<Ideas onClose={() => navigate('/')} />} />
+      <Route path="/calendar" element={<Calendar onClose={() => navigate('/')} userId={user?.id} />} />
+      <Route path="/ideas" element={<Ideas onClose={() => navigate('/')} userId={user?.id} />} />
       <Route
         path="/settings"
         element={
           <Settings
             onClose={() => navigate('/')}
             userStats={userStats}
+            userName={userName}
+            setUserName={setUserName}
+            userEmail={user?.email}
             backgroundImage={backgroundImage}
             setBackgroundImage={setBackgroundImage}
             userAvatar={userAvatar}
@@ -134,6 +138,7 @@ function AppShell() {
           />
         }
       />
+
       <Route
         path="/achievements"
         element={

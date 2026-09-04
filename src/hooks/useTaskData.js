@@ -31,7 +31,9 @@ export function useTaskData(setTotalXP) {
         }
         let cancelled = false;
         (async () => {
+            if (!supabase) return;
             const { data, error } = await supabase
+
                 .from('items')
                 .select('*')
                 .order('sort_order', { ascending: true });

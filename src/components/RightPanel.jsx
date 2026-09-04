@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { createId } from '../utils/id';
+import { IconPlus } from './Icons';
 
 const RightPanel = ({ folders, tasks, setTasks, goals, setGoals, plans, setPlans, onAddFolder, onFolderClick, draggedTaskId }) => {
   const [isAddingFolder, setIsAddingFolder] = useState(false);
@@ -205,7 +206,7 @@ const RightPanel = ({ folders, tasks, setTasks, goals, setGoals, plans, setPlans
         onClick={() => setIsAddingFolder(true)}
         className="mt-4 p-3 border-2 border-dashed border-gray-300/40 hover:border-purple-400/60 hover:bg-purple-50/30 flex flex-col items-center gap-2 text-gray-500 hover:text-purple-600 transition-all duration-300 rounded-xl flex-shrink-0"
       >
-        <span className="text-2xl">+</span>
+        <IconPlus className="w-6 h-6" />
         <span className="text-xs font-medium">Добавить</span>
       </button>
 

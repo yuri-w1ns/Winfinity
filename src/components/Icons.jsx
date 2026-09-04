@@ -53,7 +53,7 @@ export const IconIdeas = IconMind;
 
 export const IconAchievements = ({ className, ...props }) => (
     <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}>
-        <g strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+        <g stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
             <path d="M8 12C8 9 10 7 12 7C14 7 16 9 16 12" />
             <ellipse cx="12" cy="13.5" rx="8" ry="3.5" />
             <circle cx="9" cy="13.5" r="0.5" fill="currentColor" />
@@ -101,3 +101,10 @@ export const IconPlus = ({ className, ...props }) => (
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
     </svg>
 );
+
+export const IconClose = ({ className, ...props }) => (
+    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}>
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+    </svg>
+);
+
