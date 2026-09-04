@@ -41,16 +41,24 @@ export default function TaskSearchBar({ searchQuery, onSearchChange, placeholder
         </div>
 
         <button
+          type="button"
           onClick={onOpenCreate}
-          className="relative w-[60px] h-[60px] rounded-full flex items-center justify-center text-white shadow-lg hover:scale-105 active:scale-95 transition-all duration-200 overflow-hidden flex-shrink-0 group"
+          className="relative w-[60px] h-[60px] rounded-full flex items-center justify-center text-gray-700 hover:text-purple-600 hover:scale-105 active:scale-95 transition-all duration-200 overflow-hidden flex-shrink-0 group"
           style={{
-            background: 'linear-gradient(135deg, #0ABAB5 0%, #6366F1 100%)',
-            boxShadow: '0 8px 24px rgba(10, 186, 181, 0.35)',
+            background: 'rgba(255, 255, 255, 0.55)',
+            backdropFilter: 'blur(12px)',
+            border: '1px solid rgba(255, 255, 255, 0.8)',
+            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.05)',
           }}
           title="Добавить"
         >
-          <div className="absolute inset-0 bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity" />
-          <IconPlus className="w-7 h-7 relative z-10 transition-transform duration-300 group-hover:rotate-90" />
+          <div
+            className="absolute top-0 left-0 right-0 h-1/2 rounded-t-full pointer-events-none"
+            style={{
+              background: 'linear-gradient(180deg, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0) 100%)',
+            }}
+          />
+          <IconPlus className="w-6 h-6 relative z-10 transition-transform duration-300 group-hover:rotate-90 text-gray-600 group-hover:text-purple-600" />
         </button>
       </div>
     </div>

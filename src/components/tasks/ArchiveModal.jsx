@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { IconCheck, IconTrash } from '../Icons';
 
 export default function ArchiveModal({
@@ -20,9 +21,9 @@ export default function ArchiveModal({
   );
   const visibleItems = filteredCompleted.slice(0, displayCount);
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-6"
+      className="fixed inset-0 bg-black/45 backdrop-blur-md flex items-center justify-center z-[9999] p-4 sm:p-6"
       onClick={onClose}
       style={{ animation: 'modalFadeIn 0.25s ease-out' }}
     >
@@ -131,6 +132,7 @@ export default function ArchiveModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

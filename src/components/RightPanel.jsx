@@ -1,11 +1,28 @@
 import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { createId } from '../utils/id';
-import { IconPlus } from './Icons';
+import { IconPlus, IconClose } from './Icons';
+
+const FOLDER_PRESET_ICONS = ['📁', '💼', '🚀', '📚', '🎯', '⭐', '💡', '🎨', '💻', '🎮', '🏠', '❤️', '🔥', '⚡'];
+
+const FORBIDDEN_CHARS_REGEX = /[<>'";\\`{}$]/g;
+
+const extractSingleEmoji = (text) => {
+  if (!text) return '';
+  try {
+    const segmenter = new Intl.Segmenter();
+    const segments = Array.from(segmenter.segment(text.trim()));
+    return segments[0]?.segment || '';
+  } catch {
+    return Array.from(text.trim())[0] || '';
+  }
+};
 
 const RightPanel = ({ folders, tasks, setTasks, goals, setGoals, plans, setPlans, onAddFolder, onFolderClick, draggedTaskId }) => {
   const [isAddingFolder, setIsAddingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [newFolderIcon, setNewFolderIcon] = useState('📁');
+  const [charWarning, setCharWarning] = useState(false);
 
   // Обработка сброса на папку - теперь проверяет все типы (tasks, goals, plans)
   const handleDrop = (folderId) => (e) => {
@@ -13,24 +30,15 @@ const RightPanel = ({ folders, tasks, setTasks, goals, setGoals, plans, setPlans
     e.stopPropagation();
     
     if (draggedTaskId) {
-      // Проверяем, в каком списке находится перетаскиваемый элемент
-      const isTask = tasks.find(t => t.id === draggedTaskId);
-      const isGoal = goals.find(g => g.id === draggedTaskId);
-      const isPlan = plans.find(p => p.id === draggedTaskId);
-
-      if (isTask) {
-        setTasks(tasks.map(task => 
-          task.id === draggedTaskId ? { ...task, folder: folderId } : task
-        ));
-      } else if (isGoal) {
-        setGoals(goals.map(goal => 
-          goal.id === draggedTaskId ? { ...goal, folder: folderId } : goal
-        ));
-      } else if (isPlan) {
-        setPlans(plans.map(plan => 
-          plan.id === draggedTaskId ? { ...plan, folder: folderId } : plan
-        ));
-      }
+      setTasks(prev => prev.map(task => 
+        task.id === draggedTaskId ? { ...task, folder: folderId } : task
+      ));
+      setGoals(prev => prev.map(goal => 
+        goal.id === draggedTaskId ? { ...goal, folder: folderId } : goal
+      ));
+      setPlans(prev => prev.map(plan => 
+        plan.id === draggedTaskId ? { ...plan, folder: folderId } : plan
+      ));
     }
   };
 
@@ -40,10 +48,24 @@ const RightPanel = ({ folders, tasks, setTasks, goals, setGoals, plans, setPlans
     e.stopPropagation();
   };
 
+  // Валидация названия
+  const handleNameChange = (e) => {
+    const val = e.target.value;
+    if (FORBIDDEN_CHARS_REGEX.test(val)) {
+      setCharWarning(true);
+      setTimeout(() => setCharWarning(false), 2500);
+      setNewFolderName(val.replace(FORBIDDEN_CHARS_REGEX, ''));
+    } else {
+      setNewFolderName(val);
+    }
+  };
+
   // Создание новой папки
   const handleCreateFolder = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     
     if (!newFolderName.trim()) {
       alert('Введите название папки');
@@ -74,9 +96,10 @@ const RightPanel = ({ folders, tasks, setTasks, goals, setGoals, plans, setPlans
     setIsAddingFolder(false);
     setNewFolderName('');
     setNewFolderIcon('📁');
+    setCharWarning(false);
   };
 
-  // Подсчёт задач в папке (мемоизировано, не пересчитывается на каждый рендер)
+  // Подсчёт задач в папке (мемоизировано)
   const folderItemCounts = useMemo(() => {
     const counts = {};
     [...tasks, ...goals, ...plans].forEach(item => {
@@ -89,7 +112,7 @@ const RightPanel = ({ folders, tasks, setTasks, goals, setGoals, plans, setPlans
 
   return (
     <div className="w-48 border-l border-gray-300/30 flex flex-col p-4 bg-white/20 overflow-hidden h-full">
-      <h3 className="text-xs font-semibold text-gray-500 mb-3 uppercase tracking-wider flex-shrink-0">
+      <h3 className="text-xs font-bold text-gray-700/90 mb-3 uppercase tracking-wider flex-shrink-0 drop-shadow-sm">
         Folders
       </h3>
       
@@ -123,47 +146,82 @@ const RightPanel = ({ folders, tasks, setTasks, goals, setGoals, plans, setPlans
             );
           })
         ) : (
-          <div className="text-center text-xs text-gray-400 py-8">
-            Нет папок
+          <div className="flex flex-col items-center justify-center text-center py-8 px-2 rounded-2xl bg-white/35 border border-white/40 shadow-sm">
+            <span className="text-3xl mb-1.5 opacity-70">📁</span>
+            <span className="text-xs font-bold text-gray-700">Нет папок</span>
+            <span className="text-[11px] text-gray-500 mt-1">Создайте папку ниже</span>
           </div>
         )}
       </div>
 
-      {/* Модалка создания новой папки */}
-      {isAddingFolder && (
+      {/* Модалка создания новой папки (в Portal для глобального центрирования) */}
+      {isAddingFolder && createPortal(
         <div 
-          className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-[1000]"
+          className="fixed inset-0 bg-black/45 backdrop-blur-md flex items-center justify-center z-[9999] p-4"
           onClick={handleCancelFolder}
         >
           <div 
-            className="bg-white/95 backdrop-blur-xl rounded-2xl p-6 shadow-2xl border border-purple-200/50 w-80 animate-scale-in"
+            className="bg-white/95 backdrop-blur-xl rounded-2xl p-6 shadow-2xl border border-purple-200/50 w-88 max-w-sm animate-scale-in"
             onClick={(e) => e.stopPropagation()}
           >
-            <h4 className="text-lg font-semibold text-gray-800 mb-4">Новая папка</h4>
+            <div className="flex items-center justify-between mb-4">
+              <h4 className="text-lg font-bold text-gray-800">Новая папка</h4>
+              <button
+                type="button"
+                onClick={handleCancelFolder}
+                className="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                <IconClose className="w-5 h-5" />
+              </button>
+            </div>
             
             <div className="space-y-4">
-              {/* Поле для иконки */}
+              {/* Поле для иконки с заготовленными вариантами */}
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-2">Иконка</label>
-                <input
-                  type="text"
-                  value={newFolderIcon}
-                  onChange={(e) => setNewFolderIcon(e.target.value.slice(0, 2))}
-                  placeholder="📁"
-                  className="w-full px-4 py-2 text-center text-3xl border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white/80"
-                />
-                <p className="text-xs text-gray-500 mt-1">Введите эмодзи (Win + .)</p>
+                <label className="block text-xs font-semibold text-gray-600 mb-2">Иконка папки</label>
+                <div className="flex items-center gap-3 mb-2.5">
+                  <input
+                    type="text"
+                    value={newFolderIcon}
+                    onChange={(e) => setNewFolderIcon(extractSingleEmoji(e.target.value) || '📁')}
+                    onFocus={(e) => e.target.select()}
+                    placeholder="📁"
+                    className="w-14 h-14 text-center text-3xl border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white/90 cursor-pointer"
+                    title="Нажмите чтобы изменить эмодзи"
+                  />
+                  <div className="text-xs text-gray-500 leading-relaxed">
+                    Выберите готовую иконку ниже или нажмите на поле для ввода своей
+                  </div>
+                </div>
+
+                {/* Сетка заготовок иконок */}
+                <div className="grid grid-cols-7 gap-1.5 p-2 bg-gray-50 rounded-xl border border-gray-200/80">
+                  {FOLDER_PRESET_ICONS.map((icon, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setNewFolderIcon(icon)}
+                      className={`w-9 h-9 rounded-lg flex items-center justify-center text-xl transition-all ${
+                        newFolderIcon === icon
+                          ? 'bg-purple-100 border-2 border-purple-500 scale-110 shadow-sm'
+                          : 'bg-white hover:bg-gray-100 border border-gray-200'
+                      }`}
+                    >
+                      {icon}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* Поле для названия */}
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-2">Название</label>
+                <label className="block text-xs font-semibold text-gray-600 mb-1.5">Название</label>
                 <input
                   type="text"
                   value={newFolderName}
-                  onChange={(e) => setNewFolderName(e.target.value)}
+                  onChange={handleNameChange}
                   placeholder="Название папки"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white/80"
+                  className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white text-sm"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault();
@@ -176,6 +234,12 @@ const RightPanel = ({ folders, tasks, setTasks, goals, setGoals, plans, setPlans
                   }}
                   autoFocus
                 />
+                {charWarning && (
+                  <div className="flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1 mt-1.5 animate-fade-in shadow-sm">
+                    <span>⚠️</span>
+                    <span>Спецсимволы запрещены для безопасности</span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -184,30 +248,46 @@ const RightPanel = ({ folders, tasks, setTasks, goals, setGoals, plans, setPlans
               <button
                 type="button"
                 onClick={handleCancelFolder}
-                className="flex-1 px-4 py-2 rounded-xl border border-gray-300 hover:bg-gray-100 transition-colors"
+                className="flex-1 px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-100 text-gray-700 text-sm font-medium transition-colors"
               >
                 Отмена
               </button>
               <button
                 type="button"
                 onClick={handleCreateFolder}
-                className="flex-1 px-4 py-2 rounded-xl bg-purple-600 text-white hover:bg-purple-700 transition-colors"
+                className="flex-1 px-4 py-2.5 rounded-xl bg-purple-600 text-white hover:bg-purple-700 text-sm font-semibold shadow-md transition-colors"
               >
                 Создать
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {/* Кнопка добавления папки */}
+      {/* Кнопка добавления папки (стиль совпадает со строкой поиска) */}
       <button 
         type="button"
         onClick={() => setIsAddingFolder(true)}
-        className="mt-4 p-3 border-2 border-dashed border-gray-300/40 hover:border-purple-400/60 hover:bg-purple-50/30 flex flex-col items-center gap-2 text-gray-500 hover:text-purple-600 transition-all duration-300 rounded-xl flex-shrink-0"
+        className="mt-4 p-3 rounded-2xl flex items-center justify-center gap-2.5 text-gray-700 hover:text-purple-700 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] shadow-sm hover:shadow-md flex-shrink-0 group relative overflow-hidden"
+        style={{
+          background: 'rgba(255, 255, 255, 0.55)',
+          backdropFilter: 'blur(12px)',
+          border: '1px solid rgba(255, 255, 255, 0.8)',
+          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.05)',
+        }}
+        title="Добавить новую папку"
       >
-        <IconPlus className="w-6 h-6" />
-        <span className="text-xs font-medium">Добавить</span>
+        <div
+          className="absolute top-0 left-0 right-0 h-1/2 rounded-t-2xl pointer-events-none"
+          style={{
+            background: 'linear-gradient(180deg, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0) 100%)',
+          }}
+        />
+        <div className="w-6 h-6 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 group-hover:bg-purple-600 group-hover:text-white transition-colors relative z-10">
+          <IconPlus className="w-4 h-4 transition-transform duration-300 group-hover:rotate-90" />
+        </div>
+        <span className="text-xs font-semibold relative z-10">Добавить папку</span>
       </button>
 
       <style jsx>{`
@@ -248,3 +328,4 @@ const RightPanel = ({ folders, tasks, setTasks, goals, setGoals, plans, setPlans
 };
 
 export default RightPanel;
+

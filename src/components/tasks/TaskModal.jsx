@@ -1,6 +1,23 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { IconClose } from '../Icons';
 
 const DEFAULT_ICONS = ['🎯', '✅', '📋', '💡', '🚀', '⭐', '🔥', '💪', '📝', '💼', '🏆', '📚', '🎓', '⚡'];
+
+// Запрещенные спецсимволы для безопасности от инъекций и спец. вставок
+const FORBIDDEN_CHARS_REGEX = /[<>'";\\`{}$]/g;
+
+// Строгое извлечение 1 эмодзи / символа
+const extractSingleEmoji = (text) => {
+  if (!text) return '';
+  try {
+    const segmenter = new Intl.Segmenter();
+    const segments = Array.from(segmenter.segment(text.trim()));
+    return segments[0]?.segment || '';
+  } catch {
+    return Array.from(text.trim())[0] || '';
+  }
+};
 
 export default function TaskModal({
   isOpen,
@@ -11,7 +28,6 @@ export default function TaskModal({
   statTypes = [],
 }) {
   const isEditing = Boolean(initialData?.id);
-
   const defaultIcon = activeTab === 'goals' ? '🎯' : activeTab === 'tasks' ? '✅' : '📋';
 
   const [formData, setFormData] = useState({
@@ -21,6 +37,8 @@ export default function TaskModal({
     statBonus: 3,
     xpReward: 15,
   });
+
+  const [charWarning, setCharWarning] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -41,10 +59,28 @@ export default function TaskModal({
           xpReward: 15,
         });
       }
+      setCharWarning(false);
     }
   }, [isOpen, initialData, defaultIcon]);
 
   if (!isOpen) return null;
+
+  const handleTitleChange = (e) => {
+    const raw = e.target.value;
+    if (FORBIDDEN_CHARS_REGEX.test(raw)) {
+      setCharWarning(true);
+      setTimeout(() => setCharWarning(false), 2500);
+      const sanitized = raw.replace(FORBIDDEN_CHARS_REGEX, '');
+      setFormData(prev => ({ ...prev, title: sanitized }));
+    } else {
+      setFormData(prev => ({ ...prev, title: raw }));
+    }
+  };
+
+  const handleCustomIconChange = (e) => {
+    const emoji = extractSingleEmoji(e.target.value);
+    setFormData(prev => ({ ...prev, icon: emoji }));
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -63,19 +99,19 @@ export default function TaskModal({
 
   const entityTitle = activeTab === 'goals' ? 'цель' : activeTab === 'tasks' ? 'задачу' : 'план';
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-6"
+      className="fixed inset-0 bg-black/45 backdrop-blur-md flex items-center justify-center z-[9999] p-4 sm:p-6"
       onClick={onClose}
       style={{ animation: 'modalFadeIn 0.25s ease-out' }}
     >
       <div
         className="w-full max-w-lg max-h-[90vh] overflow-y-auto custom-scrollbar"
         style={{
-          background: 'rgba(255, 255, 255, 0.96)',
+          background: 'rgba(255, 255, 255, 0.97)',
           borderRadius: '24px',
-          border: '1px solid rgba(255, 255, 255, 0.9)',
-          boxShadow: '0 20px 60px rgba(0, 0, 0, 0.25)',
+          border: '1px solid rgba(255, 255, 255, 0.95)',
+          boxShadow: '0 25px 70px rgba(0, 0, 0, 0.3)',
           padding: '28px',
           animation: 'modalSlideIn 0.25s ease-out',
         }}
@@ -90,7 +126,7 @@ export default function TaskModal({
             onClick={onClose}
             className="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors"
           >
-            ✕
+            <IconClose className="w-5 h-5" />
           </button>
         </div>
 
@@ -103,10 +139,11 @@ export default function TaskModal({
                 <input
                   type="text"
                   value={formData.icon}
-                  onChange={(e) => setFormData({ ...formData, icon: e.target.value.slice(0, 4) })}
+                  onChange={handleCustomIconChange}
+                  onFocus={(e) => e.target.select()}
                   placeholder="😀"
-                  className="w-14 h-14 text-2xl text-center bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition-all"
-                  title="Свой символ или эмодзи"
+                  className="w-14 h-14 text-2xl text-center bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition-all cursor-pointer hover:bg-white"
+                  title="Нажмите чтобы заменить на свой эмодзи (ровно 1 символ)"
                 />
                 <p className="text-[10px] text-gray-400 text-center mt-1">Своя</p>
               </div>
@@ -116,7 +153,7 @@ export default function TaskModal({
                   <button
                     key={i}
                     type="button"
-                    onClick={() => setFormData({ ...formData, icon })}
+                    onClick={() => setFormData(prev => ({ ...prev, icon }))}
                     className={`w-10 h-10 flex items-center justify-center text-xl rounded-lg transition-all ${
                       formData.icon === icon
                         ? 'bg-purple-100 border-2 border-purple-400 scale-105 shadow-sm'
@@ -130,18 +167,24 @@ export default function TaskModal({
             </div>
           </div>
 
-          {/* Название */}
+          {/* Название со встроенной защитой от спецсимволов */}
           <div>
             <label className="text-sm font-medium text-gray-600 block mb-2">Название</label>
             <input
               type="text"
               required
               value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              onChange={handleTitleChange}
               className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-400 focus:bg-white transition-all placeholder:text-gray-400"
               placeholder="Введите название..."
               autoFocus
             />
+            {charWarning && (
+              <div className="flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5 mt-2 animate-fade-in shadow-sm">
+                <span>⚠️</span>
+                <span>Специальные символы (&lt; &gt; &apos; &quot; ; \ ` &#123; &#125; $) исключены для безопасности</span>
+              </div>
+            )}
           </div>
 
           {/* RPG Характеристика */}
@@ -156,7 +199,7 @@ export default function TaskModal({
                   <button
                     key={stat.id}
                     type="button"
-                    onClick={() => setFormData({ ...formData, statType: stat.id })}
+                    onClick={() => setFormData(prev => ({ ...prev, statType: stat.id }))}
                     className={`p-2.5 rounded-xl border-2 transition-all flex items-center gap-2.5 text-sm ${
                       isSelected
                         ? `${stat.color} border-current shadow-sm scale-[1.02]`
@@ -171,20 +214,34 @@ export default function TaskModal({
             </div>
           </div>
 
-          {/* Бонус и награда XP */}
+          {/* Бонус и награда XP с возможностью прямого ввода числа */}
           <div className="grid grid-cols-2 gap-3 pt-1">
             <div className="p-3 bg-gray-50 rounded-xl border border-gray-200">
-              <label className="text-xs font-medium text-gray-500 block mb-1">
-                Бонус характеристики
-              </label>
-              <div className="flex items-center gap-2">
-                {[1, 3, 5].map((bonus) => (
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs font-medium text-gray-600">
+                  Бонус характеристики
+                </label>
+                <div className="flex items-center gap-1">
+                  <span className="text-xs font-bold text-purple-600">+</span>
+                  <input
+                    type="number"
+                    min="1"
+                    max="100"
+                    value={formData.statBonus}
+                    onChange={(e) => setFormData(prev => ({ ...prev, statBonus: Math.max(1, Number(e.target.value) || 1) }))}
+                    className="w-14 px-1.5 py-0.5 text-center text-xs font-bold bg-white border border-gray-300 rounded-md focus:outline-none focus:border-purple-500 text-purple-700"
+                    title="Введите любое значение бонуса"
+                  />
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {[1, 3, 5, 10].map((bonus) => (
                   <button
                     key={bonus}
                     type="button"
-                    onClick={() => setFormData({ ...formData, statBonus: bonus })}
+                    onClick={() => setFormData(prev => ({ ...prev, statBonus: bonus }))}
                     className={`flex-1 py-1 text-xs font-semibold rounded-lg transition-all ${
-                      formData.statBonus === bonus
+                      Number(formData.statBonus) === bonus
                         ? 'bg-purple-600 text-white shadow-sm'
                         : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
                     }`}
@@ -196,22 +253,37 @@ export default function TaskModal({
             </div>
 
             <div className="p-3 bg-gray-50 rounded-xl border border-gray-200">
-              <label className="text-xs font-medium text-gray-500 block mb-1">
-                Опыт (XP)
-              </label>
-              <div className="flex items-center gap-2">
-                {[10, 20, 35].map((xp) => (
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs font-medium text-gray-600">
+                  Опыт (XP)
+                </label>
+                <div className="flex items-center gap-1">
+                  <input
+                    type="number"
+                    min="1"
+                    max="1000"
+                    step="5"
+                    value={formData.xpReward}
+                    onChange={(e) => setFormData(prev => ({ ...prev, xpReward: Math.max(1, Number(e.target.value) || 1) }))}
+                    className="w-16 px-1.5 py-0.5 text-center text-xs font-bold bg-white border border-gray-300 rounded-md focus:outline-none focus:border-blue-500 text-blue-700"
+                    title="Введите любое значение опыта"
+                  />
+                  <span className="text-[10px] text-gray-400 font-semibold">XP</span>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {[10, 20, 35, 50].map((xp) => (
                   <button
                     key={xp}
                     type="button"
-                    onClick={() => setFormData({ ...formData, xpReward: xp })}
+                    onClick={() => setFormData(prev => ({ ...prev, xpReward: xp }))}
                     className={`flex-1 py-1 text-xs font-semibold rounded-lg transition-all ${
-                      formData.xpReward === xp
+                      Number(formData.xpReward) === xp
                         ? 'bg-blue-600 text-white shadow-sm'
                         : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
                     }`}
                   >
-                    {xp} XP
+                    {xp}
                   </button>
                 ))}
               </div>
@@ -236,6 +308,7 @@ export default function TaskModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
