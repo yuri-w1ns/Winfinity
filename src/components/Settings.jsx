@@ -1,5 +1,11 @@
 import { useState } from 'react';
 
+const getInitials = (name) => {
+    if (!name || typeof name !== 'string') return 'W';
+    const trimmed = name.trim();
+    return trimmed.length > 0 ? trimmed[0].toUpperCase() : 'W';
+};
+
 const Settings = ({
     onClose,
     userStats,
@@ -116,7 +122,7 @@ const Settings = ({
                                             />
                                         ) : (
                                             <span className="text-4xl font-bold text-white">
-                                                {profile.name.split(' ')[0][0]}
+                                                {getInitials(profileName)}
                                             </span>
                                         )}
                                     </div>
