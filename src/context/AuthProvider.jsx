@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { supabase } from '../lib/supabaseClient';
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 
 // React Context — способ раздать данные (кто вошёл) всему дереву компонентов
 // без прокидывания пропсов через все уровни.
@@ -8,33 +8,69 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null); // объект сессии Supabase или null
   const [loading, setLoading] = useState(true); // пока проверяем — показываем загрузку
+  const [demoUser, setDemoUser] = useState(() => {
+    // Проверяем, был ли сохранен локальный гостевой вход
+    const saved = localStorage.getItem('winfinity_demo_user');
+    return saved ? JSON.parse(saved) : null;
+  });
 
   useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) {
+      setLoading(false);
+      return;
+    }
+
     // 1) При запуске спрашиваем: есть ли уже активная сессия
-    //    (например, пользователь заходил раньше — Supabase хранит её в браузере).
     supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+      setSession(data?.session ?? null);
+      setLoading(false);
+    }).catch((err) => {
+      console.warn('Ошибка получения сессии Supabase:', err);
       setLoading(false);
     });
 
     // 2) Подписываемся на изменения: вход, выход, обновление токена.
-    //    Колбэк сработает автоматически и обновит состояние всего приложения.
     const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession);
     });
 
     // 3) При размонтировании — отписываемся, чтобы не было утечек.
-    return () => sub.subscription.unsubscribe();
+    return () => sub?.subscription?.unsubscribe();
   }, []);
+
+  const currentUser = session?.user ?? demoUser;
 
   const value = {
     session,
-    user: session?.user ?? null,
+    user: currentUser,
     loading,
-    // Тонкие обёртки над методами Supabase — компонентам не нужно знать детали.
-    signUp: (email, password) => supabase.auth.signUp({ email, password }),
-    signIn: (email, password) => supabase.auth.signInWithPassword({ email, password }),
-    signOut: () => supabase.auth.signOut(),
+    isConfigured: isSupabaseConfigured,
+    // Тонкие обёртки над методами Supabase
+    signUp: (email, password) => {
+      if (!supabase) return Promise.resolve({ data: {}, error: new Error('Supabase не настроен (.env.local)') });
+      return supabase.auth.signUp({ email, password });
+    },
+    signIn: (email, password) => {
+      if (!supabase) return Promise.resolve({ data: {}, error: new Error('Supabase не настроен (.env.local)') });
+      return supabase.auth.signInWithPassword({ email, password });
+    },
+    signOut: () => {
+      if (demoUser) {
+        localStorage.removeItem('winfinity_demo_user');
+        setDemoUser(null);
+        return Promise.resolve();
+      }
+      return supabase ? supabase.auth.signOut() : Promise.resolve();
+    },
+    enterDemoMode: () => {
+      const guest = {
+        id: '00000000-0000-4000-8000-000000000001',
+        email: 'guest@winfinity.app',
+        isDemo: true,
+      };
+      localStorage.setItem('winfinity_demo_user', JSON.stringify(guest));
+      setDemoUser(guest);
+    },
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -46,3 +82,4 @@ export function useAuth() {
   if (!ctx) throw new Error('useAuth должен использоваться внутри <AuthProvider>');
   return ctx;
 }
+

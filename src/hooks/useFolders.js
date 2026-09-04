@@ -18,7 +18,9 @@ export function useFolders(setTasks, setGoals, setPlans) {
         }
         let cancelled = false;
         (async () => {
+            if (!supabase) return;
             const { data, error } = await supabase
+
                 .from('folders')
                 .select('*')
                 .order('created_at', { ascending: true });

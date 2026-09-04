@@ -1,19 +1,37 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocalStorage } from './useLocalStorage';
 import { ACHIEVEMENTS } from '../data/achievementsList';
 
-export function useAchievements(userStats) {
-    const [unlockedAchievements, setUnlockedAchievements] = useLocalStorage('unlockedAchievements', []);
-    const [newlyUnlocked, setNewlyUnlocked] = useState(null); // Для нотификации
+export function useAchievements(userStats, userId) {
+    const storageKey = userId ? `winfinity_achievements_${userId}` : 'unlockedAchievements';
+    const [unlockedAchievements, setUnlockedAchievements] = useLocalStorage(storageKey, []);
+    const [newlyUnlocked, setNewlyUnlocked] = useState(null);
+    const timerRef = useRef(null);
+
+    // Очистка таймера при размонтировании
+    useEffect(() => {
+        return () => {
+            if (timerRef.current) {
+                clearTimeout(timerRef.current);
+            }
+        };
+    }, []);
+
+    const clearNotification = useCallback(() => {
+        if (timerRef.current) {
+            clearTimeout(timerRef.current);
+            timerRef.current = null;
+        }
+        setNewlyUnlocked(null);
+    }, []);
 
     // Функция проверки достижений
-    const checkAchievements = () => {
+    const checkAchievements = useCallback(() => {
         if (!userStats) return;
 
         const newUnlocks = [];
 
         ACHIEVEMENTS.forEach(achievement => {
-            // Если достижение еще не получено И условие выполнено
             if (!unlockedAchievements.includes(achievement.id) && achievement.condition(userStats)) {
                 newUnlocks.push(achievement.id);
             }
@@ -22,18 +40,20 @@ export function useAchievements(userStats) {
         if (newUnlocks.length > 0) {
             setUnlockedAchievements(prev => [...prev, ...newUnlocks]);
 
-            // Находим объект достижения для показа уведомления (берем последнее из полученных)
+            // Показываем последнее полученное достижение
             const lastUnlockedId = newUnlocks[newUnlocks.length - 1];
             const achievementObj = ACHIEVEMENTS.find(a => a.id === lastUnlockedId);
             setNewlyUnlocked(achievementObj);
 
-            // Таймер для скрытия уведомления через 3 секунды (можно вынести в компонент Toast)
-            setTimeout(() => setNewlyUnlocked(null), 5000);
+            if (timerRef.current) clearTimeout(timerRef.current);
+            timerRef.current = setTimeout(() => {
+                setNewlyUnlocked(null);
+                timerRef.current = null;
+            }, 5000);
         }
-    };
+    }, [userStats, unlockedAchievements, setUnlockedAchievements]);
 
     // Автоматическая проверка при изменении статов
-    // Используем примитивные значения вместо объекта (объект пересоздаётся каждый рендер)
     useEffect(() => {
         if (!userStats) return;
         checkAchievements();
@@ -42,13 +62,15 @@ export function useAchievements(userStats) {
         userStats?.level,
         userStats?.completedToday,
         userStats?.weekStreak,
-        userStats?.mind?.current
-    ]); // eslint-disable-line react-hooks/exhaustive-deps
+        userStats?.mind?.current,
+        checkAchievements
+    ]);
 
     return {
         unlockedAchievements,
         newlyUnlocked,
-        clearNotification: () => setNewlyUnlocked(null),
+        clearNotification,
         allAchievements: ACHIEVEMENTS
     };
 }
+

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { IconEdit, IconTrash, IconClose, IconCheck } from './Icons';
 
 export default function FolderModal({
     openedFolder,
@@ -110,9 +111,7 @@ export default function FolderModal({
                                         className="w-10 h-10 rounded-xl hover:bg-purple-100 flex items-center justify-center transition-colors group"
                                         title="Редактировать папку"
                                     >
-                                        <svg className="w-5 h-5 text-gray-500 group-hover:text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                                        </svg>
+                                        <IconEdit className="w-5 h-5 text-gray-500 group-hover:text-purple-600" />
                                     </button>
 
                                     <button
@@ -120,9 +119,7 @@ export default function FolderModal({
                                         className="w-10 h-10 rounded-xl hover:bg-red-100 flex items-center justify-center transition-colors group"
                                         title="Удалить папку"
                                     >
-                                        <svg className="w-5 h-5 text-gray-500 group-hover:text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                        </svg>
+                                        <IconTrash className="w-5 h-5 text-gray-500 group-hover:text-red-600" />
                                     </button>
 
                                     <button
@@ -130,9 +127,7 @@ export default function FolderModal({
                                         className="w-10 h-10 rounded-xl hover:bg-gray-100 flex items-center justify-center transition-colors"
                                         title="Закрыть"
                                     >
-                                        <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                        </svg>
+                                        <IconClose className="w-5 h-5 text-gray-500" />
                                     </button>
                                 </div>
                             </>
@@ -161,9 +156,7 @@ export default function FolderModal({
                                                 }`}
                                         >
                                             {task.completed && (
-                                                <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                                                </svg>
+                                                <IconCheck className="w-3 h-3 text-white" />
                                             )}
                                         </button>
 
@@ -185,9 +178,7 @@ export default function FolderModal({
                                             className="opacity-0 group-hover:opacity-100 w-8 h-8 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                                             title="Убрать из папки"
                                         >
-                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                            </svg>
+                                            <IconClose className="w-4 h-4" />
                                         </button>
                                     </div>
                                 </div>

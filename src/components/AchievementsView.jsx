@@ -1,5 +1,5 @@
 import React from 'react';
-import GlassSurface from './GlassSurface'; // Reusing if exists, check list_dir step 193 - yes it exists
+
 
 const AchievementsView = ({ achievements, unlockedIds }) => {
     const unlockedCount = unlockedIds.length;

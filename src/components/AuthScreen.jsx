@@ -13,13 +13,14 @@ function humanError(message = '') {
 }
 
 export default function AuthScreen() {
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, enterDemoMode, isConfigured } = useAuth();
   const [mode, setMode] = useState('signin'); // 'signin' | 'signup'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
+
 
   const isSignup = mode === 'signup';
 
@@ -120,7 +121,7 @@ export default function AuthScreen() {
           </button>
         </form>
 
-        <div className="text-center mt-6 text-sm text-gray-500">
+        <div className="text-center mt-4 text-sm text-gray-500">
           {isSignup ? 'Уже есть аккаунт?' : 'Ещё нет аккаунта?'}{' '}
           <button
             type="button"
@@ -134,7 +135,33 @@ export default function AuthScreen() {
             {isSignup ? 'Войти' : 'Создать'}
           </button>
         </div>
+
+        {/* Разделитель и кнопка Демо-режима */}
+        <div className="relative my-5">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-gray-300/40" />
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-white/80 px-2 text-gray-400 font-medium">или</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={enterDemoMode}
+          className="w-full py-2.5 rounded-xl font-medium text-xs text-gray-600 bg-white/50 hover:bg-white/80 border border-gray-200 shadow-sm transition-all flex items-center justify-center gap-2"
+        >
+          <span>🚀</span>
+          Войти в демо-режим (без регистрации)
+        </button>
+
+        {!isConfigured && (
+          <p className="text-[11px] text-amber-600/90 text-center mt-3 bg-amber-50/70 p-2 rounded-lg border border-amber-200/50">
+            ℹ️ Supabase не настроен. Для облачной синхронизации настройте .env.local по .env.example
+          </p>
+        )}
       </div>
     </div>
   );
 }
+

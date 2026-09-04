@@ -1,0 +1,137 @@
+import React from 'react';
+import TaskItem from './TaskItem';
+
+export default function TaskList({
+  items = [],
+  statTypes = [],
+  activeTab = 'tasks',
+  draggedItemId,
+  dragOverItemId,
+  onDragStart,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+  onDragEnd,
+  onToggleTask,
+  onDeleteTask,
+  onStartEdit,
+  onAddSubtask,
+  onToggleSubtask,
+  onEditSubtask,
+  onDeleteSubtask,
+  onOpenArchive,
+}) {
+  const activeItems = items.filter(item => !item.completed);
+  const completedItems = items.filter(item => item.completed);
+  const completedToDisplay = completedItems.slice(0, 5); // 5 последних завершенных
+
+  const emptyIcon = activeTab === 'goals' ? '🎯' : activeTab === 'tasks' ? '✅' : '📋';
+  const emptyLabel = activeTab === 'goals' ? 'Нет целей' : activeTab === 'tasks' ? 'Нет задач' : 'Нет планов';
+
+  if (items.length === 0) {
+    return (
+      <div
+        className="flex flex-col items-center justify-center py-20 animate-fade-in"
+        style={{
+          background: 'rgba(255, 255, 255, 0.45)',
+          backdropFilter: 'blur(10px)',
+          borderRadius: '24px',
+          border: '1px solid rgba(255, 255, 255, 0.8)',
+        }}
+      >
+        <div className="text-6xl mb-4 select-none">{emptyIcon}</div>
+        <p className="text-gray-500 font-medium text-base">{emptyLabel}</p>
+        <p className="text-gray-400 text-xs mt-1">Нажмите «+» внизу, чтобы добавить первую запись</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3 pb-8">
+      {/* Активные задачи */}
+      {activeItems.map((item) => (
+        <TaskItem
+          key={item.id}
+          item={item}
+          statTypes={statTypes}
+          onToggle={onToggleTask}
+          onDelete={onDeleteTask}
+          onStartEdit={onStartEdit}
+          isDragged={draggedItemId === item.id}
+          isDragOver={dragOverItemId === item.id}
+          onDragStart={onDragStart}
+          onDragOver={onDragOver}
+          onDragLeave={onDragLeave}
+          onDrop={onDrop}
+          onDragEnd={onDragEnd}
+          onAddSubtask={onAddSubtask}
+          onToggleSubtask={onToggleSubtask}
+          onEditSubtask={onEditSubtask}
+          onDeleteSubtask={onDeleteSubtask}
+        />
+      ))}
+
+      {/* Разделитель и завершенные задачи */}
+      {completedToDisplay.length > 0 && (
+        <>
+          <div className="flex items-center gap-4 py-4 px-2 opacity-60">
+            <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-gray-400 to-gray-400" />
+            <span className="text-xs font-semibold text-gray-500 uppercase tracking-widest">
+              Завершённые
+            </span>
+            <div className="h-[1px] flex-1 bg-gradient-to-l from-transparent via-gray-400 to-gray-400" />
+          </div>
+
+          {completedToDisplay.map((item) => (
+            <TaskItem
+              key={item.id}
+              item={item}
+              statTypes={statTypes}
+              onToggle={onToggleTask}
+              onDelete={onDeleteTask}
+              onStartEdit={onStartEdit}
+              isDragged={draggedItemId === item.id}
+              isDragOver={dragOverItemId === item.id}
+              onDragStart={onDragStart}
+              onDragOver={onDragOver}
+              onDragLeave={onDragLeave}
+              onDrop={onDrop}
+              onDragEnd={onDragEnd}
+              onAddSubtask={onAddSubtask}
+              onToggleSubtask={onToggleSubtask}
+              onEditSubtask={onEditSubtask}
+              onDeleteSubtask={onDeleteSubtask}
+            />
+          ))}
+
+          {/* Кнопка Архива */}
+          {completedItems.length > 0 && (
+            <div className="flex justify-center pt-4">
+              <button
+                onClick={onOpenArchive}
+                className="group flex items-center gap-3 px-6 py-3 bg-white/50 hover:bg-white/80 border border-purple-200/60 hover:border-purple-300 rounded-2xl transition-all duration-300 shadow-sm hover:shadow-md cursor-pointer"
+              >
+                <div className="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+                  </svg>
+                </div>
+                <div className="text-left">
+                  <span className="block text-sm font-semibold text-gray-700 group-hover:text-purple-700 transition-colors">
+                    Архив завершённых
+                  </span>
+                  <span className="block text-xs text-gray-500 group-hover:text-purple-500/80 transition-colors">
+                    Посмотреть все ({completedItems.length})
+                  </span>
+                </div>
+                <svg className="w-5 h-5 text-gray-400 group-hover:text-purple-500 group-hover:translate-x-1 transition-all ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

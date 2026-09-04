@@ -8,14 +8,24 @@ import { createClient } from '@supabase/supabase-js';
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-// Понятная ошибка, если забыли настроить .env.local (частая проблема новичков).
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error(
-    'Не заданы VITE_SUPABASE_URL и/или VITE_SUPABASE_ANON_KEY. ' +
-    'Создай файл .env.local по образцу .env.example и перезапусти dev-сервер.'
+// Проверяем, настроены ли реальные ключи Supabase
+export const isSupabaseConfigured = Boolean(
+  supabaseUrl &&
+  supabaseAnonKey &&
+  !supabaseUrl.includes('ТВОЙ-ПРОЕКТ') &&
+  !supabaseAnonKey.includes('твой_публичный')
+);
+
+if (!isSupabaseConfigured) {
+  console.warn(
+    'Supabase не настроен или содержит шаблонные ключи. ' +
+    'Создайте .env.local на основе .env.example для подключения облачной базы данных.'
   );
 }
 
 // anon (публичный) ключ безопасно использовать в браузере: доступ к данным
 // ограничивают правила Row Level Security на стороне базы.
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase = isSupabaseConfigured
+  ? createClient(supabaseUrl, supabaseAnonKey)
+  : null;
+

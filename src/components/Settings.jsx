@@ -1,10 +1,18 @@
 import { useState } from 'react';
 
-const Settings = ({ onClose, userStats, setUserStats, backgroundImage, setBackgroundImage, userAvatar, setUserAvatar }) => {
-    const [profile, setProfile] = useState({
-        name: userStats.name,
-        email: 'yuri@winfinity.app'
-    });
+const Settings = ({
+    onClose,
+    userStats,
+    userName,
+    setUserName,
+    userEmail,
+    backgroundImage,
+    setBackgroundImage,
+    userAvatar,
+    setUserAvatar
+}) => {
+    const [profileName, setProfileName] = useState(userName || userStats?.name || '');
+    const [savedNotice, setSavedNotice] = useState(false);
     // Локальный state для URL-инпута — не обновляем глобальный фон на каждую клавишу
     const [bgUrlInput, setBgUrlInput] = useState(backgroundImage);
 
@@ -40,18 +48,20 @@ const Settings = ({ onClose, userStats, setUserStats, backgroundImage, setBackgr
     };
 
     const handleSaveProfile = () => {
-        setUserStats({
-            ...userStats,
-            name: profile.name
-        });
+        if (setUserName) {
+            setUserName(profileName.trim());
+        }
+        setSavedNotice(true);
+        setTimeout(() => setSavedNotice(false), 3000);
     };
 
     const presetBackgrounds = [
-        { id: 1, url: 'https://images.unsplash.com/photo-1557683316-973673baf926', name: 'Gradient 1' },
-        { id: 2, url: 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809', name: 'Gradient 2' },
-        { id: 3, url: 'https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d', name: 'Gradient 3' },
-        { id: 4, url: 'https://images.unsplash.com/photo-1561212044-bac5ef688a07', name: 'Nature' },
+        { id: 1, url: '/bg/bg_1.jpg', name: 'Космос 1' },
+        { id: 2, url: '/bg/bg_2.jpg', name: 'Космос 2' },
+        { id: 3, url: '/bg/bg_4.jpg', name: 'Космос 3' },
+        { id: 4, url: 'https://images.unsplash.com/photo-1557683316-973673baf926', name: 'Градиент' },
     ];
+
 
     return (
         <div className="flex-1 flex flex-col p-6 overflow-y-auto">
@@ -178,28 +188,37 @@ const Settings = ({ onClose, userStats, setUserStats, backgroundImage, setBackgr
                             <input
                                 type="text"
                                 className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-300 focus:bg-white transition-all placeholder:text-gray-400"
-                                value={profile.name}
-                                onChange={(e) => setProfile({ ...profile, name: e.target.value })}
+                                value={profileName}
+                                onChange={(e) => setProfileName(e.target.value)}
+                                placeholder="Ваше имя"
                             />
                         </div>
                         <div>
                             <label className="text-sm font-medium text-gray-600 block mb-2">Email</label>
                             <input
                                 type="email"
-                                className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-300 focus:bg-white transition-all placeholder:text-gray-400"
-                                value={profile.email}
-                                onChange={(e) => setProfile({ ...profile, email: e.target.value })}
+                                readOnly
+                                className="w-full px-4 py-3 text-base bg-gray-100 text-gray-500 border border-gray-200 rounded-xl cursor-not-allowed"
+                                value={userEmail || 'demo@winfinity.app'}
                             />
+                            <p className="text-[11px] text-gray-400 mt-1">Привязан к учетной записи</p>
                         </div>
+
+                        {savedNotice && (
+                            <div className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center font-medium transition-all">
+                                ✓ Профиль успешно сохранён!
+                            </div>
+                        )}
 
                         <button
                             onClick={handleSaveProfile}
-                            className="w-full py-3 bg-gradient-to-r from-purple-200 to-purple-300 hover:from-purple-300 hover:to-purple-400 text-purple-700 font-medium text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md"
+                            className="w-full py-3 bg-gradient-to-r from-purple-200 to-purple-300 hover:from-purple-300 hover:to-purple-400 text-purple-700 font-medium text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md active:scale-[0.99]"
                         >
                             Сохранить профиль
                         </button>
                     </div>
                 </div>
+
 
                 {/* Background Section */}
                 <div

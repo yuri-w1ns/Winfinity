@@ -1,8 +1,14 @@
-import { useState, useMemo } from 'react';
-import { useLocalStorage } from './useLocalStorage';
-import { calculateLevel, getLevelProgress, calculateStats, getTodayProgress, getTitleForLevel } from '../utils/statsCalculator';
+import { useMemo } from 'react';
+import {
+    calculateLevel,
+    getLevelProgress,
+    calculateStats,
+    calculateStreak,
+    getTodayProgress,
+    getTitleForLevel
+} from '../utils/statsCalculator';
 
-export function useGamification(tasks, goals, plans, totalXP) {
+export function useGamification(tasks, goals, plans, totalXP, userName) {
 
     const userStats = useMemo(() => {
         const stats = calculateStats(tasks, goals, plans);
@@ -10,26 +16,29 @@ export function useGamification(tasks, goals, plans, totalXP) {
         const level = calculateLevel(totalXP);
         const levelProgress = getLevelProgress(totalXP);
         const title = getTitleForLevel(level);
+        const allItems = [...tasks, ...goals, ...plans];
+        const weekStreak = calculateStreak(allItems);
 
         return {
-            name: 'Yuri WINS',
+            name: userName || 'Герой',
             title,
             level,
             xp: totalXP,
             levelProgress,
             completedToday: todayProgress.completed,
             totalToday: todayProgress.total,
-            weekStreak: Math.floor((stats.success.current / 100) * 30), // Успех влияет на отображение серии
-            totalCompleted: [...tasks, ...goals, ...plans].filter(item => item.completed).length,
+            weekStreak,
+            totalCompleted: allItems.filter(item => item.completed).length,
             health: stats.health,
             strength: stats.strength,
             mind: stats.mind,
-            success: stats.success // Заменили energy на success
+            success: stats.success
         };
-    }, [tasks, goals, plans, totalXP]);
+    }, [tasks, goals, plans, totalXP, userName]);
 
     return {
         totalXP,
         userStats
     };
 }
+

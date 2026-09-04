@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { createId } from '../utils/id';
 
-const Ideas = ({ onClose }) => {
+const Ideas = ({ onClose, userId }) => {
+  const storageKey = userId ? `winfinity_notes_${userId}` : 'winfinity_notes';
   const [notes, setNotes] = useState(() => {
-    const saved = localStorage.getItem('winfinity_notes');
+    const saved = localStorage.getItem(storageKey);
     return saved ? JSON.parse(saved).map(note => ({
       ...note,
       createdAt: new Date(note.createdAt)
@@ -14,8 +15,9 @@ const Ideas = ({ onClose }) => {
   const [newNote, setNewNote] = useState({ title: '', content: '' });
 
   useEffect(() => {
-    localStorage.setItem('winfinity_notes', JSON.stringify(notes));
-  }, [notes]);
+    localStorage.setItem(storageKey, JSON.stringify(notes));
+  }, [notes, storageKey]);
+
 
   const addNote = () => {
     if (newNote.title.trim() && newNote.content.trim()) {
