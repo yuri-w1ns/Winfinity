@@ -145,6 +145,7 @@ function AppShell() {
           <AchievementsView
             achievements={allAchievements}
             unlockedIds={unlockedAchievements}
+            onClose={() => navigate('/')}
           />
         }
       />

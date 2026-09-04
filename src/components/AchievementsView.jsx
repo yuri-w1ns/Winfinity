@@ -1,13 +1,24 @@
 import React from 'react';
+import { IconClose } from './Icons';
 
-
-const AchievementsView = ({ achievements, unlockedIds }) => {
+const AchievementsView = ({ achievements, unlockedIds, onClose }) => {
     const unlockedCount = unlockedIds.length;
     const totalCount = achievements.length;
     const progress = Math.round((unlockedCount / totalCount) * 100);
 
     return (
-        <div className="flex-1 h-full overflow-y-auto p-8 custom-scrollbar">
+        <div className="flex-1 h-full overflow-y-auto p-8 custom-scrollbar relative">
+            {/* Close Button */}
+            {onClose && (
+                <button
+                    onClick={onClose}
+                    className="absolute top-6 right-6 w-10 h-10 flex items-center justify-center rounded-full hover:bg-red-100 transition-all text-red-400 hover:text-red-600 z-20"
+                    title="Закрыть"
+                >
+                    <IconClose className="w-5 h-5" />
+                </button>
+            )}
+
             {/* Header Section */}
             <div className="mb-10 text-center relative z-10">
                 <h2 className="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-amber-400 to-orange-500 mb-3 drop-shadow-sm">
