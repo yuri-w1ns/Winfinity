@@ -53,8 +53,8 @@ const Ideas = ({ onClose, userId }) => {
   };
 
   return (
-    <div className="flex-1 flex items-center justify-center p-6 overflow-y-auto">
-      <div className="w-full max-w-6xl">
+    <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
+      <div className="w-full max-w-6xl mx-auto">
         
         {/* Header */}
         <div className="flex items-center justify-between mb-8">

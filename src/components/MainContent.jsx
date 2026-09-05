@@ -99,15 +99,20 @@ export default function MainContent({
     }
 
     currentCollection.setItems(prev =>
-      prev.map(item =>
-        item.id === itemId
-          ? {
-              ...item,
-              completed: !item.completed,
-              completedAt: !item.completed ? new Date().toISOString() : null,
-            }
-          : item
-      )
+      prev.map(item => {
+        if (item.id !== itemId) return item;
+        const newCompleted = !item.completed;
+        const newSubtasks = (item.subtasks || []).map(s => ({
+          ...s,
+          completed: newCompleted,
+        }));
+        return {
+          ...item,
+          completed: newCompleted,
+          completedAt: newCompleted ? new Date().toISOString() : null,
+          subtasks: newSubtasks,
+        };
+      })
     );
   };
 

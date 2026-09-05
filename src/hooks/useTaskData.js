@@ -98,10 +98,15 @@ export function useTaskData(setTotalXP) {
                 if (setTotalXP) {
                     setTotalXP((prev) => Math.max(0, newCompletedState ? prev + xpDelta : prev - xpDelta));
                 }
+                const newSubtasks = (item.subtasks || []).map((s) => ({
+                    ...s,
+                    completed: newCompletedState,
+                }));
                 return {
                     ...item,
                     completed: newCompletedState,
                     completedAt: newCompletedState ? new Date().toISOString() : null,
+                    subtasks: newSubtasks,
                 };
             });
             setter(updatedItems);
@@ -129,10 +134,15 @@ export function useTaskData(setTotalXP) {
             if (setTotalXP) {
                 setTotalXP((prev) => Math.max(0, newCompletedState ? prev + xpDelta : prev - xpDelta));
             }
+            const newSubtasks = (item.subtasks || []).map((s) => ({
+                ...s,
+                completed: newCompletedState,
+            }));
             return {
                 ...item,
                 completed: newCompletedState,
                 completedAt: newCompletedState ? new Date().toISOString() : null,
+                subtasks: newSubtasks,
             };
         };
         setTasks((prev) => prev.map(updateItem));
