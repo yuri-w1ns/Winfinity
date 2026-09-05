@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './context/AuthProvider';
 import AuthScreen from './components/AuthScreen';
@@ -9,20 +10,23 @@ import Ideas from './components/Ideas';
 import Settings from './components/Settings';
 import FolderModal from './components/FolderModal';
 import AchievementsView from './components/AchievementsView';
-import NotificationToast from './components/NotificationToast'; // Added import
+import NotificationToast from './components/NotificationToast';
+import MobileBottomNav from './components/MobileBottomNav';
+import MobileProfileModal from './components/MobileProfileModal';
 
-import { useProfile } from './hooks/useProfile';
-import { useTaskData } from './hooks/useTaskData';
-import { useFolders } from './hooks/useFolders';
-import { useGamification } from './hooks/useGamification';
-import { useAppNavigation } from './hooks/useAppNavigation';
-import { useAchievements } from './hooks/useAchievements'; // Added import
+const getInitials = (name) => {
+  if (!name || typeof name !== 'string') return 'W';
+  const trimmed = name.trim();
+  return trimmed.length > 0 ? trimmed[0].toUpperCase() : 'W';
+};
 
 // AppShell — само приложение. Монтируется ТОЛЬКО когда пользователь вошёл,
 // поэтому все хуки данных всегда выполняются в стабильном порядке.
 function AppShell() {
   // Нужна кнопка выхода и информация о пользователе
   const { signOut, user } = useAuth();
+  const [isMobileProfileOpen, setIsMobileProfileOpen] = useState(false);
+  const [isMobileFoldersOpen, setIsMobileFoldersOpen] = useState(false);
 
   // Роутинг: текущий раздел теперь живёт в адресной строке.
   const location = useLocation();
@@ -170,13 +174,11 @@ function AppShell() {
       <div className="fixed inset-0 bg-[radial-gradient(circle_at_20%_50%,rgba(10,186,181,0.08)_0%,transparent_50%),radial-gradient(circle_at_80%_80%,rgba(102,126,234,0.08)_0%,transparent_50%)] pointer-events-none" />
 
       {/* Main Window */}
-      <div className="relative z-10 w-[90vw] h-[85vh] max-w-[1400px] rounded-b-[32px] shadow-xl">
-        <div className="h-full flex flex-col overflow-hidden rounded-b-[32px]">
-          {/* Header — тонкая стеклянная полоса, сливается с окном.
-              По центру плавающая «пилюля» Dynamic Island с названием. */}
-          <div className="relative flex items-center h-14 px-5 rounded-t-[32px] border-t border-l border-r border-gray-300/30 bg-white/30 backdrop-blur-[22px] backdrop-saturate-[150%]">
-            {/* Кнопки-«светофор» macOS. Красная = выход из аккаунта
-                (при наведении показывает крестик, как в macOS). */}
+      <div className="relative z-10 w-full h-[100dvh] md:w-[94vw] md:h-[90vh] lg:w-[90vw] lg:h-[85vh] md:max-w-[1400px] md:rounded-[32px] md:shadow-2xl flex flex-col overflow-hidden">
+        <div className="h-full flex flex-col overflow-hidden md:rounded-[32px]">
+          {/* Desktop Header */}
+          <div className="hidden md:flex relative items-center h-14 px-5 rounded-t-[32px] border-t border-l border-r border-gray-300/30 bg-white/30 backdrop-blur-[22px] backdrop-saturate-[150%] flex-shrink-0">
+            {/* Кнопки-«светофор» macOS */}
             <div className="flex items-center gap-2">
               <button
                 onClick={signOut}
@@ -191,8 +193,7 @@ function AppShell() {
               <div className="w-3 h-3 rounded-full bg-green-500 shadow-sm" />
             </div>
 
-            {/* Dynamic Island — плавающая стеклянная пилюля по центру.
-                TODO: по клику открыть выбор цвета акцента (индикатор ниже). */}
+            {/* Dynamic Island по центру */}
             <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
               <div className="flex items-center gap-3 px-7 py-2.5 rounded-full bg-white/55 backdrop-blur-md backdrop-saturate-[180%] shadow-[0_4px_16px_rgba(0,0,0,0.08)] ring-1 ring-white/50">
                 <span className="w-2 h-2 rounded-full bg-[#0ABAB5] shadow-[0_0_8px_rgba(10,186,181,0.9)]" />
@@ -201,8 +202,61 @@ function AppShell() {
             </div>
           </div>
 
+          {/* Mobile Header */}
+          <div className="md:hidden relative flex items-center justify-between h-14 px-4 border-b border-gray-300/30 bg-white/40 backdrop-blur-xl flex-shrink-0 z-20">
+            <button
+              type="button"
+              onClick={() => setIsMobileProfileOpen(true)}
+              className="flex items-center gap-1.5 p-1 rounded-full bg-white/60 hover:bg-white/80 border border-white/70 shadow-xs transition-transform active:scale-95"
+              title="Профиль и характеристики"
+            >
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center overflow-hidden text-xs font-bold text-white shadow-xs">
+                {userAvatar ? (
+                  <img src={userAvatar} alt="Avatar" className="w-full h-full object-cover" />
+                ) : (
+                  getInitials(userName)
+                )}
+              </div>
+              <span className="text-[11px] font-bold text-purple-700 pr-1">
+                {userStats?.level || 1} LVL
+              </span>
+            </button>
+
+            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/60 backdrop-blur-md shadow-xs border border-white/60">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#0ABAB5] shadow-[0_0_6px_rgba(10,186,181,0.9)]" />
+              <span className="text-xs font-semibold tracking-[0.15em] text-gray-700">WINFINITY</span>
+            </div>
+
+            {showRightPanel ? (
+              <button
+                type="button"
+                onClick={() => setIsMobileFoldersOpen(true)}
+                className="relative flex items-center justify-center w-9 h-9 rounded-full bg-white/60 hover:bg-white/80 border border-white/70 text-gray-700 active:scale-95 transition-transform"
+                title="Папки"
+              >
+                <span className="text-base">📁</span>
+                {folders && folders.length > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-purple-600 text-[9px] font-bold text-white flex items-center justify-center shadow-xs">
+                    {folders.length}
+                  </span>
+                )}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={signOut}
+                className="flex items-center justify-center w-9 h-9 rounded-full bg-white/60 hover:bg-red-50 hover:text-red-600 border border-white/70 text-gray-500 active:scale-95 transition-all"
+                title="Выйти"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+              </button>
+            )}
+          </div>
+
           {/* Main Content Area */}
-          <div className="flex flex-1 overflow-hidden rounded-b-[32px] border-r border-l border-gray-300/30">
+          <div className="flex flex-1 overflow-hidden md:rounded-b-[32px] md:border-r md:border-l border-gray-300/30">
             <Sidebar
               userStats={userStats}
               userAvatar={userAvatar}
@@ -210,73 +264,115 @@ function AppShell() {
               onViewChange={handleViewChange}
             />
 
-            {/* Матовое стекло — только на контент и правую панель, НЕ под
-                сайдбаром (иначе его собственное стекло пересветляется).
-                Фон-картинка размывается единообразно во всех разделах. */}
             <div className="flex-1 flex overflow-hidden bg-white/25 backdrop-blur-[22px] backdrop-saturate-[150%]">
-              {/* Content. key={pathname} перезапускает анимацию появления
-                  при каждой смене раздела — мягкий fade-in. */}
-              <div key={location.pathname} className="flex-1 flex animate-fade-in">
+              <div key={location.pathname} className="flex-1 flex animate-fade-in overflow-hidden">
                 {content}
               </div>
 
-              {/* Right Panel */}
+              {/* Desktop Right Panel */}
               {showRightPanel && (
-              <div
-                className="relative h-full flex"
-                onMouseEnter={handleRightPanelEnter}
-                onMouseLeave={handleRightPanelLeave}
-              >
-                {/* Индикатор скрытой панели */}
                 <div
-                  className={`
-                    absolute right-0 top-1/2 -translate-y-1/2 z-10
-                    transition-all duration-300
-                    ${isRightPanelVisible ? 'opacity-0 pointer-events-none' : 'opacity-100'}
-                  `}
+                  className="hidden md:flex relative h-full"
+                  onMouseEnter={handleRightPanelEnter}
+                  onMouseLeave={handleRightPanelLeave}
                 >
-                  <div className="flex items-center bg-white/30 backdrop-blur-sm rounded-l-xl py-4 px-1 border border-r-0 border-gray-300/30 shadow-lg hover:bg-white/40 transition-all cursor-pointer">
-                    <svg
-                      className="w-4 h-4 text-gray-400"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                    </svg>
+                  {/* Индикатор скрытой панели */}
+                  <div
+                    className={`
+                      absolute right-0 top-1/2 -translate-y-1/2 z-10
+                      transition-all duration-300
+                      ${isRightPanelVisible ? 'opacity-0 pointer-events-none' : 'opacity-100'}
+                    `}
+                  >
+                    <div className="flex items-center bg-white/30 backdrop-blur-sm rounded-l-xl py-4 px-1 border border-r-0 border-gray-300/30 shadow-lg hover:bg-white/40 transition-all cursor-pointer">
+                      <svg
+                        className="w-4 h-4 text-gray-400"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                      </svg>
+                    </div>
+                  </div>
+
+                  {/* Панель */}
+                  <div
+                    className={`
+                      transition-all duration-300 ease-out overflow-hidden
+                      ${isRightPanelVisible
+                        ? 'w-48 opacity-100'
+                        : 'w-0 opacity-0'
+                      }
+                    `}
+                  >
+                    <RightPanel
+                      folders={folders}
+                      setFolders={setFolders}
+                      tasks={tasks}
+                      setTasks={setTasks}
+                      goals={goals}
+                      setGoals={setGoals}
+                      plans={plans}
+                      setPlans={setPlans}
+                      onAddFolder={handleAddFolder}
+                      onFolderClick={(folderId) => handleFolderClick(folderId, draggedTaskId)}
+                      draggedTaskId={draggedTaskId}
+                    />
                   </div>
                 </div>
-
-                {/* Панель */}
-                <div
-                  className={`
-                    transition-all duration-300 ease-out overflow-hidden
-                    ${isRightPanelVisible
-                      ? 'w-48 opacity-100'
-                      : 'w-0 opacity-0'
-                    }
-                  `}
-                >
-                  <RightPanel
-                    folders={folders}
-                    setFolders={setFolders}
-                    tasks={tasks}
-                    setTasks={setTasks}
-                    goals={goals}
-                    setGoals={setGoals}
-                    plans={plans}
-                    setPlans={setPlans}
-                    onAddFolder={handleAddFolder}
-                    onFolderClick={(folderId) => handleFolderClick(folderId, draggedTaskId)}
-                    draggedTaskId={draggedTaskId}
-                  />
-                </div>
-              </div>
-            )}
+              )}
             </div>
           </div>
+
+          {/* Mobile Bottom Navigation */}
+          <MobileBottomNav
+            activeView={activeView}
+            onViewChange={handleViewChange}
+          />
         </div>
       </div>
+
+      {/* Мобильная шторка папок */}
+      {isMobileFoldersOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm md:hidden flex justify-end animate-fade-in"
+          onClick={() => setIsMobileFoldersOpen(false)}
+        >
+          <div
+            className="w-72 max-w-[85vw] h-full bg-white/95 backdrop-blur-2xl shadow-2xl flex flex-col animate-slide-left"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <RightPanel
+              folders={folders}
+              setFolders={setFolders}
+              tasks={tasks}
+              setTasks={setTasks}
+              goals={goals}
+              setGoals={setGoals}
+              plans={plans}
+              setPlans={setPlans}
+              onAddFolder={handleAddFolder}
+              onFolderClick={(folderId) => {
+                setIsMobileFoldersOpen(false);
+                handleFolderClick(folderId, draggedTaskId);
+              }}
+              draggedTaskId={draggedTaskId}
+              onCloseMobile={() => setIsMobileFoldersOpen(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Мобильная модалка профиля со статами */}
+      <MobileProfileModal
+        isOpen={isMobileProfileOpen}
+        onClose={() => setIsMobileProfileOpen(false)}
+        userStats={userStats}
+        userAvatar={userAvatar}
+        onOpenSettings={() => handleViewChange('settings')}
+        onSignOut={signOut}
+      />
 
       {/* Модалка открытой папки */}
       <FolderModal

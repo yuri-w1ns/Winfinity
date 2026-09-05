@@ -18,7 +18,7 @@ const extractSingleEmoji = (text) => {
   }
 };
 
-const RightPanel = ({ folders = [], setFolders, tasks, setTasks, goals, setGoals, plans, setPlans, onAddFolder, onFolderClick, draggedTaskId }) => {
+const RightPanel = ({ folders = [], setFolders, tasks, setTasks, goals, setGoals, plans, setPlans, onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }) => {
   const [isAddingFolder, setIsAddingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [newFolderIcon, setNewFolderIcon] = useState('📁');
@@ -169,10 +169,22 @@ const RightPanel = ({ folders = [], setFolders, tasks, setTasks, goals, setGoals
   }, [tasks, goals, plans]);
 
   return (
-    <div className="w-48 border-l border-gray-300/30 flex flex-col p-4 bg-white/20 overflow-hidden h-full">
-      <h3 className="text-xs font-bold text-gray-700/90 mb-3 uppercase tracking-wider flex-shrink-0 drop-shadow-sm">
-        Folders
-      </h3>
+    <div className="w-full md:w-48 border-l border-gray-300/30 flex flex-col p-4 bg-white/30 backdrop-blur-md md:bg-white/20 overflow-hidden h-full">
+      <div className="flex items-center justify-between mb-3 flex-shrink-0">
+        <h3 className="text-xs font-bold text-gray-700/90 uppercase tracking-wider drop-shadow-sm">
+          Folders
+        </h3>
+        {onCloseMobile && (
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            className="md:hidden w-7 h-7 rounded-full bg-black/5 hover:bg-black/10 flex items-center justify-center text-gray-600 transition-colors"
+            title="Закрыть папки"
+          >
+            <IconClose className="w-4 h-4" />
+          </button>
+        )}
+      </div>
       
       <div className="space-y-3 flex-1 overflow-y-auto pr-2 custom-scrollbar">
         {folders && folders.length > 0 ? (

@@ -62,41 +62,47 @@ export default function TaskItem({
         borderRadius: '16px',
         border: '1px solid rgba(255, 255, 255, 0.8)',
         boxShadow: '0 4px 16px rgba(0, 0, 0, 0.05)',
-        padding: '16px 20px',
         cursor: 'grab',
       }}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3 p-3.5 sm:p-4">
         {/* Кнопка отметки выполнения */}
         <button
           onClick={() => onToggle && onToggle(item.id)}
-          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all ${
+          className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all active:scale-90 ${
             item.completed
               ? 'bg-purple-500 border-purple-500 text-white'
-              : 'border-gray-300 hover:border-purple-400 hover:scale-110'
+              : 'border-gray-300 hover:border-purple-400 hover:scale-105'
           }`}
           title={item.completed ? 'Отметить как невыполненное' : 'Отметить как выполненное'}
         >
-          {item.completed && <IconCheck className="w-3 h-3 text-white" />}
+          {item.completed && <IconCheck className="w-3.5 h-3.5 text-white" />}
         </button>
 
         {/* Иконка */}
-        <span className="text-2xl flex-shrink-0 select-none">
+        <span className="text-xl sm:text-2xl flex-shrink-0 select-none">
           {item.icon || '📝'}
         </span>
 
         {/* Заголовок */}
         <span
-          className={`flex-1 text-base transition-colors ${
+          className={`flex-1 text-sm sm:text-base transition-colors break-words min-w-0 ${
             item.completed ? 'text-gray-400 line-through' : 'text-gray-700 font-medium'
           }`}
         >
           {item.title}
         </span>
 
-        {/* RPG Бейдж (при наведении) */}
+        {/* Мобильный компактный бейдж XP */}
+        {item.xpReward && (
+          <span className="sm:hidden text-[10px] font-bold text-blue-600 bg-blue-50/90 px-1.5 py-0.5 rounded-md border border-blue-100 flex-shrink-0">
+            {item.xpReward} XP
+          </span>
+        )}
+
+        {/* Десктопный RPG Бейдж */}
         {item.statType && (
-          <div className="opacity-0 group-hover:opacity-100 flex items-center gap-1.5 px-2 py-1 bg-purple-50/80 rounded-lg border border-purple-200/60 transition-opacity">
+          <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 bg-purple-50/80 rounded-lg border border-purple-200/60 opacity-90 md:opacity-0 md:group-hover:opacity-100 transition-opacity flex-shrink-0">
             <span className="text-xs">{currentStat?.icon}</span>
             <span className="text-xs font-semibold text-purple-600">+{item.statBonus}</span>
             <span className="text-xs text-purple-300">|</span>
@@ -104,17 +110,17 @@ export default function TaskItem({
           </div>
         )}
 
-        {/* Кнопки действий */}
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        {/* Кнопки действий (на мобильных всегда видимы) */}
+        <div className="flex items-center gap-0.5 sm:gap-1 opacity-90 md:opacity-0 md:group-hover:opacity-100 transition-opacity flex-shrink-0">
           {/* Кнопка подзадач */}
           {subtasks.length > 0 && (
             <button
               onClick={() => setIsCollapsed(!isCollapsed)}
-              className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-all"
+              className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100/70 rounded-lg transition-all active:scale-95"
               title={isCollapsed ? 'Развернуть подзадачи' : 'Свернуть подзадачи'}
             >
               <svg
-                className={`w-4 h-4 transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}
+                className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -130,34 +136,34 @@ export default function TaskItem({
                 setIsAddingSubtask(true);
                 setIsCollapsed(false);
               }}
-              className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-[#0ABAB5] hover:bg-cyan-50 rounded-lg transition-all"
+              className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-gray-400 hover:text-[#0ABAB5] hover:bg-cyan-50/70 rounded-lg transition-all active:scale-95"
               title="Добавить подзадачу"
             >
-              <IconPlus className="w-4 h-4" />
+              <IconPlus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </button>
           )}
 
           <button
             onClick={() => onStartEdit && onStartEdit(item)}
-            className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-all"
+            className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-gray-400 hover:text-purple-600 hover:bg-purple-50/70 rounded-lg transition-all active:scale-95"
             title="Редактировать"
           >
-            <IconEdit className="w-4 h-4" />
+            <IconEdit className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
 
           <button
             onClick={() => onDelete && onDelete(item.id)}
-            className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+            className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50/70 rounded-lg transition-all active:scale-95"
             title="Удалить"
           >
-            <IconTrash className="w-4 h-4" />
+            <IconTrash className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
         </div>
       </div>
 
       {/* Список подзадач */}
       {(subtasks.length > 0 || isAddingSubtask) && (
-        <div className="mt-3 pl-8" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="px-3 pb-3 sm:px-4 sm:pb-4 sm:pl-9" onMouseDown={(e) => e.stopPropagation()}>
           {subtasks.length > 0 && (
             <>
               {/* Прогресс подзадач */}

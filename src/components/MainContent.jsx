@@ -216,7 +216,7 @@ export default function MainContent({
       />
 
       {/* Контентная область со списком */}
-      <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
+      <div className="flex-1 overflow-y-auto p-3 sm:p-6 custom-scrollbar">
         <div
           key={activeTab}
           className={`max-w-3xl mx-auto transition-all duration-200 ${

@@ -7,12 +7,12 @@ const AchievementsView = ({ achievements, unlockedIds, onClose }) => {
     const progress = Math.round((unlockedCount / totalCount) * 100);
 
     return (
-        <div className="flex-1 h-full overflow-y-auto p-8 custom-scrollbar relative">
+        <div className="flex-1 h-full overflow-y-auto p-4 sm:p-8 custom-scrollbar relative">
             {/* Close Button */}
             {onClose && (
                 <button
                     onClick={onClose}
-                    className="absolute top-6 right-6 w-10 h-10 flex items-center justify-center rounded-full hover:bg-red-100 transition-all text-red-400 hover:text-red-600 z-20"
+                    className="absolute top-4 right-4 sm:top-6 sm:right-6 w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-full hover:bg-red-100 transition-all text-red-400 hover:text-red-600 z-20"
                     title="Закрыть"
                 >
                     <IconClose className="w-5 h-5" />
@@ -20,8 +20,8 @@ const AchievementsView = ({ achievements, unlockedIds, onClose }) => {
             )}
 
             {/* Header Section */}
-            <div className="mb-10 text-center relative z-10">
-                <h2 className="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-amber-400 to-orange-500 mb-3 drop-shadow-sm">
+            <div className="mb-6 sm:mb-10 text-center relative z-10">
+                <h2 className="text-2xl sm:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-amber-400 to-orange-500 mb-2 sm:mb-3 drop-shadow-sm">
                     Зал Славы
                 </h2>
                 <p className="text-gray-500 font-medium tracking-wide">Ваш путь к совершенству</p>
@@ -45,7 +45,7 @@ const AchievementsView = ({ achievements, unlockedIds, onClose }) => {
             </div>
 
             {/* Achievements Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pb-20 max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 pb-20 max-w-7xl mx-auto">
                 {achievements.map((achievement) => {
                     const isUnlocked = unlockedIds.includes(achievement.id);
 
