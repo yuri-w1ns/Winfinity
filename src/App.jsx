@@ -13,6 +13,12 @@ import AchievementsView from './components/AchievementsView';
 import NotificationToast from './components/NotificationToast';
 import MobileBottomNav from './components/MobileBottomNav';
 import MobileProfileModal from './components/MobileProfileModal';
+import { useProfile } from './hooks/useProfile';
+import { useTaskData } from './hooks/useTaskData';
+import { useFolders } from './hooks/useFolders';
+import { useGamification } from './hooks/useGamification';
+import { useAppNavigation } from './hooks/useAppNavigation';
+import { useAchievements } from './hooks/useAchievements';
 
 const getInitials = (name) => {
   if (!name || typeof name !== 'string') return 'W';
