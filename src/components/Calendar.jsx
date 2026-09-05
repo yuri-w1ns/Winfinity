@@ -135,23 +135,21 @@ const Calendar = ({ onClose, userId }) => {
   const monthKey = `${currentDate.getFullYear()}-${currentDate.getMonth()}`;
 
   return (
-    <div className="flex-1 flex items-center justify-center p-6 overflow-y-auto">
-      <div className="flex gap-6 w-full max-w-4xl" style={{ height: '650px' }}>
+    <div className="flex-1 overflow-y-auto p-3 sm:p-6 custom-scrollbar">
+      <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 w-full max-w-5xl mx-auto min-h-full">
         
         {/* Calendar Container */}
         <div 
-          className="flex-1 h-full flex flex-col"
+          className="flex-1 flex flex-col p-4 sm:p-8 rounded-3xl"
           style={{
             background: 'rgba(255, 255, 255, 0.75)',
-            borderRadius: '24px',
             border: '1px solid rgba(255, 255, 255, 0.8)',
             boxShadow: '0 8px 32px rgba(0, 0, 0, 0.08)',
-            padding: '32px',
             overflow: 'hidden',
           }}
         >
           {/* Month Navigation */}
-          <div className="flex items-center justify-between mb-8 px-2 flex-shrink-0">
+          <div className="flex items-center justify-between mb-4 sm:mb-8 px-1 sm:px-2 flex-shrink-0">
             <button 
               onClick={prevMonth}
               className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 transition-all text-gray-400 hover:text-gray-600"
@@ -278,13 +276,11 @@ const Calendar = ({ onClose, userId }) => {
 
         {/* Events Panel */}
         <div 
-          className="w-80 h-full flex flex-col"
+          className="w-full lg:w-80 flex flex-col p-4 sm:p-8 rounded-3xl flex-shrink-0 min-h-[360px] lg:min-h-0"
           style={{
             background: 'rgba(255, 255, 255, 0.85)',
-            borderRadius: '24px',
             border: '1px solid rgba(255, 255, 255, 0.9)',
             boxShadow: '0 8px 32px rgba(0, 0, 0, 0.08)',
-            padding: '32px',
             overflow: 'hidden',
           }}
         >

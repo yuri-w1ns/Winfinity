@@ -5,10 +5,10 @@ export default function TaskSearchBar({ searchQuery, onSearchChange, placeholder
   const [isSearchFocused, setIsSearchFocused] = useState(false);
 
   return (
-    <div className="p-4 rounded-br-[32px] border-t border-gray-300/30">
-      <div className="max-w-3xl mx-auto flex items-center gap-3">
+    <div className="p-3 sm:p-4 border-t border-gray-300/30 flex-shrink-0">
+      <div className="max-w-3xl mx-auto flex items-center gap-2.5 sm:gap-3">
         <div
-          className={`search-bar relative flex items-center flex-1 h-[60px] px-6 gap-3 rounded-full overflow-hidden transition-all duration-300 ${
+          className={`search-bar relative flex items-center flex-1 h-[48px] sm:h-[60px] px-4 sm:px-6 gap-2 sm:gap-3 rounded-full overflow-hidden transition-all duration-300 ${
             isSearchFocused ? 'search-focused ring-2 ring-purple-300/50' : ''
           }`}
           style={{
@@ -27,7 +27,7 @@ export default function TaskSearchBar({ searchQuery, onSearchChange, placeholder
 
           <input
             type="text"
-            className="flex-1 bg-transparent text-gray-800 placeholder-gray-500/70 outline-none text-base font-medium relative z-10"
+            className="flex-1 bg-transparent text-gray-800 placeholder-gray-500/70 outline-none text-sm sm:text-base font-medium relative z-10"
             placeholder={placeholder || 'Поиск...'}
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
@@ -36,14 +36,14 @@ export default function TaskSearchBar({ searchQuery, onSearchChange, placeholder
           />
 
           <div className="relative z-10 text-gray-500 flex items-center justify-center">
-            <IconSearch className="w-5 h-5" />
+            <IconSearch className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         </div>
 
         <button
           type="button"
           onClick={onOpenCreate}
-          className="relative w-[60px] h-[60px] rounded-full flex items-center justify-center text-gray-700 hover:text-purple-600 hover:scale-105 active:scale-95 transition-all duration-200 overflow-hidden flex-shrink-0 group"
+          className="relative w-[48px] h-[48px] sm:w-[60px] sm:h-[60px] rounded-full flex items-center justify-center text-gray-700 hover:text-purple-600 hover:scale-105 active:scale-95 transition-all duration-200 overflow-hidden flex-shrink-0 group"
           style={{
             background: 'rgba(255, 255, 255, 0.55)',
             backdropFilter: 'blur(12px)',

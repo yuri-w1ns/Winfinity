@@ -70,17 +70,17 @@ const Settings = ({
 
 
     return (
-        <div className="flex-1 flex flex-col p-6 overflow-y-auto">
+        <div className="flex-1 flex flex-col p-3 sm:p-6 overflow-y-auto custom-scrollbar">
 
             {/* Header with Close Button */}
-            <div className="flex items-center justify-between mb-8">
-                <h2 className="text-2xl font-semibold text-gray-700 flex items-center gap-3">
-                    <span className="text-3xl">⚙️</span>
+            <div className="flex items-center justify-between mb-4 sm:mb-8">
+                <h2 className="text-xl sm:text-2xl font-semibold text-gray-700 flex items-center gap-2.5 sm:gap-3">
+                    <span className="text-2xl sm:text-3xl">⚙️</span>
                     Настройки
                 </h2>
                 <button
                     onClick={onClose}
-                    className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-red-100 transition-all text-red-400 hover:text-red-600"
+                    className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-full hover:bg-red-100 transition-all text-red-400 hover:text-red-600"
                     title="Закрыть"
                 >
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -89,27 +89,25 @@ const Settings = ({
                 </button>
             </div>
 
-            <div className="max-w-4xl mx-auto w-full space-y-6">
+            <div className="max-w-4xl mx-auto w-full space-y-4 sm:space-y-6">
 
                 {/* Profile Section */}
                 <div
-                    className="settings-section"
+                    className="settings-section p-4 sm:p-8 rounded-3xl"
                     style={{
                         background: 'rgba(255, 255, 255, 0.75)',
-                        borderRadius: '24px',
                         border: '1px solid rgba(255, 255, 255, 0.8)',
                         boxShadow: '0 8px 32px rgba(0, 0, 0, 0.08)',
-                        padding: '32px',
                     }}
                 >
-                    <h3 className="text-lg font-semibold text-gray-700 mb-6 flex items-center gap-2">
+                    <h3 className="text-base sm:text-lg font-semibold text-gray-700 mb-4 sm:mb-6 flex items-center gap-2">
                         <span>👤</span>
                         Профиль
                     </h3>
 
                     {/* Avatar Upload Section */}
                     <div className="mb-6 pb-6 border-b border-gray-100">
-                        <div className="flex items-start gap-6">
+                        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6 text-center sm:text-left">
                             {/* Current Avatar */}
                             <div className="flex-shrink-0">
                                 <div className="relative group" style={{ width: '112px', height: '112px' }}>
@@ -274,7 +272,7 @@ const Settings = ({
                         <label className="text-sm font-medium text-gray-600 block mb-3">
                             Готовые фоны
                         </label>
-                        <div className="grid grid-cols-4 gap-3">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
                             {presetBackgrounds.map(bg => (
                                 <button
                                     key={bg.id}

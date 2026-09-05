@@ -53,19 +53,19 @@ const Ideas = ({ onClose, userId }) => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
+    <div className="flex-1 overflow-y-auto p-3 sm:p-6 custom-scrollbar">
       <div className="w-full max-w-6xl mx-auto">
         
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <h2 className="text-2xl font-semibold text-gray-700 flex items-center gap-3">
-            <span className="text-3xl">💡</span>
+        <div className="flex items-center justify-between mb-4 sm:mb-8">
+          <h2 className="text-xl sm:text-2xl font-semibold text-gray-700 flex items-center gap-2 sm:gap-3">
+            <span className="text-2xl sm:text-3xl">💡</span>
             Идеи и заметки
           </h2>
         </div>
 
         {/* Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           
           {/* Add Note Card - ПЕРВАЯ КАРТОЧКА */}
           {!isCreatingNote ? (

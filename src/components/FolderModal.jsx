@@ -92,7 +92,7 @@ export default function FolderModal({
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Заголовок */}
-                <div className="px-8 py-6 border-b border-gray-200/60 flex-shrink-0">
+                <div className="px-4 py-4 sm:px-8 sm:py-6 border-b border-gray-200/60 flex-shrink-0">
                     <div className="flex items-center justify-between">
                         {isEditingFolder ? (
                             <div className="flex flex-col gap-3 flex-1">
@@ -209,7 +209,7 @@ export default function FolderModal({
                 </div>
 
                 {/* Содержимое папки с полной поддержкой подзадач */}
-                <div className="px-8 py-6 overflow-y-auto flex-1 custom-scrollbar">
+                <div className="px-4 py-4 sm:px-8 sm:py-6 overflow-y-auto flex-1 custom-scrollbar">
                     {folderTasks.length > 0 ? (
                         <div className="space-y-3">
                             {folderTasks.map((task, index) => {
