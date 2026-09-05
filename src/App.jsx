@@ -72,6 +72,7 @@ function AppShell() {
 
   const {
     folders,
+    setFolders,
     openedFolder,
     isEditingFolder,
     editedFolderName,
