@@ -258,6 +258,7 @@ function AppShell() {
                 >
                   <RightPanel
                     folders={folders}
+                    setFolders={setFolders}
                     tasks={tasks}
                     setTasks={setTasks}
                     goals={goals}

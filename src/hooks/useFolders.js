@@ -13,14 +13,19 @@ export function useFolders(setTasks, setGoals, setPlans) {
     // Загрузка папок из базы при входе.
     useEffect(() => {
         if (!user) {
-            setFoldersState([]);
+            try {
+                const saved = localStorage.getItem('winfinity_guest_folders');
+                if (saved) setFoldersState(JSON.parse(saved));
+                else setFoldersState([]);
+            } catch {
+                setFoldersState([]);
+            }
             return;
         }
         let cancelled = false;
         (async () => {
             if (!supabase) return;
             const { data, error } = await supabase
-
                 .from('folders')
                 .select('*')
                 .order('created_at', { ascending: true });
@@ -28,7 +33,28 @@ export function useFolders(setTasks, setGoals, setPlans) {
                 console.error('Ошибка загрузки папок:', error.message);
                 return;
             }
-            if (!cancelled) setFoldersState((data || []).map(rowToFolder));
+            if (!cancelled) {
+                const loadedFolders = (data || []).map(rowToFolder);
+                try {
+                    const savedOrderStr = localStorage.getItem(`winfinity_folder_order_${user.id}`);
+                    if (savedOrderStr) {
+                        const savedOrder = JSON.parse(savedOrderStr);
+                        if (Array.isArray(savedOrder)) {
+                            loadedFolders.sort((a, b) => {
+                                const idxA = savedOrder.indexOf(a.id);
+                                const idxB = savedOrder.indexOf(b.id);
+                                if (idxA === -1 && idxB === -1) return 0;
+                                if (idxA === -1) return 1;
+                                if (idxB === -1) return -1;
+                                return idxA - idxB;
+                            });
+                        }
+                    }
+                } catch {
+                    // ignore
+                }
+                setFoldersState(loadedFolders);
+            }
         })();
         return () => {
             cancelled = true;
@@ -41,6 +67,15 @@ export function useFolders(setTasks, setGoals, setPlans) {
         const next = typeof valueOrFn === 'function' ? valueOrFn(prev) : valueOrFn;
         foldersRef.current = next;
         setFoldersState(next);
+        try {
+            const key = `winfinity_folder_order_${user ? user.id : 'guest'}`;
+            localStorage.setItem(key, JSON.stringify(next.map(f => f.id)));
+            if (!user) {
+                localStorage.setItem('winfinity_guest_folders', JSON.stringify(next));
+            }
+        } catch {
+            // ignore
+        }
         if (user) syncCollection('folders', prev, next, (f) => folderToRow(f, user.id));
     }, [user]);
 

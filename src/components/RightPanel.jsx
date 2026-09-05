@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { createId } from '../utils/id';
 import { IconPlus, IconClose } from './Icons';
@@ -18,34 +18,92 @@ const extractSingleEmoji = (text) => {
   }
 };
 
-const RightPanel = ({ folders, tasks, setTasks, goals, setGoals, plans, setPlans, onAddFolder, onFolderClick, draggedTaskId }) => {
+const RightPanel = ({ folders = [], setFolders, tasks, setTasks, goals, setGoals, plans, setPlans, onAddFolder, onFolderClick, draggedTaskId }) => {
   const [isAddingFolder, setIsAddingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [newFolderIcon, setNewFolderIcon] = useState('📁');
   const [charWarning, setCharWarning] = useState(false);
 
-  // Обработка сброса на папку - теперь проверяет все типы (tasks, goals, plans)
-  const handleDrop = (folderId) => (e) => {
+  // Состояние перетаскивания самих папок
+  const [draggedFolderId, setDraggedFolderId] = useState(null);
+  const [dragOverFolderId, setDragOverFolderId] = useState(null);
+  const isDraggingFolderRef = useRef(false);
+
+  // Старт перетаскивания папки
+  const handleFolderDragStart = (e, folderId) => {
+    if (draggedTaskId) return;
+    isDraggingFolderRef.current = true;
+    setDraggedFolderId(folderId);
+    e.dataTransfer.setData('type', 'folder');
+    e.dataTransfer.setData('folderId', folderId);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  // Окончание перетаскивания папки
+  const handleFolderDragEnd = () => {
+    setDraggedFolderId(null);
+    setDragOverFolderId(null);
+    setTimeout(() => {
+      isDraggingFolderRef.current = false;
+    }, 60);
+  };
+
+  // Наведение при перетаскивании (папки или задачи)
+  const handleDragOver = (folderId) => (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (dragOverFolderId !== folderId) {
+      setDragOverFolderId(folderId);
+    }
+  };
+
+  const handleDragLeave = (folderId) => (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (dragOverFolderId === folderId) {
+      setDragOverFolderId(null);
+    }
+  };
+
+  // Обработка сброса на папку (перестановка папки или привязка задачи)
+  const handleDrop = (targetFolderId) => (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragOverFolderId(null);
     
+    // 1. Если перетаскивали папку -> меняем местами/переставляем
+    const movingFolderId = draggedFolderId || e.dataTransfer.getData('folderId');
+    if (movingFolderId && movingFolderId !== targetFolderId && setFolders) {
+      setFolders(prev => {
+        const fromIdx = prev.findIndex(f => f.id === movingFolderId);
+        const toIdx = prev.findIndex(f => f.id === targetFolderId);
+        if (fromIdx === -1 || toIdx === -1) return prev;
+        const updated = [...prev];
+        const [moved] = updated.splice(fromIdx, 1);
+        updated.splice(toIdx, 0, moved);
+        return updated;
+      });
+      setDraggedFolderId(null);
+      return;
+    }
+
+    // 2. Если перетаскивали задачу -> привязываем задачу к папке
     if (draggedTaskId) {
       setTasks(prev => prev.map(task => 
-        task.id === draggedTaskId ? { ...task, folder: folderId } : task
+        task.id === draggedTaskId ? { ...task, folder: targetFolderId } : task
       ));
       setGoals(prev => prev.map(goal => 
-        goal.id === draggedTaskId ? { ...goal, folder: folderId } : goal
+        goal.id === draggedTaskId ? { ...goal, folder: targetFolderId } : goal
       ));
       setPlans(prev => prev.map(plan => 
-        plan.id === draggedTaskId ? { ...plan, folder: folderId } : plan
+        plan.id === draggedTaskId ? { ...plan, folder: targetFolderId } : plan
       ));
     }
   };
 
-  // Обработка наведения на папку
-  const handleDragOver = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const handleCardClick = (folderId) => {
+    if (isDraggingFolderRef.current) return;
+    if (onFolderClick) onFolderClick(folderId);
   };
 
   // Валидация названия
@@ -124,13 +182,24 @@ const RightPanel = ({ folders, tasks, setTasks, goals, setGoals, plans, setPlans
             return (
               <div
                 key={folder.id}
-                className="folder-card cursor-pointer transition-all duration-300 hover:scale-105 p-3 rounded-xl bg-white/40 border border-gray-300/30"
+                draggable={!isAddingFolder}
+                onDragStart={(e) => handleFolderDragStart(e, folder.id)}
+                onDragEnd={handleFolderDragEnd}
                 onDrop={handleDrop(folder.id)}
-                onDragOver={handleDragOver}
-                onClick={() => onFolderClick && onFolderClick(folder.id)}
+                onDragOver={handleDragOver(folder.id)}
+                onDragLeave={handleDragLeave(folder.id)}
+                onClick={() => handleCardClick(folder.id)}
+                className={`folder-card transition-all duration-200 p-3 rounded-xl border select-none cursor-grab active:cursor-grabbing ${
+                  draggedFolderId === folder.id
+                    ? 'opacity-40 scale-95 border-dashed border-purple-400 bg-purple-50/50 shadow-inner'
+                    : dragOverFolderId === folder.id
+                    ? 'ring-2 ring-purple-500 scale-105 shadow-md bg-purple-100/70 border-purple-400'
+                    : 'bg-white/40 border-gray-300/30 hover:bg-white/60 hover:scale-105'
+                }`}
+                title="Нажмите и удерживайте, чтобы переместить папку"
               >
-                <div className="flex flex-col items-center text-center gap-2">
-                  <div className="w-12 h-12 rounded-xl bg-white/50 flex items-center justify-center text-2xl border border-gray-300/30 transition-all duration-300 hover:bg-purple-100/50 hover:border-purple-400/50">
+                <div className="flex flex-col items-center text-center gap-2 pointer-events-none">
+                  <div className="w-12 h-12 rounded-xl bg-white/50 flex items-center justify-center text-2xl border border-gray-300/30 transition-all duration-300 group-hover:bg-purple-100/50 group-hover:border-purple-400/50">
                     {folder.icon}
                   </div>
                   <span className="text-xs font-medium text-gray-700">

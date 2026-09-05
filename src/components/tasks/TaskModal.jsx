@@ -262,7 +262,7 @@ export default function TaskModal({
                     type="number"
                     min="1"
                     max="1000"
-                    step="5"
+                    step="1"
                     value={formData.xpReward}
                     onChange={(e) => setFormData(prev => ({ ...prev, xpReward: Math.max(1, Number(e.target.value) || 1) }))}
                     className="w-16 px-1.5 py-0.5 text-center text-xs font-bold bg-white border border-gray-300 rounded-md focus:outline-none focus:border-blue-500 text-blue-700"
