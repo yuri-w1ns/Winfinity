@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { createId } from '../utils/id';
 
-const Calendar = ({ onClose, userId }) => {
+const Calendar = ({ userId }) => {
   const storageKey = userId ? `winfinity_calendar_events_${userId}` : 'winfinity_calendar_events';
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date().getDate());
@@ -436,130 +436,6 @@ const Calendar = ({ onClose, userId }) => {
         </div>
       </div>
 
-      <style jsx>{`
-        .custom-scrollbar::-webkit-scrollbar {
-          width: 4px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: #d1d5db;
-          border-radius: 10px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: #9ca3af;
-        }
-
-        /* Анимация названия месяца */
-        .month-animation {
-          animation: monthFadeIn 0.4s ease-out forwards;
-        }
-
-        @keyframes monthFadeIn {
-          0% {
-            opacity: 0;
-            transform: translateY(-15px);
-          }
-          100% {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        /* Анимация сетки календаря */
-        .calendar-grid-animation {
-          animation: gridFadeIn 0.4s ease-out forwards;
-        }
-
-        @keyframes gridFadeIn {
-          0% {
-            opacity: 0;
-            transform: scale(0.95);
-          }
-          100% {
-            opacity: 1;
-            transform: scale(1);
-          }
-        }
-
-        /* Анимация года */
-        .year-animation {
-          animation: yearFadeIn 0.4s ease-out forwards;
-        }
-
-        @keyframes yearFadeIn {
-          0% {
-            opacity: 0;
-            transform: translateY(10px);
-          }
-          100% {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        /* Анимация для даты */
-        .date-animation {
-          animation: dateFadeIn 0.4s ease-out forwards;
-        }
-
-        @keyframes dateFadeIn {
-          0% {
-            opacity: 0;
-            transform: translateY(-12px);
-          }
-          100% {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        /* Анимация для контейнера событий */
-        .events-container {
-          animation: containerFadeIn 0.3s ease-out forwards;
-        }
-
-        @keyframes containerFadeIn {
-          0% {
-            opacity: 0;
-          }
-          100% {
-            opacity: 1;
-          }
-        }
-
-        /* Анимация для каждого события */
-        .events-container .event-item {
-          opacity: 0;
-          animation: eventSlideIn 0.35s ease-out forwards;
-        }
-
-        @keyframes eventSlideIn {
-          0% {
-            opacity: 0;
-            transform: translateY(12px);
-          }
-          100% {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        /* Анимация для пустого состояния */
-        .events-container .empty-state {
-          animation: emptyFadeIn 0.4s ease-out forwards;
-        }
-
-        @keyframes emptyFadeIn {
-          0% {
-            opacity: 0;
-          }
-          100% {
-            opacity: 1;
-          }
-        }
-      `}</style>
     </div>
   );
 };

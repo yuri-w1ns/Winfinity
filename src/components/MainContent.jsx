@@ -92,30 +92,8 @@ export default function MainContent({
     plans: plans.filter(p => !p.completed).length,
   }), [goals, tasks, plans]);
 
-  // Переключение состояния задачи
-  const handleToggle = (itemId) => {
-    if (onToggleTask) {
-      onToggleTask(itemId, activeTab);
-      return;
-    }
-
-    currentCollection.setItems(prev =>
-      prev.map(item => {
-        if (item.id !== itemId) return item;
-        const newCompleted = !item.completed;
-        const newSubtasks = (item.subtasks || []).map(s => ({
-          ...s,
-          completed: newCompleted,
-        }));
-        return {
-          ...item,
-          completed: newCompleted,
-          completedAt: newCompleted ? new Date().toISOString() : null,
-          subtasks: newSubtasks,
-        };
-      })
-    );
-  };
+  // Переключение состояния задачи (логика и опыт — в useTaskData)
+  const handleToggle = (itemId) => onToggleTask(itemId);
 
   // Удаление задачи
   const handleDelete = (itemId) => {
@@ -265,7 +243,9 @@ export default function MainContent({
       />
 
       {/* Модальное окно создания */}
+      {/* key: новая модалка на каждое открытие — форма заполняется с нуля */}
       <TaskModal
+        key={isCreateOpen ? 'create-open' : 'create-closed'}
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
         onSave={handleSaveItem}
@@ -275,6 +255,7 @@ export default function MainContent({
 
       {/* Модальное окно редактирования */}
       <TaskModal
+        key={editingItem ? `edit-${editingItem.id}` : 'edit-closed'}
         isOpen={Boolean(editingItem)}
         onClose={() => setEditingItem(null)}
         onSave={handleSaveItem}

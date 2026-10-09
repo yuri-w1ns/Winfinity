@@ -11,4 +11,16 @@ export default defineConfig({
     // и заодно даёт доступ с телефона по IP компьютера в той же сети.
     host: true,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Библиотеки — отдельными файлами: они меняются редко, и браузер
+        // берёт их из кеша, даже когда мы обновили код приложения.
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+          supabase: ['@supabase/supabase-js'],
+        },
+      },
+    },
+  },
 })

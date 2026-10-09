@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useAuth } from '../context/AuthProvider';
+import { useAuth } from '../context/authContext';
 import { resetUserData } from '../lib/resetData';
 
 // Картинки хранятся в профиле как data URL, поэтому ограничиваем размер:
@@ -387,38 +387,6 @@ const Settings = ({
                 </div>
             </div>
 
-            <style jsx>{`
-                @keyframes sectionFadeIn {
-                    0% {
-                        opacity: 0;
-                        transform: translateY(20px);
-                    }
-                    100% {
-                        opacity: 1;
-                        transform: translateY(0);
-                    }
-                }
-
-                @keyframes iconFadeIn {
-                    0% {
-                        opacity: 0;
-                        transform: scale(0.8);
-                    }
-                    100% {
-                        opacity: 1;
-                        transform: scale(1);
-                    }
-                }
-
-                .settings-section {
-                    transition: transform 0.3s ease, box-shadow 0.3s ease;
-                }
-
-                .settings-section:hover {
-                    transform: translateY(-2px);
-                    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.12);
-                }
-            `}</style>
         </div>
     );
 };

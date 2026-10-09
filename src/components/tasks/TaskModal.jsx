@@ -1,12 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IconClose } from '../Icons';
-import { clampXP, clampStatBonus, XP_MIN, XP_MAX, STAT_BONUS_MIN, STAT_BONUS_MAX } from '../../lib/gameRules';
+import { clampXP, clampStatBonus, TITLE_MAX_LENGTH, XP_MIN, XP_MAX, STAT_BONUS_MIN, STAT_BONUS_MAX } from '../../lib/gameRules';
 
 const DEFAULT_ICONS = ['🎯', '✅', '📋', '💡', '🚀', '⭐', '🔥', '💪', '📝', '💼', '🏆', '📚', '🎓', '⚡'];
 
-// Запрещенные спецсимволы для безопасности от инъекций и спец. вставок
-const FORBIDDEN_CHARS_REGEX = /[<>'";\\`{}$]/g;
 
 // Строгое извлечение 1 эмодзи / символа
 const extractSingleEmoji = (text) => {
@@ -31,51 +29,22 @@ export default function TaskModal({
   const isEditing = Boolean(initialData?.id);
   const defaultIcon = activeTab === 'goals' ? '🎯' : activeTab === 'tasks' ? '✅' : '📋';
 
-  const [formData, setFormData] = useState({
-    title: '',
-    icon: defaultIcon,
-    statType: 'strength',
-    statBonus: 3,
-    xpReward: 15,
-  });
-
-  const [charWarning, setCharWarning] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) {
-      if (initialData) {
-        setFormData({
-          title: initialData.title || '',
-          icon: initialData.icon || defaultIcon,
-          statType: initialData.statType || 'strength',
-          statBonus: initialData.statBonus ?? 3,
-          xpReward: initialData.xpReward ?? 15,
-        });
-      } else {
-        setFormData({
-          title: '',
-          icon: defaultIcon,
-          statType: 'strength',
-          statBonus: 3,
-          xpReward: 15,
-        });
-      }
-      setCharWarning(false);
-    }
-  }, [isOpen, initialData, defaultIcon]);
+  // Форма заполняется один раз при открытии. Модалка монтируется заново
+  // на каждое открытие (см. key в MainContent), поэтому useEffect для сброса не нужен.
+  const [formData, setFormData] = useState(() => ({
+    title: initialData?.title || '',
+    icon: initialData?.icon || defaultIcon,
+    statType: initialData?.statType || 'strength',
+    statBonus: initialData?.statBonus ?? 3,
+    xpReward: initialData?.xpReward ?? 15,
+  }));
 
   if (!isOpen) return null;
 
+  // Спецсимволы НЕ вырезаем: React сам экранирует текст при выводе,
+  // а Supabase передаёт значения параметрами, так что инъекции здесь нет.
   const handleTitleChange = (e) => {
-    const raw = e.target.value;
-    if (FORBIDDEN_CHARS_REGEX.test(raw)) {
-      setCharWarning(true);
-      setTimeout(() => setCharWarning(false), 2500);
-      const sanitized = raw.replace(FORBIDDEN_CHARS_REGEX, '');
-      setFormData(prev => ({ ...prev, title: sanitized }));
-    } else {
-      setFormData(prev => ({ ...prev, title: raw }));
-    }
+    setFormData(prev => ({ ...prev, title: e.target.value }));
   };
 
   const handleCustomIconChange = (e) => {
@@ -168,7 +137,7 @@ export default function TaskModal({
             </div>
           </div>
 
-          {/* Название со встроенной защитой от спецсимволов */}
+          {/* Название */}
           <div>
             <label className="text-sm font-medium text-gray-600 block mb-2">Название</label>
             <input
@@ -178,14 +147,9 @@ export default function TaskModal({
               onChange={handleTitleChange}
               className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-400 focus:bg-white transition-all placeholder:text-gray-400"
               placeholder="Введите название..."
+              maxLength={TITLE_MAX_LENGTH}
               autoFocus
             />
-            {charWarning && (
-              <div className="flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5 mt-2 animate-fade-in shadow-sm">
-                <span>⚠️</span>
-                <span>Специальные символы (&lt; &gt; &apos; &quot; ; \ ` &#123; &#125; $) исключены для безопасности</span>
-              </div>
-            )}
           </div>
 
           {/* RPG Характеристика */}
