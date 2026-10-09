@@ -12,7 +12,7 @@ export function useGamification(tasks, goals, plans, totalXP, userName) {
 
     const userStats = useMemo(() => {
         const stats = calculateStats(tasks, goals, plans);
-        const todayProgress = getTodayProgress(tasks, goals, plans);
+        const todayProgress = getTodayProgress(tasks);
         const level = calculateLevel(totalXP);
         const levelProgress = getLevelProgress(totalXP);
         const title = getTitleForLevel(level);

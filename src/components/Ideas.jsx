@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { createId } from '../utils/id';
 
-const Ideas = ({ onClose, userId }) => {
+const Ideas = ({ userId }) => {
   const storageKey = userId ? `winfinity_notes_${userId}` : 'winfinity_notes';
   const [notes, setNotes] = useState(() => {
     const saved = localStorage.getItem(storageKey);
@@ -265,23 +265,6 @@ const Ideas = ({ onClose, userId }) => {
         </div>
       </div>
 
-      <style jsx>{`
-        .card-animation {
-          opacity: 0;
-          animation: cardFadeIn 0.5s ease-out forwards;
-        }
-
-        @keyframes cardFadeIn {
-          0% {
-            opacity: 0;
-            transform: translateY(20px) scale(0.95);
-          }
-          100% {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-          }
-        }
-      `}</style>
     </div>
   );
 };

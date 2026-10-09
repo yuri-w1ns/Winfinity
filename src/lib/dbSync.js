@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import { clampXP, clampStatBonus } from './gameRules';
 
 // ============================================================
 //  Переводчики между формой данных в коде (camelCase) и в базе
@@ -17,8 +18,8 @@ export const itemToRow = (item, userId, type) => ({
   folder_id: item.folder ?? null,
   sort_order: item.order ?? 0,
   stat_type: item.statType ?? null,
-  stat_bonus: item.statBonus ?? null,
-  xp_reward: item.xpReward ?? 10,
+  stat_bonus: item.statBonus == null ? null : clampStatBonus(item.statBonus),
+  xp_reward: clampXP(item.xpReward ?? 10),
   subtasks: item.subtasks ?? [],
   created_at: item.createdAt ?? new Date().toISOString(),
   completed_at: item.completedAt ?? null,
@@ -55,6 +56,7 @@ export const rowToFolder = (r) => ({ id: r.id, name: r.name, icon: r.icon });
 //  Сравниваем прошлое и новое состояние по id и отправляем в базу
 //  только разницу: добавленные/изменённые -> upsert, удалённые -> delete.
 //  Работает оптимистично: UI уже обновлён, база догоняет в фоне.
+//  Ошибку бросает наружу — вызывающий код решает, как показать её пользователю.
 // ============================================================
 export async function syncCollection(table, prev, next, toRow) {
   if (!supabase) return;
@@ -76,10 +78,10 @@ export async function syncCollection(table, prev, next, toRow) {
 
   if (toUpsert.length) {
     const { error } = await supabase.from(table).upsert(toUpsert);
-    if (error) console.error(`[${table}] upsert error:`, error.message);
+    if (error) throw new Error(`[${table}] сохранение: ${error.message}`);
   }
   if (toDelete.length) {
     const { error } = await supabase.from(table).delete().in('id', toDelete);
-    if (error) console.error(`[${table}] delete error:`, error.message);
+    if (error) throw new Error(`[${table}] удаление: ${error.message}`);
   }
 }

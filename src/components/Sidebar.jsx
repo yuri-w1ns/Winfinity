@@ -11,6 +11,41 @@ import {
   IconSettings
 } from './Icons';
 
+// Пункты навигации — один список вместо двух скопированных блоков кнопок.
+const NAV_ITEMS = [
+  { view: 'tasks', title: 'Главная', Icon: IconHome },
+  { view: 'calendar', title: 'Календарь', Icon: IconCalendar },
+  { view: 'ideas', title: 'Идеи', Icon: IconIdeas },
+  { view: 'achievements', title: 'Достижения', Icon: IconAchievements },
+  { view: 'settings', title: 'Настройки', Icon: IconSettings },
+];
+
+// Компонент объявлен ВНЕ Sidebar: если объявить его внутри, React на каждый
+// рендер видит «новый» компонент и пересоздаёт кнопки с нуля.
+const NavButton = ({ active, onClick, title, children }) => (
+  <button
+    className={`
+      w-11 h-11 rounded-xl flex items-center justify-center
+      transition-all duration-200
+      border border-gray-400/30
+      hover:bg-white/30 hover:border-gray-400/50 hover:scale-105
+      active:scale-95
+      ${active ? 'bg-white/40 border-gray-400/50' : 'bg-white/10'}
+    `}
+    onClick={onClick}
+    title={title}
+  >
+    {children}
+  </button>
+);
+
+const NavButtons = ({ activeView, onViewChange }) =>
+  NAV_ITEMS.map((item) => (
+    <NavButton key={item.view} active={activeView === item.view} onClick={() => onViewChange(item.view)} title={item.title}>
+      <item.Icon className="w-5 h-5 text-gray-600" />
+    </NavButton>
+  ));
+
 const getInitials = (name) => {
   if (!name || typeof name !== 'string') return 'W';
   const trimmed = name.trim();
@@ -53,22 +88,6 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
   };
 
 
-  const NavButton = ({ active, onClick, title, children }) => (
-    <button
-      className={`
-        w-11 h-11 rounded-xl flex items-center justify-center
-        transition-all duration-200
-        border border-gray-400/30
-        hover:bg-white/30 hover:border-gray-400/50 hover:scale-105
-        active:scale-95
-        ${active ? 'bg-white/40 border-gray-400/50' : 'bg-white/10'}
-      `}
-      onClick={onClick}
-      title={title}
-    >
-      {children}
-    </button>
-  );
 
   return (
     <div
@@ -208,25 +227,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
 
           {/* Bottom Navigation - Expanded */}
           <div className="flex justify-center gap-3 pt-4 border-t border-gray-300/30">
-            <NavButton active={activeView === 'tasks'} onClick={() => onViewChange('tasks')} title="Главная">
-              <IconHome className="w-5 h-5 text-gray-600" />
-            </NavButton>
-
-            <NavButton active={activeView === 'calendar'} onClick={() => onViewChange('calendar')} title="Календарь">
-              <IconCalendar className="w-5 h-5 text-gray-600" />
-            </NavButton>
-
-            <NavButton active={activeView === 'ideas'} onClick={() => onViewChange('ideas')} title="Идеи">
-              <IconIdeas className="w-5 h-5 text-gray-600" />
-            </NavButton>
-
-            <NavButton active={activeView === 'achievements'} onClick={() => onViewChange('achievements')} title="Достижения">
-              <IconAchievements className="w-5 h-5 text-gray-600" />
-            </NavButton>
-
-            <NavButton active={activeView === 'settings'} onClick={() => onViewChange('settings')} title="Настройки">
-              <IconSettings className="w-5 h-5 text-gray-600" />
-            </NavButton>
+            <NavButtons activeView={activeView} onViewChange={onViewChange} />
           </div>
         </div>
       )}
@@ -261,43 +262,10 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
 
           {/* Bottom Navigation - Collapsed (Vertical) */}
           <div className="flex flex-col items-center gap-2 pt-4 border-t border-gray-300/30">
-            <NavButton active={activeView === 'tasks'} onClick={() => onViewChange('tasks')} title="Главная">
-              <IconHome className="w-5 h-5 text-gray-600" />
-            </NavButton>
-
-            <NavButton active={activeView === 'calendar'} onClick={() => onViewChange('calendar')} title="Календарь">
-              <IconCalendar className="w-5 h-5 text-gray-600" />
-            </NavButton>
-
-            <NavButton active={activeView === 'ideas'} onClick={() => onViewChange('ideas')} title="Идеи">
-              <IconIdeas className="w-5 h-5 text-gray-600" />
-            </NavButton>
-
-            <NavButton active={activeView === 'achievements'} onClick={() => onViewChange('achievements')} title="Достижения">
-              <IconAchievements className="w-5 h-5 text-gray-600" />
-            </NavButton>
-
-            <NavButton active={activeView === 'settings'} onClick={() => onViewChange('settings')} title="Настройки">
-              <IconSettings className="w-5 h-5 text-gray-600" />
-            </NavButton>
+            <NavButtons activeView={activeView} onViewChange={onViewChange} />
           </div>
         </div>
       )}
-
-      <style jsx>{`
-        @keyframes fade-in {
-          from {
-            opacity: 0;
-          }
-          to {
-            opacity: 1;
-          }
-        }
-
-        .animate-fade-in {
-          animation: fade-in 0.3s ease-in-out;
-        }
-      `}</style>
     </div>
   );
 };

@@ -1,11 +1,13 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { TITLE_MAX_LENGTH } from '../lib/gameRules';
 import { createId } from '../utils/id';
+import { useShallow } from 'zustand/react/shallow';
 import { IconPlus, IconClose } from './Icons';
+import { useAppStore } from '../store/useAppStore';
 
 const FOLDER_PRESET_ICONS = ['📁', '💼', '🚀', '📚', '🎯', '⭐', '💡', '🎨', '💻', '🎮', '🏠', '❤️', '🔥', '⚡'];
 
-const FORBIDDEN_CHARS_REGEX = /[<>'";\\`{}$]/g;
 
 const extractSingleEmoji = (text) => {
   if (!text) return '';
@@ -18,11 +20,21 @@ const extractSingleEmoji = (text) => {
   }
 };
 
-const RightPanel = ({ folders = [], setFolders, tasks, setTasks, goals, setGoals, plans, setPlans, onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }) => {
+const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }) => {
+  // Данные берём прямо из хранилища, а не через 8 пропсов из App.
+  const { folders, setFolders, tasks, goals, plans, updateAllItems } = useAppStore(
+    useShallow((s) => ({
+      folders: s.folders,
+      setFolders: s.setFolders,
+      tasks: s.tasks,
+      goals: s.goals,
+      plans: s.plans,
+      updateAllItems: s.updateAllItems,
+    }))
+  );
   const [isAddingFolder, setIsAddingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [newFolderIcon, setNewFolderIcon] = useState('📁');
-  const [charWarning, setCharWarning] = useState(false);
 
   // Состояние перетаскивания самих папок
   const [draggedFolderId, setDraggedFolderId] = useState(null);
@@ -89,15 +101,9 @@ const RightPanel = ({ folders = [], setFolders, tasks, setTasks, goals, setGoals
 
     // 2. Если перетаскивали задачу -> привязываем задачу к папке
     if (draggedTaskId) {
-      setTasks(prev => prev.map(task => 
-        task.id === draggedTaskId ? { ...task, folder: targetFolderId } : task
-      ));
-      setGoals(prev => prev.map(goal => 
-        goal.id === draggedTaskId ? { ...goal, folder: targetFolderId } : goal
-      ));
-      setPlans(prev => prev.map(plan => 
-        plan.id === draggedTaskId ? { ...plan, folder: targetFolderId } : plan
-      ));
+      updateAllItems(item =>
+        item.id === draggedTaskId ? { ...item, folder: targetFolderId } : item
+      );
     }
   };
 
@@ -108,14 +114,7 @@ const RightPanel = ({ folders = [], setFolders, tasks, setTasks, goals, setGoals
 
   // Валидация названия
   const handleNameChange = (e) => {
-    const val = e.target.value;
-    if (FORBIDDEN_CHARS_REGEX.test(val)) {
-      setCharWarning(true);
-      setTimeout(() => setCharWarning(false), 2500);
-      setNewFolderName(val.replace(FORBIDDEN_CHARS_REGEX, ''));
-    } else {
-      setNewFolderName(val);
-    }
+    setNewFolderName(e.target.value);
   };
 
   // Создание новой папки
@@ -154,7 +153,6 @@ const RightPanel = ({ folders = [], setFolders, tasks, setTasks, goals, setGoals
     setIsAddingFolder(false);
     setNewFolderName('');
     setNewFolderIcon('📁');
-    setCharWarning(false);
   };
 
   // Подсчёт задач в папке (мемоизировано)
@@ -301,6 +299,7 @@ const RightPanel = ({ folders = [], setFolders, tasks, setTasks, goals, setGoals
                   type="text"
                   value={newFolderName}
                   onChange={handleNameChange}
+                  maxLength={TITLE_MAX_LENGTH}
                   placeholder="Название папки"
                   className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white text-sm"
                   onKeyDown={(e) => {
@@ -315,12 +314,6 @@ const RightPanel = ({ folders = [], setFolders, tasks, setTasks, goals, setGoals
                   }}
                   autoFocus
                 />
-                {charWarning && (
-                  <div className="flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1 mt-1.5 animate-fade-in shadow-sm">
-                    <span>⚠️</span>
-                    <span>Спецсимволы запрещены для безопасности</span>
-                  </div>
-                )}
               </div>
             </div>
 
@@ -371,39 +364,6 @@ const RightPanel = ({ folders = [], setFolders, tasks, setTasks, goals, setGoals
         <span className="text-xs font-semibold relative z-10">Добавить папку</span>
       </button>
 
-      <style jsx>{`
-        @keyframes scale-in {
-          from {
-            opacity: 0;
-            transform: scale(0.9);
-          }
-          to {
-            opacity: 1;
-            transform: scale(1);
-          }
-        }
-
-        .animate-scale-in {
-          animation: scale-in 0.2s ease-out;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar {
-          width: 6px;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-track {
-          background: transparent;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: rgba(168, 85, 247, 0.3);
-          border-radius: 10px;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: rgba(168, 85, 247, 0.5);
-        }
-      `}</style>
     </div>
   );
 };

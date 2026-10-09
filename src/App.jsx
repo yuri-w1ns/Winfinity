@@ -1,15 +1,18 @@
-import { useState } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from './context/AuthProvider';
+import { useAuth } from './context/authContext';
 import AuthScreen from './components/AuthScreen';
 import Sidebar from './components/Sidebar';
 import MainContent from './components/MainContent';
 import RightPanel from './components/RightPanel';
-import Calendar from './components/Calendar';
-import Ideas from './components/Ideas';
-import Settings from './components/Settings';
 import FolderModal from './components/FolderModal';
-import AchievementsView from './components/AchievementsView';
+
+// Редкие экраны грузятся отдельными файлами только при первом заходе на них —
+// главный экран открывается быстрее.
+const Calendar = lazy(() => import('./components/Calendar'));
+const Ideas = lazy(() => import('./components/Ideas'));
+const Settings = lazy(() => import('./components/Settings'));
+const AchievementsView = lazy(() => import('./components/AchievementsView'));
 import NotificationToast from './components/NotificationToast';
 import MobileBottomNav from './components/MobileBottomNav';
 import MobileProfileModal from './components/MobileProfileModal';
@@ -19,6 +22,8 @@ import { useFolders } from './hooks/useFolders';
 import { useGamification } from './hooks/useGamification';
 import { useAppNavigation } from './hooks/useAppNavigation';
 import { useAchievements } from './hooks/useAchievements';
+import { useAppStore } from './store/useAppStore';
+import SyncErrorBanner from './components/SyncErrorBanner';
 
 const getInitials = (name) => {
   if (!name || typeof name !== 'string') return 'W';
@@ -60,7 +65,7 @@ function AppShell() {
     userName, setUserName,
     backgroundImage, setBackgroundImage,
     userAvatar, setUserAvatar,
-    totalXP, setTotalXP,
+    totalXP,
   } = useProfile();
 
   // Business Logic Hooks
@@ -78,11 +83,10 @@ function AppShell() {
     handleToggleSubtask,
     handleEditSubtask,
     handleDeleteSubtask
-  } = useTaskData(setTotalXP);
+  } = useTaskData();
 
   const {
     folders,
-    setFolders,
     openedFolder,
     isEditingFolder,
     editedFolderName,
@@ -96,7 +100,7 @@ function AppShell() {
     handleSaveFolder,
     handleCancelEditFolder,
     handleDeleteFolder
-  } = useFolders(setTasks, setGoals, setPlans);
+  } = useFolders();
 
   const { userStats } = useGamification(tasks, goals, plans, totalXP, userName);
 
@@ -125,14 +129,12 @@ function AppShell() {
             onToggleTask={handleToggleTask}
             onAddSubtask={handleAddSubtask}
             onToggleSubtask={handleToggleSubtask}
-            onEditSubtask={handleEditSubtask}
-            onDeleteSubtask={handleDeleteSubtask}
-            setTotalXP={setTotalXP}
+                onDeleteSubtask={handleDeleteSubtask}
           />
         }
       />
-      <Route path="/calendar" element={<Calendar onClose={() => navigate('/')} userId={user?.id} />} />
-      <Route path="/ideas" element={<Ideas onClose={() => navigate('/')} userId={user?.id} />} />
+      <Route path="/calendar" element={<Calendar userId={user?.id} />} />
+      <Route path="/ideas" element={<Ideas userId={user?.id} />} />
       <Route
         path="/settings"
         element={
@@ -167,10 +169,10 @@ function AppShell() {
 
   return (
     <div className="min-h-screen relative flex items-center justify-center overflow-hidden">
-      {/* Background Image */}
+      {/* Background Image. JSON.stringify экранирует кавычки: URL из настроек не сломает CSS. */}
       <div
         className="fixed inset-0 bg-cover bg-center bg-no-repeat transition-all duration-500"
-        style={{ backgroundImage: `url('${backgroundImage}')` }}
+        style={{ backgroundImage: `url(${JSON.stringify(backgroundImage)})` }}
       />
 
       {/* Overlay */}
@@ -272,7 +274,9 @@ function AppShell() {
 
             <div className="flex-1 flex overflow-hidden bg-white/25 backdrop-blur-[22px] backdrop-saturate-[150%]">
               <div key={location.pathname} className="flex-1 flex animate-fade-in overflow-hidden">
-                {content}
+                <Suspense fallback={<div className="flex-1" />}>
+                  {content}
+                </Suspense>
               </div>
 
               {/* Desktop Right Panel */}
@@ -313,14 +317,6 @@ function AppShell() {
                     `}
                   >
                     <RightPanel
-                      folders={folders}
-                      setFolders={setFolders}
-                      tasks={tasks}
-                      setTasks={setTasks}
-                      goals={goals}
-                      setGoals={setGoals}
-                      plans={plans}
-                      setPlans={setPlans}
                       onAddFolder={handleAddFolder}
                       onFolderClick={(folderId) => handleFolderClick(folderId, draggedTaskId)}
                       draggedTaskId={draggedTaskId}
@@ -350,14 +346,6 @@ function AppShell() {
             onClick={(e) => e.stopPropagation()}
           >
             <RightPanel
-              folders={folders}
-              setFolders={setFolders}
-              tasks={tasks}
-              setTasks={setTasks}
-              goals={goals}
-              setGoals={setGoals}
-              plans={plans}
-              setPlans={setPlans}
               onAddFolder={handleAddFolder}
               onFolderClick={(folderId) => {
                 setIsMobileFoldersOpen(false);
@@ -404,6 +392,9 @@ function AppShell() {
         onDeleteSubtask={handleDeleteSubtask}
       />
 
+      {/* Ошибка сохранения в базу — показываем, а не теряем данные молча */}
+      <SyncErrorBanner />
+
       {/* Achievement Notification */}
       <NotificationToast
         achievement={newlyUnlocked}
@@ -417,6 +408,12 @@ function AppShell() {
 // Пока идёт проверка — загрузка; не вошёл — экран входа; вошёл — приложение.
 function App() {
   const { user, loading } = useAuth();
+  const loadData = useAppStore((s) => s.load);
+
+  // Пользователь сменился (вход, выход, гость) — загружаем его данные в хранилище.
+  useEffect(() => {
+    loadData(user);
+  }, [user, loadData]);
 
   if (loading) {
     return (
