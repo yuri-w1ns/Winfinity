@@ -167,10 +167,10 @@ function AppShell() {
 
   return (
     <div className="min-h-screen relative flex items-center justify-center overflow-hidden">
-      {/* Background Image */}
+      {/* Background Image. JSON.stringify экранирует кавычки: URL из настроек не сломает CSS. */}
       <div
         className="fixed inset-0 bg-cover bg-center bg-no-repeat transition-all duration-500"
-        style={{ backgroundImage: `url('${backgroundImage}')` }}
+        style={{ backgroundImage: `url(${JSON.stringify(backgroundImage)})` }}
       />
 
       {/* Overlay */}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { IconClose } from '../Icons';
+import { clampXP, clampStatBonus, XP_MIN, XP_MAX, STAT_BONUS_MIN, STAT_BONUS_MAX } from '../../lib/gameRules';
 
 const DEFAULT_ICONS = ['🎯', '✅', '📋', '💡', '🚀', '⭐', '🔥', '💪', '📝', '💼', '🏆', '📚', '🎓', '⚡'];
 
@@ -91,8 +92,8 @@ export default function TaskModal({
       title: formData.title.trim(),
       icon: formData.icon.trim() || defaultIcon,
       statType: formData.statType,
-      statBonus: Number(formData.statBonus) || 1,
-      xpReward: Number(formData.xpReward) || 10,
+      statBonus: clampStatBonus(formData.statBonus),
+      xpReward: clampXP(formData.xpReward),
     });
     onClose();
   };
@@ -225,10 +226,10 @@ export default function TaskModal({
                   <span className="text-xs font-bold text-purple-600">+</span>
                   <input
                     type="number"
-                    min="1"
-                    max="100"
+                    min={STAT_BONUS_MIN}
+                    max={STAT_BONUS_MAX}
                     value={formData.statBonus}
-                    onChange={(e) => setFormData(prev => ({ ...prev, statBonus: Math.max(1, Number(e.target.value) || 1) }))}
+                    onChange={(e) => setFormData(prev => ({ ...prev, statBonus: clampStatBonus(e.target.value) }))}
                     className="w-14 px-1.5 py-0.5 text-center text-xs font-bold bg-white border border-gray-300 rounded-md focus:outline-none focus:border-purple-500 text-purple-700"
                     title="Введите любое значение бонуса"
                   />
@@ -260,11 +261,11 @@ export default function TaskModal({
                 <div className="flex items-center gap-1">
                   <input
                     type="number"
-                    min="1"
-                    max="1000"
+                    min={XP_MIN}
+                    max={XP_MAX}
                     step="1"
                     value={formData.xpReward}
-                    onChange={(e) => setFormData(prev => ({ ...prev, xpReward: Math.max(1, Number(e.target.value) || 1) }))}
+                    onChange={(e) => setFormData(prev => ({ ...prev, xpReward: clampXP(e.target.value) }))}
                     className="w-16 px-1.5 py-0.5 text-center text-xs font-bold bg-white border border-gray-300 rounded-md focus:outline-none focus:border-blue-500 text-blue-700"
                     title="Введите любое значение опыта"
                   />

@@ -1,4 +1,27 @@
 import { useState } from 'react';
+import { useAuth } from '../context/AuthProvider';
+import { resetUserData } from '../lib/resetData';
+
+// Картинки хранятся в профиле как data URL, поэтому ограничиваем размер:
+// иначе 10-мегабайтное фото раздувает строку в базе и грузится при каждом входе.
+const MAX_AVATAR_BYTES = 512 * 1024;
+const MAX_BACKGROUND_BYTES = 2 * 1024 * 1024;
+
+// Читает картинку из <input type="file"> с проверкой типа и размера.
+const readImageFile = (file, maxBytes, onLoad) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+        alert('Можно загрузить только изображение.');
+        return;
+    }
+    if (file.size > maxBytes) {
+        alert(`Файл слишком большой. Максимум ${Math.round(maxBytes / 1024)} КБ.`);
+        return;
+    }
+    const reader = new FileReader();
+    reader.onloadend = () => onLoad(reader.result);
+    reader.readAsDataURL(file);
+};
 
 const getInitials = (name) => {
     if (!name || typeof name !== 'string') return 'W';
@@ -17,6 +40,7 @@ const Settings = ({
     userAvatar,
     setUserAvatar
 }) => {
+    const { user } = useAuth();
     const [profileName, setProfileName] = useState(userName || userStats?.name || '');
     const [savedNotice, setSavedNotice] = useState(false);
     // Локальный state для URL-инпута — не обновляем глобальный фон на каждую клавишу
@@ -32,24 +56,22 @@ const Settings = ({
     ];
 
     const handleImageUpload = (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                setBackgroundImage(reader.result);
-            };
-            reader.readAsDataURL(file);
-        }
+        readImageFile(e.target.files[0], MAX_BACKGROUND_BYTES, setBackgroundImage);
+        e.target.value = '';
     };
 
     const handleAvatarUpload = (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                setUserAvatar(reader.result);
-            };
-            reader.readAsDataURL(file);
+        readImageFile(e.target.files[0], MAX_AVATAR_BYTES, setUserAvatar);
+        e.target.value = '';
+    };
+
+    const handleResetAll = async () => {
+        if (!confirm('⚠️ Вы уверены? Все данные будут безвозвратно удалены!\n\nЭто действие нельзя отменить.')) return;
+        try {
+            await resetUserData(user);
+            window.location.reload();
+        } catch (err) {
+            alert(`Не удалось удалить данные: ${err.message}`);
         }
     };
 
@@ -352,12 +374,7 @@ const Settings = ({
                                 </li>
                             </ul>
                             <button
-                                onClick={() => {
-                                    if (confirm('⚠️ Вы уверены? Все данные будут безвозвратно удалены!\n\nЭто действие нельзя отменить.')) {
-                                        localStorage.clear();
-                                        window.location.reload();
-                                    }
-                                }}
+                                onClick={handleResetAll}
                                 className="px-6 py-3 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-xl transition-all shadow-md hover:shadow-lg flex items-center gap-2"
                             >
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

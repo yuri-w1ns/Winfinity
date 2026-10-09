@@ -2,9 +2,12 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthProvider';
 import { folderToRow, rowToFolder, syncCollection } from '../lib/dbSync';
+import { readJSON, writeJSON, GUEST_KEYS } from '../lib/localStore';
 
 export function useFolders(setTasks, setGoals, setPlans) {
     const { user } = useAuth();
+    // Гость (или нет Supabase) — папки живут только в localStorage.
+    const isLocal = !supabase || Boolean(user?.isDemo);
 
     const [folders, setFoldersState] = useState([]);
     const foldersRef = useRef(folders);
@@ -13,18 +16,16 @@ export function useFolders(setTasks, setGoals, setPlans) {
     // Загрузка папок из базы при входе.
     useEffect(() => {
         if (!user) {
-            try {
-                const saved = localStorage.getItem('winfinity_guest_folders');
-                if (saved) setFoldersState(JSON.parse(saved));
-                else setFoldersState([]);
-            } catch {
-                setFoldersState([]);
-            }
+            setFoldersState([]);
+            return;
+        }
+        if (isLocal) {
+            const saved = readJSON(GUEST_KEYS.folders, []);
+            setFoldersState(Array.isArray(saved) ? saved : []);
             return;
         }
         let cancelled = false;
         (async () => {
-            if (!supabase) return;
             const { data, error } = await supabase
                 .from('folders')
                 .select('*')
@@ -59,7 +60,7 @@ export function useFolders(setTasks, setGoals, setPlans) {
         return () => {
             cancelled = true;
         };
-    }, [user]);
+    }, [user, isLocal]);
 
     // Сеттер-обёртка: локальное состояние + сохранение разницы в базу.
     const setFolders = useCallback((valueOrFn) => {
@@ -67,17 +68,15 @@ export function useFolders(setTasks, setGoals, setPlans) {
         const next = typeof valueOrFn === 'function' ? valueOrFn(prev) : valueOrFn;
         foldersRef.current = next;
         setFoldersState(next);
-        try {
-            const key = `winfinity_folder_order_${user ? user.id : 'guest'}`;
-            localStorage.setItem(key, JSON.stringify(next.map(f => f.id)));
-            if (!user) {
-                localStorage.setItem('winfinity_guest_folders', JSON.stringify(next));
-            }
-        } catch {
-            // ignore
+        if (!user) return;
+        if (isLocal) {
+            writeJSON(GUEST_KEYS.folders, next);
+            return;
         }
-        if (user) syncCollection('folders', prev, next, (f) => folderToRow(f, user.id));
-    }, [user]);
+        // Порядок папок пока хранится локально (в базе нет колонки порядка).
+        writeJSON(`winfinity_folder_order_${user.id}`, next.map(f => f.id));
+        syncCollection('folders', prev, next, (f) => folderToRow(f, user.id));
+    }, [user, isLocal]);
 
     const [openedFolder, setOpenedFolder] = useState(null);
     const [isEditingFolder, setIsEditingFolder] = useState(false);
