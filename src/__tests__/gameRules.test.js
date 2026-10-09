@@ -32,21 +32,26 @@ describe('уровни', () => {
 });
 
 describe('серия дней', () => {
-  const daysAgo = (n) => {
-    const d = new Date();
-    d.setDate(d.getDate() - n);
-    return { completed: true, completedAt: d.toISOString() };
-  };
+  const today = '2026-10-09';
+  const done = (day) => ({ day, kind: 'done' });
 
   it('считает дни подряд, начиная с сегодня', () => {
-    expect(calculateStreak([daysAgo(0), daysAgo(1), daysAgo(2)])).toBe(3);
+    expect(calculateStreak([done('2026-10-09'), done('2026-10-08'), done('2026-10-07')], today)).toBe(3);
   });
 
   it('пропуск дня обрывает серию', () => {
-    expect(calculateStreak([daysAgo(0), daysAgo(2)])).toBe(1);
+    expect(calculateStreak([done('2026-10-09'), done('2026-10-07')], today)).toBe(1);
   });
 
-  it('несколько задач в один день — один день серии', () => {
-    expect(calculateStreak([daysAgo(0), daysAgo(0), daysAgo(1)])).toBe(2);
+  it('несколько выполнений в один день — один день серии', () => {
+    expect(calculateStreak([done('2026-10-09'), done('2026-10-09'), done('2026-10-08')], today)).toBe(2);
+  });
+
+  it('сегодня ещё ничего не сделано — серия от вчера не сгорает', () => {
+    expect(calculateStreak([done('2026-10-08'), done('2026-10-07')], today)).toBe(2);
+  });
+
+  it('штрафы за пропуск серию не продлевают', () => {
+    expect(calculateStreak([{ day: '2026-10-09', kind: 'penalty' }], today)).toBe(0);
   });
 });

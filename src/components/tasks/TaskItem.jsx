@@ -93,6 +93,16 @@ export default function TaskItem({
           {item.title}
         </span>
 
+        {/* Привычка: серия дней подряд */}
+        {item.repeatDays?.length > 0 && (
+          <span
+            className="text-[10px] sm:text-xs font-bold text-orange-600 bg-orange-50/90 px-1.5 py-0.5 rounded-md border border-orange-100 flex-shrink-0"
+            title="Привычка: серия выполнений подряд"
+          >
+            🔁 {item.habitStreak > 0 ? `🔥 ${item.habitStreak}` : ''}
+          </span>
+        )}
+
         {/* Мобильный компактный бейдж XP */}
         {item.xpReward && (
           <span className="sm:hidden text-[10px] font-bold text-blue-600 bg-blue-50/90 px-1.5 py-0.5 rounded-md border border-blue-100 flex-shrink-0">

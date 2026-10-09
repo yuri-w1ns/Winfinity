@@ -21,6 +21,7 @@ export const itemToRow = (item, userId, type) => ({
   stat_bonus: item.statBonus == null ? null : clampStatBonus(item.statBonus),
   xp_reward: clampXP(item.xpReward ?? 10),
   subtasks: item.subtasks ?? [],
+  repeat_days: item.repeatDays?.length ? item.repeatDays : null,
   created_at: item.createdAt ?? new Date().toISOString(),
   completed_at: item.completedAt ?? null,
 });
@@ -38,8 +39,36 @@ export const rowToItem = (r) => ({
   statBonus: r.stat_bonus,
   xpReward: r.xp_reward,
   subtasks: r.subtasks ?? [],
+  repeatDays: r.repeat_days ?? null,
   createdAt: r.created_at,
   completedAt: r.completed_at,
+});
+
+// Запись журнала выполнений: код <-> база.
+export const completionToRow = (c, userId) => ({
+  id: c.id,
+  user_id: userId,
+  item_id: c.itemId ?? null,
+  quest_id: c.questId ?? null,
+  kind: c.kind ?? 'done',
+  day: c.day,
+  completed_at: c.completedAt,
+  xp: c.xp,
+  stat_type: c.statType ?? null,
+  stat_bonus: c.statBonus ?? null,
+  title: c.title ?? null,
+});
+export const rowToCompletion = (r) => ({
+  id: r.id,
+  itemId: r.item_id,
+  questId: r.quest_id,
+  kind: r.kind ?? 'done',
+  day: r.day,
+  completedAt: r.completed_at,
+  xp: r.xp,
+  statType: r.stat_type,
+  statBonus: r.stat_bonus,
+  title: r.title,
 });
 
 // Папка: код <-> база.

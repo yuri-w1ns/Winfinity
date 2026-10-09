@@ -6,6 +6,10 @@ import TaskList from './tasks/TaskList';
 import TaskModal from './tasks/TaskModal';
 import ArchiveModal from './tasks/ArchiveModal';
 import TaskSearchBar from './tasks/TaskSearchBar';
+import DailyQuests from './tasks/DailyQuests';
+import { useAppStore } from '../store/useAppStore';
+import { withTodayState, habitStreak } from '../lib/completions';
+import { isHabit } from '../lib/gameRules';
 
 const STAT_TYPES = [
   { id: 'health', label: 'Здоровье', icon: '❤️', color: 'bg-red-100 border-red-300 text-red-700' },
@@ -68,15 +72,25 @@ export default function MainContent({
     }
   }, [activeTab, tasks, goals, plans, setTasks, setGoals, setPlans]);
 
+  // Журнал выполнений: у привычки «выполнено» = отмечена сегодня, плюс её серия.
+  const completions = useAppStore((s) => s.completions);
+  const viewItems = useMemo(
+    () => currentCollection.items.map((item) => {
+      if (!isHabit(item)) return item;
+      return { ...withTodayState(item, completions), habitStreak: habitStreak(item, completions) };
+    }),
+    [currentCollection.items, completions]
+  );
+
   // Сортировка: невыполненные в начале, выполненные в конце
   const sortedItems = useMemo(() => {
-    return [...currentCollection.items].sort((a, b) => {
+    return [...viewItems].sort((a, b) => {
       if (a.completed === b.completed) {
         return (a.order || 0) - (b.order || 0);
       }
       return a.completed ? 1 : -1;
     });
-  }, [currentCollection.items]);
+  }, [viewItems]);
 
   // Фильтрация по поисковому запросу
   const filteredItems = useMemo(() => {
@@ -88,9 +102,9 @@ export default function MainContent({
   // Количество активных элементов для бейджей на табах
   const tabCounts = useMemo(() => ({
     goals: goals.filter(g => !g.completed).length,
-    tasks: tasks.filter(t => !t.completed).length,
+    tasks: tasks.filter(t => !withTodayState(t, completions).completed).length,
     plans: plans.filter(p => !p.completed).length,
-  }), [goals, tasks, plans]);
+  }), [goals, tasks, plans, completions]);
 
   // Переключение состояния задачи (логика и опыт — в useTaskData)
   const handleToggle = (itemId) => onToggleTask(itemId);
@@ -132,6 +146,7 @@ export default function MainContent({
         statType: itemData.statType || 'strength',
         statBonus: clampStatBonus(itemData.statBonus ?? 3),
         xpReward: clampXP(itemData.xpReward ?? 15),
+        repeatDays: itemData.repeatDays ?? null,
         subtasks: []
       };
       currentCollection.setItems(prev => [newItem, ...prev]);
@@ -211,6 +226,9 @@ export default function MainContent({
             isTransitioning ? 'opacity-0 scale-[0.98]' : 'opacity-100 scale-100'
           }`}
         >
+          {/* Квесты дня — только на вкладке задач и не во время поиска */}
+          {activeTab === 'tasks' && !searchQuery.trim() && <DailyQuests />}
+
           <TaskList
             items={filteredItems}
             statTypes={STAT_TYPES}
@@ -268,7 +286,7 @@ export default function MainContent({
       <ArchiveModal
         isOpen={isArchiveOpen}
         onClose={() => setIsArchiveOpen(false)}
-        items={currentCollection.items}
+        items={currentCollection.items.filter((item) => !isHabit(item))}
         activeTabLabel={activeTabLabel}
         onToggleTask={handleToggle}
         onDeleteTask={handleDelete}
