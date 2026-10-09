@@ -24,4 +24,5 @@ export const GUEST_KEYS = {
   folders: 'winfinity_guest_folders',
   profile: 'winfinity_guest_profile',
   completions: 'winfinity_guest_completions',
+  moods: 'winfinity_guest_moods',
 };

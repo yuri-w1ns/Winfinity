@@ -13,6 +13,7 @@ const Calendar = lazy(() => import('./components/Calendar'));
 const Ideas = lazy(() => import('./components/Ideas'));
 const Settings = lazy(() => import('./components/Settings'));
 const AchievementsView = lazy(() => import('./components/AchievementsView'));
+const FocusView = lazy(() => import('./components/FocusView'));
 import NotificationToast from './components/NotificationToast';
 import MobileBottomNav from './components/MobileBottomNav';
 import MobileProfileModal from './components/MobileProfileModal';
@@ -22,6 +23,7 @@ import { useFolders } from './hooks/useFolders';
 import { useGamification } from './hooks/useGamification';
 import { useAppNavigation } from './hooks/useAppNavigation';
 import { useAchievements } from './hooks/useAchievements';
+import { usePomodoroTicker } from './hooks/usePomodoroTicker';
 import { useAppStore } from './store/useAppStore';
 import SyncErrorBanner from './components/SyncErrorBanner';
 
@@ -107,6 +109,9 @@ function AppShell() {
   // Achievements Hook (привязан к пользователю)
   const { unlockedAchievements, newlyUnlocked, clearNotification, allAchievements } = useAchievements(userStats, user?.id);
 
+  // Таймер помодоро идёт и засчитывает фокус на любой странице.
+  usePomodoroTicker();
+
   // Правая панель (папки) нужна только на главном экране задач.
   const showRightPanel = location.pathname === '/';
 
@@ -133,6 +138,7 @@ function AppShell() {
           />
         }
       />
+      <Route path="/focus" element={<FocusView />} />
       <Route path="/calendar" element={<Calendar userId={user?.id} />} />
       <Route path="/ideas" element={<Ideas userId={user?.id} />} />
       <Route

@@ -68,3 +68,16 @@ export const isHabit = (item) => Array.isArray(item?.repeatDays) && item.repeatD
 
 // Нужно ли выполнять привычку в этот день (0 = вс ... 6 = сб).
 export const isDueOn = (item, dayStr) => isHabit(item) && item.repeatDays.includes(parseDay(dayStr).getDay());
+
+// ---------- Этап 4: помодоро ----------
+
+// Длительность фокус-сессии в минутах (то же ограничение стоит в базе).
+export const FOCUS_MIN_MINUTES = 5;
+export const FOCUS_MAX_MINUTES = 90;
+// Больше 10 часов фокуса в день опыт не даёт: защита от накрутки.
+export const FOCUS_DAILY_CAP_MINUTES = 600;
+// 1 XP за каждые 5 минут фокуса: 25 минут = 5 XP.
+export const focusXP = (minutes) => Math.floor(minutes / 5);
+export const FOCUS_STAT_BONUS = 1;
+// Сессия без задачи качает Разум.
+export const FOCUS_DEFAULT_STAT = 'mind';

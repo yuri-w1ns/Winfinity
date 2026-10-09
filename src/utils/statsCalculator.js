@@ -2,7 +2,7 @@ import {
   STAT_HALF_LIFE_DAYS, STAT_KEYS, STAT_MAX, STAT_FADING_AFTER_DAYS, QUEST_ALL_BONUS_ID,
   localDay, addDays, isDueOn,
 } from '../lib/gameRules';
-import { isDone } from '../lib/completions';
+import { isDone, isActivity } from '../lib/completions';
 
 // Расчет уровня на основе общего опыта
 export const calculateLevel = (totalXP) => {
@@ -87,11 +87,11 @@ export const calculateStats = (completions, now = new Date()) => {
   return result;
 };
 
-// Серия: сколько дней подряд было хоть одно выполнение.
+// Серия: сколько дней подряд было хоть одно выполнение или фокус-сессия.
 // Сегодня ещё ничего не сделано — серия не рвётся (день не закончился),
 // а считается от вчера.
 export const calculateStreak = (completions, today = localDay()) => {
-  const days = new Set(completions.filter(isDone).map((c) => c.day));
+  const days = new Set(completions.filter(isActivity).map((c) => c.day));
   let day = days.has(today) ? today : addDays(today, -1);
   let streak = 0;
   while (days.has(day)) {
