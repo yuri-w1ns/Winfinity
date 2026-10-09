@@ -266,12 +266,20 @@ revoke update on public.completions from anon, authenticated;
 
 -- 1) Перенос истории: выполненные разовые задачи -> журнал.
 --    Делается ДО триггера опыта, поэтому уже накопленный XP не задваивается.
-insert into public.completions (user_id, item_id, day, completed_at, xp, stat_type, stat_bonus, title)
-select i.user_id, i.id, (coalesce(i.completed_at, i.created_at))::date,
-       coalesce(i.completed_at, i.created_at), i.xp_reward, i.stat_type, i.stat_bonus, i.title
-from public.items i
-where i.completed
-  and not exists (select 1 from public.completions c where c.item_id = i.id);
+--    Только при первом запуске (триггеров журнала ещё нет): при повторном
+--    запуске проверка дат отклонила бы старые записи и прервала весь скрипт.
+do $$
+begin
+  if not exists (select 1 from pg_trigger where tgname = 'completions_check') then
+    insert into public.completions (user_id, item_id, day, completed_at, xp, stat_type, stat_bonus, title)
+    select i.user_id, i.id, (coalesce(i.completed_at, i.created_at))::date,
+           coalesce(i.completed_at, i.created_at), i.xp_reward, i.stat_type, i.stat_bonus, i.title
+    from public.items i
+    where i.completed
+      and not exists (select 1 from public.completions c where c.item_id = i.id);
+  end if;
+end;
+$$;
 
 -- 2) Проверки при вставке: задача своя, дата не из далёкого прошлого/будущего,
 --    квестов в день не больше 4 (3 квеста + бонус за все три).
@@ -370,6 +378,138 @@ begin
   if auth.uid() is null then
     raise exception 'not authenticated';
   end if;
+  delete from public.completions where user_id = auth.uid();
+  delete from public.items       where user_id = auth.uid();
+  delete from public.folders     where user_id = auth.uid();
+  update public.profiles
+    set total_xp = 0, avatar = null, background = null
+    where id = auth.uid();
+end;
+$$;
+
+-- ============================================================
+--  ЭТАП 4: ПОМОДОРО И НАСТРОЕНИЕ
+-- ============================================================
+
+-- 1) Фокус-сессия — тоже строка журнала: kind = 'focus', minutes = длина.
+--    Опыт начисляет тот же триггер apply_completion_xp.
+alter table public.completions add column if not exists minutes smallint;
+alter table public.completions drop constraint if exists completions_kind_check;
+alter table public.completions add constraint completions_kind_check
+  check (kind in ('done', 'penalty', 'focus'));
+alter table public.completions drop constraint if exists completions_minutes_valid;
+alter table public.completions add constraint completions_minutes_valid
+  check ((kind = 'focus') = (minutes is not null) and (minutes is null or minutes between 5 and 90));
+
+-- Одна отметка задачи в день — только для выполнений и штрафов.
+-- Фокус-сессий по одной задаче за день может быть сколько угодно.
+drop index if exists public.completions_item_day_uniq;
+create unique index completions_item_day_uniq
+  on public.completions (item_id, day) where item_id is not null and kind <> 'focus';
+
+create or replace function public.check_completion()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  it public.items%rowtype;
+begin
+  if new.kind = 'focus' then
+    -- Фокус: задача необязательна, квеста нет.
+    if new.quest_id is not null then
+      raise exception 'focus session cannot reference a quest';
+    end if;
+  elsif (new.item_id is null) = (new.quest_id is null) then
+    raise exception 'completion needs exactly one of item_id or quest_id';
+  end if;
+
+  if new.item_id is not null then
+    select * into it from public.items i where i.id = new.item_id and i.user_id = new.user_id;
+    if not found then
+      raise exception 'item % does not belong to this user', new.item_id;
+    end if;
+  end if;
+
+  if new.kind = 'penalty' then
+    -- Штраф: только за привычку, только за прошедший день по её расписанию
+    -- (не раньше её создания и не старше недели), ровно половина её награды.
+    -- Верхняя граница — current_date (UTC): у пользователя восточнее UTC
+    -- «вчера» по его времени может совпадать с «сегодня» по UTC.
+    if it.id is null or it.repeat_days is null then
+      raise exception 'penalty is only for habits';
+    end if;
+    if new.day not between current_date - 8 and current_date
+       or new.day < (it.created_at at time zone 'utc')::date - 1
+       or not (extract(dow from new.day)::smallint = any (it.repeat_days)) then
+      raise exception 'penalty day % is not a missed habit day', new.day;
+    end if;
+    if new.xp <> -ceil(it.xp_reward / 2.0)::int or new.stat_bonus is not null then
+      raise exception 'penalty must be half of the habit reward';
+    end if;
+    return new;
+  end if;
+
+  if new.day not between current_date - 1 and current_date + 1 then
+    raise exception 'completion day % is out of range', new.day;
+  end if;
+
+  if new.kind = 'focus' then
+    -- 1 XP за 5 минут, +1 к характеристике, не больше 10 часов фокуса в день.
+    if new.xp <> new.minutes / 5 or new.stat_bonus is distinct from 1 or new.stat_type is null then
+      raise exception 'focus reward must be 1 XP per 5 minutes and +1 stat';
+    end if;
+    if coalesce((
+      select sum(c.minutes) from public.completions c
+      where c.user_id = new.user_id and c.day = new.day and c.kind = 'focus'
+    ), 0) + new.minutes > 600 then
+      raise exception 'daily focus limit reached';
+    end if;
+    return new;
+  end if;
+
+  -- Обычная отметка «выполнено».
+  if new.xp < 0 then
+    raise exception 'completion xp must not be negative';
+  end if;
+  if new.quest_id is not null and (
+    select count(*) from public.completions c
+    where c.user_id = new.user_id and c.day = new.day and c.quest_id is not null
+  ) >= 4 then
+    raise exception 'daily quest limit reached';
+  end if;
+  return new;
+end;
+$$;
+
+-- 2) Настроение: одна запись на день (повторная отметка перезаписывает).
+--    Опыта не даёт — чтобы не было соблазна «ставить хорошее» ради XP.
+create table if not exists public.moods (
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  day        date not null,
+  mood       smallint not null check (mood between 1 and 5),
+  energy     smallint check (energy is null or energy between 1 and 5),
+  note       text check (note is null or char_length(note) <= 500),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, day)
+);
+
+alter table public.moods enable row level security;
+drop policy if exists "moods_own" on public.moods;
+create policy "moods_own" on public.moods
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 3) Сброс данных чистит и настроение.
+create or replace function public.reset_my_data()
+returns void
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'not authenticated';
+  end if;
+  delete from public.moods       where user_id = auth.uid();
   delete from public.completions where user_id = auth.uid();
   delete from public.items       where user_id = auth.uid();
   delete from public.folders     where user_id = auth.uid();

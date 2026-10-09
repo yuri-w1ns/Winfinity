@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { supabase } from '../lib/supabaseClient';
 import {
   itemToRow, rowToItem, folderToRow, rowToFolder, syncCollection,
-  completionToRow, rowToCompletion,
+  completionToRow, rowToCompletion, moodToRow, rowToMood,
 } from '../lib/dbSync';
 import { completionForItem, findMissedHabitPenalties } from '../lib/completions';
 import { readJSON, writeJSON, GUEST_KEYS } from '../lib/localStore';
@@ -31,6 +31,7 @@ const emptyData = {
   plans: [],
   folders: [],
   completions: [], // журнал выполнений (основа привычек, характеристик и аналитики)
+  moods: [], // настроение по дням: { day, mood 1..5, energy 1..5, note }
   userName: '',
   totalXP: 0,
   userAvatar: null,
@@ -120,6 +121,7 @@ export const useAppStore = create((set, get) => ({
       const folders = readJSON(GUEST_KEYS.folders, []);
       const profile = readJSON(GUEST_KEYS.profile, {});
       const safeItems = Array.isArray(items) ? items : [];
+      const moods = readJSON(GUEST_KEYS.moods, []);
       let completions = readJSON(GUEST_KEYS.completions, null);
       if (!Array.isArray(completions)) {
         completions = migrateGuestCompletions(safeItems);
@@ -128,6 +130,7 @@ export const useAppStore = create((set, get) => ({
       set({
         ...applyItems(safeItems),
         completions,
+        moods: Array.isArray(moods) ? moods : [],
         folders: Array.isArray(folders) ? folders : [],
         userName: profile.name || defaultName,
         totalXP: Number(profile.total_xp) || 0,
@@ -139,21 +142,23 @@ export const useAppStore = create((set, get) => ({
       return;
     }
 
-    const [itemsRes, foldersRes, profileRes, completionsRes] = await Promise.all([
+    const [itemsRes, foldersRes, profileRes, completionsRes, moodsRes] = await Promise.all([
       fetchAll(() => supabase.from('items').select('*').order('sort_order', { ascending: true })),
       supabase.from('folders').select('*').order('created_at', { ascending: true }),
       supabase.from('profiles').select('name, total_xp, avatar, background').eq('id', user.id).maybeSingle(),
       fetchAll(() => supabase.from('completions').select('*').order('completed_at', { ascending: true })),
+      fetchAll(() => supabase.from('moods').select('*').order('day', { ascending: true })),
     ]);
 
     // Пока грузили, пользователь мог выйти или смениться — тогда результат не нужен.
     if (get().user?.id !== user.id) return;
 
-    const error = itemsRes.error || foldersRes.error || profileRes.error || completionsRes.error;
+    const error = itemsRes.error || foldersRes.error || profileRes.error || completionsRes.error || moodsRes.error;
     const profile = profileRes.data || {};
     set({
       ...applyItems((itemsRes.data || []).map(rowToItem)),
       completions: (completionsRes.data || []).map(rowToCompletion),
+      moods: (moodsRes.data || []).map(rowToMood),
       folders: sortBySavedOrder(
         (foldersRes.data || []).map(rowToFolder),
         readJSON(folderOrderKey(user.id), null),
@@ -258,6 +263,23 @@ export const useAppStore = create((set, get) => ({
         if (error && error.code !== '23505') throw error;
       }
     });
+  },
+
+  // ---------- Настроение ----------
+  // Одна запись на день: повторная отметка за тот же день перезаписывает её.
+  setMood: (mood) => {
+    const entry = { ...mood, updatedAt: new Date().toISOString() };
+    set({ moods: [...get().moods.filter((m) => m.day !== entry.day), entry].sort((a, b) => a.day.localeCompare(b.day)) });
+    const { user, isLocal, runSync } = get();
+    if (!user) return;
+    if (isLocal) {
+      writeJSON(GUEST_KEYS.moods, get().moods);
+      return;
+    }
+    runSync(() =>
+      supabase.from('moods').upsert(moodToRow(entry, user.id), { onConflict: 'user_id,day' })
+        .then(({ error }) => { if (error) throw error; }),
+    );
   },
 
   // ---------- Папки ----------

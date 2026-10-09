@@ -7,6 +7,7 @@ import TaskModal from './tasks/TaskModal';
 import ArchiveModal from './tasks/ArchiveModal';
 import TaskSearchBar from './tasks/TaskSearchBar';
 import DailyQuests from './tasks/DailyQuests';
+import MoodCheckIn from './tasks/MoodCheckIn';
 import { useAppStore } from '../store/useAppStore';
 import { withTodayState, habitStreak } from '../lib/completions';
 import { isHabit } from '../lib/gameRules';
@@ -226,8 +227,13 @@ export default function MainContent({
             isTransitioning ? 'opacity-0 scale-[0.98]' : 'opacity-100 scale-100'
           }`}
         >
-          {/* Квесты дня — только на вкладке задач и не во время поиска */}
-          {activeTab === 'tasks' && !searchQuery.trim() && <DailyQuests />}
+          {/* Настроение и квесты дня — только на вкладке задач и не во время поиска */}
+          {activeTab === 'tasks' && !searchQuery.trim() && (
+            <>
+              <MoodCheckIn />
+              <DailyQuests />
+            </>
+          )}
 
           <TaskList
             items={filteredItems}

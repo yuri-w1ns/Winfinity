@@ -1,5 +1,8 @@
 import { createId } from '../utils/id';
-import { localDay, parseDay, isHabit, isDueOn, addDays, HABIT_PENALTY_LOOKBACK_DAYS } from './gameRules';
+import {
+  localDay, parseDay, isHabit, isDueOn, addDays, HABIT_PENALTY_LOOKBACK_DAYS,
+  focusXP, FOCUS_STAT_BONUS, FOCUS_DEFAULT_STAT,
+} from './gameRules';
 import { xpOf } from './itemLogic';
 
 // Запись журнала выполнений для задачи или привычки.
@@ -34,8 +37,33 @@ export function completionForQuest(quest, now = new Date()) {
   };
 }
 
-// Настоящее выполнение (а не штраф за пропуск).
+// Запись журнала для завершённой фокус-сессии (помодоро).
+// Качает характеристику привязанной задачи, а без задачи — Разум.
+export function completionForFocus({ minutes, item = null, endedAt = new Date() }) {
+  return {
+    id: createId(),
+    itemId: item?.id ?? null,
+    questId: null,
+    kind: 'focus',
+    day: localDay(endedAt),
+    completedAt: new Date(endedAt).toISOString(),
+    xp: focusXP(minutes),
+    statType: item?.statType ?? FOCUS_DEFAULT_STAT,
+    statBonus: FOCUS_STAT_BONUS,
+    title: item?.title ?? null,
+    minutes,
+  };
+}
+
+// Настоящее выполнение (а не штраф за пропуск и не фокус-сессия).
 export const isDone = (c) => (c.kind ?? 'done') === 'done';
+export const isFocus = (c) => c.kind === 'focus';
+// Активность дня для серии: выполнение или фокус-сессия (но не штраф).
+export const isActivity = (c) => c.kind !== 'penalty';
+
+// Сколько минут фокуса уже набрано в этот день.
+export const focusMinutesOn = (completions, dayStr) =>
+  completions.filter((c) => isFocus(c) && c.day === dayStr).reduce((sum, c) => sum + (c.minutes || 0), 0);
 
 // Выполнена ли привычка в этот день.
 export const isDoneOn = (completions, itemId, dayStr) =>
@@ -48,7 +76,7 @@ export const penaltyXP = (item) => -Math.ceil((item.xpReward || 10) / 2);
 // Смотрим только последние HABIT_PENALTY_LOOKBACK_DAYS дней (сегодня не считается —
 // день ещё не закончился), и не раньше дня создания привычки.
 export function findMissedHabitPenalties(items, completions, today = localDay()) {
-  const recorded = new Set(completions.filter((c) => c.itemId).map((c) => `${c.itemId}|${c.day}`));
+  const recorded = new Set(completions.filter((c) => c.itemId && !isFocus(c)).map((c) => `${c.itemId}|${c.day}`));
   const penalties = [];
   for (const item of items.filter(isHabit)) {
     const createdDay = item.createdAt ? localDay(item.createdAt) : today;
