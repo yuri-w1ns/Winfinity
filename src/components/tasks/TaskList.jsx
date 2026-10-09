@@ -24,6 +24,8 @@ export default function TaskList({
   const activeItems = items.filter(item => !item.completed);
   const completedItems = items.filter(item => item.completed);
   const completedToDisplay = completedItems.slice(0, 5); // 5 последних завершенных
+  // Привычки в архив не попадают: завтра они снова активны.
+  const archivedCount = completedItems.filter(item => !item.repeatDays?.length).length;
 
   const emptyIcon = activeTab === 'goals' ? '🎯' : activeTab === 'tasks' ? '✅' : '📋';
   const emptyLabel = activeTab === 'goals' ? 'Нет целей' : activeTab === 'tasks' ? 'Нет задач' : 'Нет планов';
@@ -105,7 +107,7 @@ export default function TaskList({
           ))}
 
           {/* Кнопка Архива */}
-          {completedItems.length > 0 && (
+          {archivedCount > 0 && (
             <div className="flex justify-center pt-4">
               <button
                 onClick={onOpenArchive}
@@ -121,7 +123,7 @@ export default function TaskList({
                     Архив завершённых
                   </span>
                   <span className="block text-xs text-gray-500 group-hover:text-purple-500/80 transition-colors">
-                    Посмотреть все ({completedItems.length})
+                    Посмотреть все ({archivedCount})
                   </span>
                 </div>
                 <svg className="w-5 h-5 text-gray-400 group-hover:text-purple-500 group-hover:translate-x-1 transition-all ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">

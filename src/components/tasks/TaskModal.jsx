@@ -7,6 +7,14 @@ const DEFAULT_ICONS = ['🎯', '✅', '📋', '💡', '🚀', '⭐', '🔥', '�
 
 
 // Строгое извлечение 1 эмодзи / символа
+// Дни недели для привычек: подпись и номер как в Date.getDay() (0 = вс).
+const WEEKDAYS = [
+  { label: 'Пн', value: 1 }, { label: 'Вт', value: 2 }, { label: 'Ср', value: 3 },
+  { label: 'Чт', value: 4 }, { label: 'Пт', value: 5 }, { label: 'Сб', value: 6 },
+  { label: 'Вс', value: 0 },
+];
+const ALL_DAYS = WEEKDAYS.map((d) => d.value);
+
 const extractSingleEmoji = (text) => {
   if (!text) return '';
   try {
@@ -37,6 +45,7 @@ export default function TaskModal({
     statType: initialData?.statType || 'strength',
     statBonus: initialData?.statBonus ?? 3,
     xpReward: initialData?.xpReward ?? 15,
+    repeatDays: initialData?.repeatDays ?? [],
   }));
 
   if (!isOpen) return null;
@@ -56,13 +65,16 @@ export default function TaskModal({
     e.preventDefault();
     if (!formData.title.trim()) return;
 
+    // Отдаём только редактируемые поля: в initialData могут быть вычисленные
+    // для экрана значения (например, «выполнено сегодня» у привычки).
     onSave({
-      ...initialData,
+      id: initialData?.id,
       title: formData.title.trim(),
       icon: formData.icon.trim() || defaultIcon,
       statType: formData.statType,
       statBonus: clampStatBonus(formData.statBonus),
       xpReward: clampXP(formData.xpReward),
+      repeatDays: formData.repeatDays.length ? formData.repeatDays : null,
     });
     onClose();
   };
@@ -254,6 +266,54 @@ export default function TaskModal({
               </div>
             </div>
           </div>
+
+          {/* Повтор: превращает задачу в привычку (только для задач) */}
+          {activeTab === 'tasks' && (
+            <div className="p-3 bg-gray-50 rounded-xl border border-gray-200">
+              <label className="flex items-center justify-between gap-3 cursor-pointer">
+                <span className="text-xs font-medium text-gray-600">
+                  🔁 Привычка — повторять
+                  <span className="block text-[11px] font-normal text-gray-400">
+                    Каждое утро снова не отмечена. Пропуск снимает половину XP.
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={formData.repeatDays.length > 0}
+                  onChange={(e) => setFormData(prev => ({ ...prev, repeatDays: e.target.checked ? ALL_DAYS : [] }))}
+                  className="w-4 h-4 accent-purple-600"
+                />
+              </label>
+              {formData.repeatDays.length > 0 && (
+                <div className="flex items-center gap-1 mt-2.5">
+                  {WEEKDAYS.map((day) => {
+                    const active = formData.repeatDays.includes(day.value);
+                    return (
+                      <button
+                        key={day.value}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setFormData(prev => {
+                          const next = active
+                            ? prev.repeatDays.filter(d => d !== day.value)
+                            : [...prev.repeatDays, day.value];
+                          // Хотя бы один день должен остаться выбранным.
+                          return next.length ? { ...prev, repeatDays: next.sort() } : prev;
+                        })}
+                        className={`flex-1 py-1 text-xs font-semibold rounded-lg transition-all ${
+                          active
+                            ? 'bg-purple-600 text-white shadow-sm'
+                            : 'bg-white text-gray-500 hover:bg-gray-100 border border-gray-200'
+                        }`}
+                      >
+                        {day.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Кнопки сохранения */}
           <div className="flex items-center gap-3 pt-3 border-t border-gray-100">

@@ -2,7 +2,9 @@ import { create } from 'zustand';
 import { supabase } from '../lib/supabaseClient';
 import {
   itemToRow, rowToItem, folderToRow, rowToFolder, syncCollection,
+  completionToRow, rowToCompletion,
 } from '../lib/dbSync';
+import { completionForItem, findMissedHabitPenalties } from '../lib/completions';
 import { readJSON, writeJSON, GUEST_KEYS } from '../lib/localStore';
 
 // ============================================================
@@ -28,6 +30,7 @@ const emptyData = {
   goals: [],
   plans: [],
   folders: [],
+  completions: [], // журнал выполнений (основа привычек, характеристик и аналитики)
   userName: '',
   totalXP: 0,
   userAvatar: null,
@@ -36,6 +39,25 @@ const emptyData = {
 
 // Порядок папок пока хранится локально (в базе нет колонки порядка).
 const folderOrderKey = (userId) => `winfinity_folder_order_${userId}`;
+
+// Supabase отдаёт максимум 1000 строк за запрос — забираем всё постранично.
+async function fetchAll(buildQuery, pageSize = 1000) {
+  const rows = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await buildQuery().range(from, from + pageSize - 1);
+    if (error) return { data: rows, error };
+    rows.push(...data);
+    if (data.length < pageSize) return { data: rows, error: null };
+  }
+}
+
+// Гость, у которого ещё нет журнала (данные до этапа 3): переносим выполненные
+// разовые задачи в журнал, опыт при этом не трогаем — он уже начислен.
+function migrateGuestCompletions(items) {
+  return items
+    .filter((i) => i.completed)
+    .map((i) => completionForItem(i, new Date(i.completedAt || i.createdAt || Date.now())));
+}
 
 const sortBySavedOrder = (folders, order) => {
   if (!Array.isArray(order)) return folders;
@@ -46,6 +68,9 @@ const sortBySavedOrder = (folders, order) => {
   return [...folders].sort((a, b) => pos(a.id) - pos(b.id));
 };
 
+// Цепочка фоновых записей (см. runSync).
+let syncQueue = Promise.resolve();
+
 export const useAppStore = create((set, get) => ({
   ...emptyData,
   user: null,
@@ -55,12 +80,17 @@ export const useAppStore = create((set, get) => ({
 
   clearSyncError: () => set({ syncError: null }),
 
-  // Фоновая запись: ошибку не глотаем, а показываем пользователю.
-  runSync: (promise) => {
-    promise.catch((err) => {
-      console.error('Ошибка синхронизации:', err);
-      set({ syncError: err?.message || 'Не удалось сохранить изменения' });
-    });
+  // Фоновая запись в базу. Записи идут строго по очереди: иначе отметка
+  // «выполнено» могла бы долететь раньше, чем сама только что созданная задача.
+  // Ошибку не глотаем, а показываем пользователю.
+  runSync: (write) => {
+    syncQueue = syncQueue
+      .then(write)
+      .catch((err) => {
+        console.error('Ошибка синхронизации:', err);
+        set({ syncError: err?.message || 'Не удалось сохранить изменения' });
+      });
+    return syncQueue;
   },
 
   // ---------- Загрузка при входе / смене пользователя ----------
@@ -89,8 +119,15 @@ export const useAppStore = create((set, get) => ({
       const items = readJSON(GUEST_KEYS.items, []);
       const folders = readJSON(GUEST_KEYS.folders, []);
       const profile = readJSON(GUEST_KEYS.profile, {});
+      const safeItems = Array.isArray(items) ? items : [];
+      let completions = readJSON(GUEST_KEYS.completions, null);
+      if (!Array.isArray(completions)) {
+        completions = migrateGuestCompletions(safeItems);
+        writeJSON(GUEST_KEYS.completions, completions);
+      }
       set({
-        ...applyItems(Array.isArray(items) ? items : []),
+        ...applyItems(safeItems),
+        completions,
         folders: Array.isArray(folders) ? folders : [],
         userName: profile.name || defaultName,
         totalXP: Number(profile.total_xp) || 0,
@@ -98,22 +135,25 @@ export const useAppStore = create((set, get) => ({
         backgroundImage: profile.background ?? DEFAULT_BACKGROUND,
         loading: false,
       });
+      get().applyMissedHabitPenalties();
       return;
     }
 
-    const [itemsRes, foldersRes, profileRes] = await Promise.all([
-      supabase.from('items').select('*').order('sort_order', { ascending: true }),
+    const [itemsRes, foldersRes, profileRes, completionsRes] = await Promise.all([
+      fetchAll(() => supabase.from('items').select('*').order('sort_order', { ascending: true })),
       supabase.from('folders').select('*').order('created_at', { ascending: true }),
       supabase.from('profiles').select('name, total_xp, avatar, background').eq('id', user.id).maybeSingle(),
+      fetchAll(() => supabase.from('completions').select('*').order('completed_at', { ascending: true })),
     ]);
 
     // Пока грузили, пользователь мог выйти или смениться — тогда результат не нужен.
     if (get().user?.id !== user.id) return;
 
-    const error = itemsRes.error || foldersRes.error || profileRes.error;
+    const error = itemsRes.error || foldersRes.error || profileRes.error || completionsRes.error;
     const profile = profileRes.data || {};
     set({
       ...applyItems((itemsRes.data || []).map(rowToItem)),
+      completions: (completionsRes.data || []).map(rowToCompletion),
       folders: sortBySavedOrder(
         (foldersRes.data || []).map(rowToFolder),
         readJSON(folderOrderKey(user.id), null),
@@ -125,6 +165,8 @@ export const useAppStore = create((set, get) => ({
       loading: false,
       syncError: error ? `Не удалось загрузить данные: ${error.message}` : null,
     });
+    // Штрафы считаем только по полностью загруженным данным.
+    if (!error) get().applyMissedHabitPenalties();
   },
 
   // ---------- Задачи / цели / планы ----------
@@ -145,7 +187,7 @@ export const useAppStore = create((set, get) => ({
       ));
       return;
     }
-    runSync(syncCollection('items', prev, next, (it) => itemToRow(it, user.id, ITEM_TYPES[key])));
+    runSync(() => syncCollection('items', prev, next, (it) => itemToRow(it, user.id, ITEM_TYPES[key])));
   },
 
   // Применить одну и ту же правку ко всем трём коллекциям
@@ -156,6 +198,65 @@ export const useAppStore = create((set, get) => ({
         const next = prev.map(fn);
         return next.some((item, i) => item !== prev[i]) ? next : prev;
       });
+    });
+  },
+
+  // ---------- Журнал выполнений ----------
+  // Опыт за запись в облаке начисляет триггер в базе; addXP здесь — мгновенный отклик UI.
+  addCompletion: (completion) => {
+    set({ completions: [...get().completions, completion] });
+    get().addXP(completion.xp);
+    const { user, isLocal, runSync } = get();
+    if (!user) return;
+    if (isLocal) {
+      writeJSON(GUEST_KEYS.completions, get().completions);
+      return;
+    }
+    runSync(() =>
+      supabase.from('completions').insert(completionToRow(completion, user.id))
+        .then(({ error }) => { if (error) throw error; }),
+    );
+  },
+
+  removeCompletion: (completionId) => {
+    const completion = get().completions.find((c) => c.id === completionId);
+    if (!completion) return;
+    set({ completions: get().completions.filter((c) => c.id !== completionId) });
+    get().addXP(-completion.xp);
+    const { user, isLocal, runSync } = get();
+    if (!user) return;
+    if (isLocal) {
+      writeJSON(GUEST_KEYS.completions, get().completions);
+      return;
+    }
+    runSync(() =>
+      supabase.from('completions').delete().eq('id', completionId)
+        .then(({ error }) => { if (error) throw error; }),
+    );
+  },
+
+  // Штрафы за пропущенные дни привычек (правило выбрал пользователь: −½ награды).
+  // Вызывается после загрузки. Штраф, уже записанный с другого устройства,
+  // база отклонит по уникальному индексу — это не ошибка, пропускаем.
+  applyMissedHabitPenalties: () => {
+    const s = get();
+    const items = [...s.tasks, ...s.goals, ...s.plans];
+    const penalties = findMissedHabitPenalties(items, s.completions);
+    if (!penalties.length) return;
+
+    set({ completions: [...s.completions, ...penalties] });
+    penalties.forEach((p) => get().addXP(p.xp));
+    const { user, isLocal, runSync } = get();
+    if (!user) return;
+    if (isLocal) {
+      writeJSON(GUEST_KEYS.completions, get().completions);
+      return;
+    }
+    runSync(async () => {
+      for (const p of penalties) {
+        const { error } = await supabase.from('completions').insert(completionToRow(p, user.id));
+        if (error && error.code !== '23505') throw error;
+      }
     });
   },
 
@@ -173,7 +274,7 @@ export const useAppStore = create((set, get) => ({
       return;
     }
     writeJSON(folderOrderKey(user.id), next.map((f) => f.id));
-    runSync(syncCollection('folders', prev, next, (f) => folderToRow(f, user.id)));
+    runSync(() => syncCollection('folders', prev, next, (f) => folderToRow(f, user.id)));
   },
 
   // ---------- Профиль ----------
@@ -184,7 +285,7 @@ export const useAppStore = create((set, get) => ({
       writeJSON(GUEST_KEYS.profile, { ...readJSON(GUEST_KEYS.profile, {}), ...patch });
       return;
     }
-    runSync(
+    runSync(() =>
       supabase.from('profiles').update(patch).eq('id', user.id)
         .then(({ error }) => { if (error) throw error; }),
     );

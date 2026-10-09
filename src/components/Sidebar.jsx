@@ -1,9 +1,6 @@
 import { useState } from 'react';
+import StatBars from './StatBars';
 import {
-  IconHealth,
-  IconStrength,
-  IconMind,
-  IconSuccess,
   IconHome,
   IconCalendar,
   IconIdeas,
@@ -56,36 +53,6 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
   const [isExpanded, setIsExpanded] = useState(true);
 
   // RPG статы персонажа - берём из userStats (динамически)
-  const characterStats = {
-    health: {
-      current: userStats.health?.current || 0,
-      max: userStats.health?.max || 100,
-      label: 'Здоровье',
-      icon: <IconHealth className="w-4 h-4" />,
-      color: 'from-red-400 to-red-600'
-    },
-    strength: {
-      current: userStats.strength?.current || 0,
-      max: userStats.strength?.max || 100,
-      label: 'Сила',
-      icon: <IconStrength className="w-4 h-4" />,
-      color: 'from-orange-400 to-orange-600'
-    },
-    mind: {
-      current: userStats.mind?.current || 0,
-      max: userStats.mind?.max || 100,
-      label: 'Разум',
-      icon: <IconMind className="w-4 h-4" />,
-      color: 'from-purple-400 to-purple-600'
-    },
-    success: {
-      current: userStats.success?.current || 0,
-      max: userStats.success?.max || 100,
-      label: 'Успех',
-      icon: <IconSuccess className="w-4 h-4" />,
-      color: 'from-yellow-400 to-yellow-600'
-    },
-  };
 
 
 
@@ -148,27 +115,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
               ⚔️ Характеристики
             </h4>
 
-            <div className="space-y-3">
-              {Object.entries(characterStats).map(([key, stat]) => (
-                <div key={key}>
-                  <div className="flex items-center justify-between text-xs text-gray-600 mb-1">
-                    <span className="flex items-center gap-1.5">
-                      <span className="text-sm">{stat.icon}</span>
-                      <span className="font-medium">{stat.label}</span>
-                    </span>
-                    <span className="font-bold text-gray-700">
-                      {stat.current}/{stat.max}
-                    </span>
-                  </div>
-                  <div className="h-2.5 bg-gray-200/50 rounded-full overflow-hidden shadow-inner">
-                    <div
-                      className={`h-full bg-gradient-to-r ${stat.color} rounded-full transition-all duration-700`}
-                      style={{ width: `${(stat.current / stat.max) * 100}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
+            <StatBars userStats={userStats} />
           </div>
 
           {/* Divider */}
