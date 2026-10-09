@@ -45,8 +45,7 @@ describe('хранилище в гостевом режиме', () => {
 
 describe('ошибки синхронизации', () => {
   it('упавшая запись в базу показывается пользователю', async () => {
-    useAppStore.getState().runSync(Promise.reject(new Error('нет сети')));
-    await new Promise((r) => setTimeout(r, 0));
+    await useAppStore.getState().runSync(() => Promise.reject(new Error('нет сети')));
     expect(useAppStore.getState().syncError).toBe('нет сети');
     useAppStore.getState().clearSyncError();
     expect(useAppStore.getState().syncError).toBeNull();

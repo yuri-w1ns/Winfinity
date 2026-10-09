@@ -207,3 +207,174 @@ $$;
 
 revoke all on function public.reset_my_data() from public, anon;
 grant execute on function public.reset_my_data() to authenticated;
+
+-- ============================================================
+--  ЭТАП 3: ЖУРНАЛ ВЫПОЛНЕНИЙ, ПРИВЫЧКИ, ЕЖЕДНЕВНЫЕ КВЕСТЫ
+--  Каждая отметка «выполнено» — строка в completions. Опыт теперь
+--  начисляется по журналу (а не по items.completed), характеристики
+--  и аналитика считаются из него же.
+-- ============================================================
+
+-- Привычка = задача с повтором по дням недели (0 = вс ... 6 = сб, как Date.getDay()).
+-- null — обычная разовая задача.
+alter table public.items add column if not exists repeat_days smallint[];
+alter table public.items drop constraint if exists items_repeat_days_valid;
+alter table public.items add constraint items_repeat_days_valid
+  check (repeat_days is null or (repeat_days <@ array[0,1,2,3,4,5,6]::smallint[] and cardinality(repeat_days) > 0));
+
+create table if not exists public.completions (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null references auth.users (id) on delete cascade,
+  -- Что выполнено: задача/привычка ИЛИ ежедневный квест (ровно одно из двух).
+  item_id      uuid references public.items (id) on delete set null,
+  quest_id     text,
+  -- Локальная дата пользователя (день, к которому относится выполнение).
+  day          date not null,
+  completed_at timestamptz not null default now(),
+  -- done — выполнено; penalty — штраф за пропущенный день привычки (xp < 0).
+  kind         text not null default 'done' check (kind in ('done', 'penalty')),
+  xp           integer not null check (xp between -50 and 100),
+  stat_type    text check (stat_type is null or stat_type in ('health', 'strength', 'mind', 'success')),
+  stat_bonus   integer check (stat_bonus is null or stat_bonus between 1 and 10),
+  -- Снимок названия: история и аналитика не теряются, даже если задачу удалили
+  -- (тогда item_id станет null, а запись и опыт останутся).
+  title        text check (title is null or char_length(title) <= 500)
+);
+
+create index if not exists completions_user_day_idx on public.completions (user_id, day);
+-- Одна отметка на задачу/квест в день: защита от фарма повторными вставками.
+create unique index if not exists completions_item_day_uniq
+  on public.completions (item_id, day) where item_id is not null;
+create unique index if not exists completions_quest_day_uniq
+  on public.completions (user_id, quest_id, day) where quest_id is not null;
+
+alter table public.completions enable row level security;
+drop policy if exists "completions_own" on public.completions;
+drop policy if exists "completions_select" on public.completions;
+drop policy if exists "completions_insert" on public.completions;
+drop policy if exists "completions_delete" on public.completions;
+create policy "completions_select" on public.completions
+  for select using (auth.uid() = user_id);
+create policy "completions_insert" on public.completions
+  for insert with check (auth.uid() = user_id);
+-- Снять можно только свою отметку «выполнено». Штраф удалить нельзя —
+-- иначе его можно было бы просто стереть и вернуть опыт.
+create policy "completions_delete" on public.completions
+  for delete using (auth.uid() = user_id and kind = 'done');
+-- Историю не переписываем: только добавить или удалить (снять отметку).
+revoke update on public.completions from anon, authenticated;
+
+-- 1) Перенос истории: выполненные разовые задачи -> журнал.
+--    Делается ДО триггера опыта, поэтому уже накопленный XP не задваивается.
+insert into public.completions (user_id, item_id, day, completed_at, xp, stat_type, stat_bonus, title)
+select i.user_id, i.id, (coalesce(i.completed_at, i.created_at))::date,
+       coalesce(i.completed_at, i.created_at), i.xp_reward, i.stat_type, i.stat_bonus, i.title
+from public.items i
+where i.completed
+  and not exists (select 1 from public.completions c where c.item_id = i.id);
+
+-- 2) Проверки при вставке: задача своя, дата не из далёкого прошлого/будущего,
+--    квестов в день не больше 4 (3 квеста + бонус за все три).
+create or replace function public.check_completion()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  it public.items%rowtype;
+begin
+  if (new.item_id is null) = (new.quest_id is null) then
+    raise exception 'completion needs exactly one of item_id or quest_id';
+  end if;
+
+  if new.item_id is not null then
+    select * into it from public.items i where i.id = new.item_id and i.user_id = new.user_id;
+    if not found then
+      raise exception 'item % does not belong to this user', new.item_id;
+    end if;
+  end if;
+
+  if new.kind = 'penalty' then
+    -- Штраф: только за привычку, только за прошедший день по её расписанию
+    -- (не раньше её создания и не старше недели), ровно половина её награды.
+    -- Верхняя граница — current_date (UTC): у пользователя восточнее UTC
+    -- «вчера» по его времени может совпадать с «сегодня» по UTC.
+    if it.id is null or it.repeat_days is null then
+      raise exception 'penalty is only for habits';
+    end if;
+    if new.day not between current_date - 8 and current_date
+       or new.day < (it.created_at at time zone 'utc')::date - 1
+       or not (extract(dow from new.day)::smallint = any (it.repeat_days)) then
+      raise exception 'penalty day % is not a missed habit day', new.day;
+    end if;
+    if new.xp <> -ceil(it.xp_reward / 2.0)::int or new.stat_bonus is not null then
+      raise exception 'penalty must be half of the habit reward';
+    end if;
+    return new;
+  end if;
+
+  -- Обычная отметка «выполнено».
+  if new.xp < 0 then
+    raise exception 'completion xp must not be negative';
+  end if;
+  if new.day not between current_date - 1 and current_date + 1 then
+    raise exception 'completion day % is out of range', new.day;
+  end if;
+  if new.quest_id is not null and (
+    select count(*) from public.completions c
+    where c.user_id = new.user_id and c.day = new.day and c.quest_id is not null
+  ) >= 4 then
+    raise exception 'daily quest limit reached';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists completions_check on public.completions;
+create trigger completions_check
+  before insert on public.completions
+  for each row execute function public.check_completion();
+
+-- 3) Опыт: + при вставке в журнал, − при удалении. Старый триггер на items убираем.
+drop trigger if exists items_apply_xp on public.items;
+
+create or replace function public.apply_completion_xp()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  if tg_op = 'INSERT' then
+    update public.profiles set total_xp = greatest(0, total_xp + new.xp) where id = new.user_id;
+    return new;
+  else
+    update public.profiles set total_xp = greatest(0, total_xp - old.xp) where id = old.user_id;
+    return old;
+  end if;
+end;
+$$;
+
+drop trigger if exists completions_apply_xp on public.completions;
+create trigger completions_apply_xp
+  after insert or delete on public.completions
+  for each row execute function public.apply_completion_xp();
+
+-- 4) Сброс данных чистит и журнал (до удаления задач, чтобы не
+--    вычитать опыт построчно — профиль всё равно обнуляется).
+create or replace function public.reset_my_data()
+returns void
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'not authenticated';
+  end if;
+  delete from public.completions where user_id = auth.uid();
+  delete from public.items       where user_id = auth.uid();
+  delete from public.folders     where user_id = auth.uid();
+  update public.profiles
+    set total_xp = 0, avatar = null, background = null
+    where id = auth.uid();
+end;
+$$;
