@@ -53,18 +53,13 @@ export function useAchievements(userStats, userId) {
         }
     }, [userStats, unlockedAchievements, setUnlockedAchievements]);
 
-    // Автоматическая проверка при изменении статов
+    // Проверка при каждом изменении статов (userStats мемоизирован в useGamification,
+    // поэтому эффект срабатывает только когда статы реально поменялись).
+    // setState здесь — осознанно: синхронизируем открытые достижения с localStorage.
     useEffect(() => {
-        if (!userStats) return;
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         checkAchievements();
-    }, [
-        userStats?.totalCompleted,
-        userStats?.level,
-        userStats?.completedToday,
-        userStats?.weekStreak,
-        userStats?.mind?.current,
-        checkAchievements
-    ]);
+    }, [checkAchievements]);
 
     return {
         unlockedAchievements,

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useAuth } from '../context/AuthProvider';
+import { useAuth } from '../context/authContext';
 
 // Переводим технические сообщения Supabase на понятный русский.
 function humanError(message = '') {

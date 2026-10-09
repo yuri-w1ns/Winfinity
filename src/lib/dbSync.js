@@ -56,6 +56,7 @@ export const rowToFolder = (r) => ({ id: r.id, name: r.name, icon: r.icon });
 //  Сравниваем прошлое и новое состояние по id и отправляем в базу
 //  только разницу: добавленные/изменённые -> upsert, удалённые -> delete.
 //  Работает оптимистично: UI уже обновлён, база догоняет в фоне.
+//  Ошибку бросает наружу — вызывающий код решает, как показать её пользователю.
 // ============================================================
 export async function syncCollection(table, prev, next, toRow) {
   if (!supabase) return;
@@ -77,10 +78,10 @@ export async function syncCollection(table, prev, next, toRow) {
 
   if (toUpsert.length) {
     const { error } = await supabase.from(table).upsert(toUpsert);
-    if (error) console.error(`[${table}] upsert error:`, error.message);
+    if (error) throw new Error(`[${table}] сохранение: ${error.message}`);
   }
   if (toDelete.length) {
     const { error } = await supabase.from(table).delete().in('id', toDelete);
-    if (error) console.error(`[${table}] delete error:`, error.message);
+    if (error) throw new Error(`[${table}] удаление: ${error.message}`);
   }
 }

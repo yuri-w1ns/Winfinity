@@ -88,61 +88,36 @@ export const calculateStats = (tasks, goals, plans) => {
   };
 };
 
-// Расчет серии (streak) - сколько дней подряд выполнялись задачи
+// Расчет серии (streak) - сколько дней подряд выполнялись задачи, начиная с сегодня.
+// Было: сравнение с номером шага, из-за чего серия ломалась уже на 3-м дне
+// (3 дня подряд показывались как 2). Нашёл тест в src/__tests__/gameRules.test.js.
 export const calculateStreak = (allItems) => {
-  const completed = allItems.filter(item => item.completed && item.completedAt);
+  const DAY = 24 * 60 * 60 * 1000;
+  const dayStart = (date) => {
+    const d = new Date(date);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  };
 
-  if (completed.length === 0) return 0;
-
-  // Сортируем по дате выполнения (новые первые)
-  const sorted = completed.sort((a, b) => {
-    const dateA = new Date(a.completedAt).getTime();
-    const dateB = new Date(b.completedAt).getTime();
-    return dateB - dateA;
-  });
+  // Уникальные дни, в которые что-то выполнено.
+  const days = new Set(
+    allItems
+      .filter((item) => item.completed && item.completedAt)
+      .map((item) => dayStart(item.completedAt))
+  );
 
   let streak = 0;
-  let currentDate = new Date();
-  currentDate.setHours(0, 0, 0, 0);
-
-  for (let i = 0; i < sorted.length; i++) {
-    const itemDate = new Date(sorted[i].completedAt);
-    itemDate.setHours(0, 0, 0, 0);
-
-    const diffDays = Math.floor((currentDate - itemDate) / (1000 * 60 * 60 * 24));
-
-    if (diffDays === streak) {
-      streak++;
-      currentDate = itemDate;
-    } else if (diffDays > streak) {
-      break;
-    }
+  let expected = dayStart(new Date());
+  while (days.has(expected)) {
+    streak++;
+    // Шаг назад на сутки через дату, а не «- DAY», чтобы не споткнуться о перевод часов.
+    expected = dayStart(new Date(expected - DAY / 2));
   }
-
   return streak;
 };
 
-// Расчет опыта за выполнение задачи - используем поле xpReward
-export const getXPForTask = (task) => {
-  // Приоритет: используем xpReward из задачи
-  if (task.xpReward !== undefined) {
-    return task.xpReward;
-  }
-
-  // Fallback на старую логику (для задач без xpReward)
-  let xp = 10; // Базовый XP
-
-  if (task.type === 'goal') xp += 20;
-  if (task.type === 'plan') xp += 15;
-
-  if (task.difficulty === 'hard') xp *= 2;
-  if (task.difficulty === 'medium') xp *= 1.5;
-
-  return Math.floor(xp);
-};
-
 // Получить прогресс выполнения ТОЛЬКО ЗАДАЧ за сегодня
-export const getTodayProgress = (tasks, goals, plans) => {
+export const getTodayProgress = (tasks) => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const todayTime = today.getTime();
