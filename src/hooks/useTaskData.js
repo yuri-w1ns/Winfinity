@@ -2,19 +2,22 @@ import { useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore, ITEM_TYPES } from '../store/useAppStore';
 import { toggleCompletion, updateSubtasks } from '../lib/itemLogic';
+import { completionForItem, isDone } from '../lib/completions';
+import { isHabit, localDay } from '../lib/gameRules';
 import { createId } from '../utils/id';
 
 // Задачи, цели и планы + действия над ними.
 // Данные и сохранение живут в useAppStore, здесь — только бизнес-действия.
 export function useTaskData() {
-    const { tasks, goals, plans, setItems, updateAllItems, addXP } = useAppStore(
+    const { tasks, goals, plans, setItems, updateAllItems, addCompletion, removeCompletion } = useAppStore(
         useShallow((s) => ({
             tasks: s.tasks,
             goals: s.goals,
             plans: s.plans,
             setItems: s.setItems,
             updateAllItems: s.updateAllItems,
-            addXP: s.addXP,
+            addCompletion: s.addCompletion,
+            removeCompletion: s.removeCompletion,
         }))
     );
 
@@ -23,24 +26,50 @@ export function useTaskData() {
     const setPlans = useCallback((v) => setItems('plans', v), [setItems]);
 
     // Найти элемент по id в любой из трёх коллекций и заменить его результатом change(item).
-    // change возвращает { item, xpDelta } — опыт начисляем один раз, вне апдейтера.
+    // Если элемент стал выполненным — пишем строку в журнал (она же даёт опыт),
+    // если перестал — убираем последнюю запись о нём (опыт возвращается).
     const changeItem = useCallback((itemId, change) => {
         const state = useAppStore.getState();
         for (const key of Object.keys(ITEM_TYPES)) {
             const current = state[key].find((i) => i.id === itemId);
             if (!current) continue;
-            const { item, xpDelta } = change(current);
+            let { item } = change(current);
+            // У привычки «выполнено» живёт в журнале по дням, а не в самой задаче.
+            if (isHabit(current)) {
+                item = { ...item, completed: current.completed, completedAt: current.completedAt };
+            }
             setItems(key, (prev) => prev.map((i) => (i.id === itemId ? item : i)));
-            if (xpDelta) addXP(xpDelta);
+
+            if (isHabit(current)) return;
+            if (item.completed && !current.completed) {
+                addCompletion(completionForItem(item));
+            } else if (!item.completed && current.completed) {
+                const last = state.completions.filter((c) => isDone(c) && c.itemId === itemId).at(-1);
+                if (last) removeCompletion(last.id);
+            }
             return;
         }
-    }, [setItems, addXP]);
+    }, [setItems, addCompletion, removeCompletion]);
+
+    // Привычка: отметка живёт только в журнале, на сегодняшний день.
+    const toggleHabitToday = useCallback((item) => {
+        const today = localDay();
+        const done = useAppStore.getState().completions
+            .find((c) => isDone(c) && c.itemId === item.id && c.day === today);
+        if (done) removeCompletion(done.id);
+        else addCompletion(completionForItem(item));
+    }, [addCompletion, removeCompletion]);
 
     // Одна функция вместо трёх почти одинаковых копий (список, папка, MainContent).
-    const handleToggleTask = useCallback(
-        (itemId) => changeItem(itemId, (item) => toggleCompletion(item)),
-        [changeItem]
-    );
+    const handleToggleTask = useCallback((itemId) => {
+        const state = useAppStore.getState();
+        const item = Object.keys(ITEM_TYPES)
+            .flatMap((key) => state[key])
+            .find((i) => i.id === itemId);
+        if (!item) return;
+        if (isHabit(item)) toggleHabitToday(item);
+        else changeItem(itemId, (it) => toggleCompletion(it));
+    }, [changeItem, toggleHabitToday]);
 
     const handleRemoveFromFolder = useCallback((itemId) => {
         updateAllItems((item) => (item.id === itemId ? { ...item, folder: null } : item));

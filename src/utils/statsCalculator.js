@@ -1,3 +1,9 @@
+import {
+  STAT_HALF_LIFE_DAYS, STAT_KEYS, STAT_MAX, STAT_FADING_AFTER_DAYS, QUEST_ALL_BONUS_ID,
+  localDay, addDays, isDueOn,
+} from '../lib/gameRules';
+import { isDone } from '../lib/completions';
+
 // Расчет уровня на основе общего опыта
 export const calculateLevel = (totalXP) => {
   // Формула: level = sqrt(XP / 100)
@@ -34,108 +40,87 @@ export const getTitleForLevel = (level) => {
   return 'Наблюдатель'; // Observer
 };
 
-// Расчет статов на основе выполненных задач - НОВАЯ ЛОГИКА
-export const calculateStats = (tasks, goals, plans) => {
-  const allItems = [...tasks, ...goals, ...plans];
-  const completed = allItems.filter(item => item.completed);
+// ============================================================
+//  Этап 3: всё считается из журнала выполнений (completions).
+//  Запись журнала: { day: 'YYYY-MM-DD', completedAt, xp, statType, statBonus, ... }
+// ============================================================
 
-  // Инициализируем статы
-  const stats = {
-    health: 0,
-    strength: 0,
-    mind: 0,
-    success: 0
-  };
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-  // Задачи за последние 7 дней (для здоровья)
-  const now = Date.now();
-  const sevenDaysAgo = now - (7 * 24 * 60 * 60 * 1000);
+// Значение одной характеристики на момент `at`: каждый бонус затухает
+// по экспоненте с периодом полураспада halfLife дней. Будущие записи не считаются.
+function statValueAt(completions, statKey, at) {
+  const halfLife = STAT_HALF_LIFE_DAYS[statKey];
+  let sum = 0;
+  for (const c of completions) {
+    if (c.statType !== statKey || !c.statBonus) continue;
+    const ageDays = (at - new Date(c.completedAt).getTime()) / DAY_MS;
+    if (ageDays < 0) continue;
+    sum += c.statBonus * Math.pow(0.5, ageDays / halfLife);
+  }
+  return Math.min(STAT_MAX, sum);
+}
 
-  // Суммируем бонусы от ВЫПОЛНЕННЫХ задач
-  completed.forEach(item => {
-    if (!item.statType || !item.statBonus) return; // Пропускаем старые задачи без RPG-полей
+// Характеристики персонажа: текущее значение, тренд за неделю и флаг «падает».
+// trend: 'up' | 'down' | 'flat'; fading: давно не было активности, а значение > 0.
+export const calculateStats = (completions, now = new Date()) => {
+  const at = now.getTime();
+  const weekAgo = at - 7 * DAY_MS;
+  const result = {};
 
-    const bonus = item.statBonus || 0;
-    const completedDate = new Date(item.completedAt || item.createdAt || now).getTime();
-    const isRecent = completedDate > sevenDaysAgo;
+  for (const key of STAT_KEYS) {
+    const current = statValueAt(completions, key, at);
+    const before = statValueAt(completions, key, weekAgo);
+    const lastActivity = completions
+      .filter((c) => c.statType === key && c.statBonus)
+      .reduce((max, c) => Math.max(max, new Date(c.completedAt).getTime()), 0);
+    const idleDays = lastActivity ? (at - lastActivity) / DAY_MS : Infinity;
 
-    // Добавляем бонус к соответствующему стату
-    switch (item.statType) {
-      case 'health':
-        // Здоровье учитывает только последние 7 дней
-        if (isRecent) {
-          stats.health += bonus;
-        }
-        break;
-      case 'strength':
-        stats.strength += bonus;
-        break;
-      case 'mind':
-        stats.mind += bonus;
-        break;
-      case 'success':
-        stats.success += bonus;
-        break;
-    }
-  });
-
-  // Ограничиваем максимум в 100
-  return {
-    health: { current: Math.min(100, stats.health), max: 100 },
-    strength: { current: Math.min(100, stats.strength), max: 100 },
-    mind: { current: Math.min(100, stats.mind), max: 100 },
-    success: { current: Math.min(100, stats.success), max: 100 }
-  };
+    const diff = current - before;
+    result[key] = {
+      current: Math.round(current),
+      max: STAT_MAX,
+      trend: diff > 0.5 ? 'up' : diff < -0.5 ? 'down' : 'flat',
+      fading: current >= 1 && idleDays >= STAT_FADING_AFTER_DAYS,
+    };
+  }
+  return result;
 };
 
-// Расчет серии (streak) - сколько дней подряд выполнялись задачи, начиная с сегодня.
-// Было: сравнение с номером шага, из-за чего серия ломалась уже на 3-м дне
-// (3 дня подряд показывались как 2). Нашёл тест в src/__tests__/gameRules.test.js.
-export const calculateStreak = (allItems) => {
-  const DAY = 24 * 60 * 60 * 1000;
-  const dayStart = (date) => {
-    const d = new Date(date);
-    d.setHours(0, 0, 0, 0);
-    return d.getTime();
-  };
-
-  // Уникальные дни, в которые что-то выполнено.
-  const days = new Set(
-    allItems
-      .filter((item) => item.completed && item.completedAt)
-      .map((item) => dayStart(item.completedAt))
-  );
-
+// Серия: сколько дней подряд было хоть одно выполнение.
+// Сегодня ещё ничего не сделано — серия не рвётся (день не закончился),
+// а считается от вчера.
+export const calculateStreak = (completions, today = localDay()) => {
+  const days = new Set(completions.filter(isDone).map((c) => c.day));
+  let day = days.has(today) ? today : addDays(today, -1);
   let streak = 0;
-  let expected = dayStart(new Date());
-  while (days.has(expected)) {
+  while (days.has(day)) {
     streak++;
-    // Шаг назад на сутки через дату, а не «- DAY», чтобы не споткнуться о перевод часов.
-    expected = dayStart(new Date(expected - DAY / 2));
+    day = addDays(day, -1);
   }
   return streak;
 };
 
-// Получить прогресс выполнения ТОЛЬКО ЗАДАЧ за сегодня
-export const getTodayProgress = (tasks) => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const todayTime = today.getTime();
-
-  // Фильтруем ТОЛЬКО задачи (tasks), созданные сегодня
-  const todayTasks = tasks.filter(task => {
-    if (!task.createdAt) return false;
-    const taskDate = new Date(task.createdAt);
-    taskDate.setHours(0, 0, 0, 0);
-    return taskDate.getTime() === todayTime;
-  });
-
-  const completed = todayTasks.filter(task => task.completed).length;
-  const total = todayTasks.length;
-
+// Прогресс дня: «выполнено сегодня / всё на сегодня».
+// На сегодня = привычки по расписанию + квесты дня + разовые задачи, отмеченные сегодня.
+export const getTodayProgress = ({ items = [], completions = [], quests = [], today = localDay() }) => {
+  // Привычки по расписанию на сегодня. Привычка, отмеченная в «не свой» день,
+  // считается как дополнительное разовое дело.
+  const dueHabitIds = new Set(items.filter((i) => isDueOn(i, today)).map((i) => i.id));
+  let questsDone = 0;
+  let habitsDone = 0;
+  let oneOffDone = 0; // разовые задачи (в т.ч. уже удалённые) — и в числителе, и в знаменателе
+  for (const c of completions) {
+    if (c.day !== today || !isDone(c) || c.questId === QUEST_ALL_BONUS_ID) continue;
+    if (c.questId) questsDone++;
+    else if (dueHabitIds.has(c.itemId)) habitsDone++;
+    else oneOffDone++;
+  }
+  const total = dueHabitIds.size + quests.length + oneOffDone;
+  const completed = habitsDone + questsDone + oneOffDone;
   return {
     completed,
-    total: total || 0,
-    percentage: total > 0 ? Math.floor((completed / total) * 100) : 0
+    total,
+    percentage: total > 0 ? Math.min(100, Math.floor((completed / total) * 100)) : 0,
   };
 };
