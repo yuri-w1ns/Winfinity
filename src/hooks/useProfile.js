@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthProvider';
+import { readJSON, writeJSON, GUEST_KEYS } from '../lib/localStore';
 
 // Фон по умолчанию, если пользователь ещё ничего не выбрал.
 const DEFAULT_BACKGROUND = 'https://images.unsplash.com/photo-1557683316-973673baf926';
@@ -9,6 +10,8 @@ const DEFAULT_BACKGROUND = 'https://images.unsplash.com/photo-1557683316-973673b
 // Благодаря этому они синхронизируются между всеми устройствами пользователя.
 export function useProfile() {
     const { user } = useAuth();
+    // Гость (или нет Supabase) — профиль хранится только в localStorage.
+    const isLocal = !supabase || Boolean(user?.isDemo);
 
     const defaultName = user?.email ? user.email.split('@')[0] : 'Герой';
     const [userName, setUserNameState] = useState(defaultName);
@@ -24,7 +27,14 @@ export function useProfile() {
         if (!user) return;
         setUserNameState(user.email ? user.email.split('@')[0] : 'Герой');
 
-        if (!supabase) return;
+        if (isLocal) {
+            const saved = readJSON(GUEST_KEYS.profile, {});
+            if (saved.name) setUserNameState(saved.name);
+            setTotalXPState(Number(saved.total_xp) || 0);
+            setUserAvatarState(saved.avatar ?? null);
+            setBackgroundImageState(saved.background ?? DEFAULT_BACKGROUND);
+            return;
+        }
 
         let cancelled = false;
         (async () => {
@@ -46,12 +56,16 @@ export function useProfile() {
         return () => {
             cancelled = true;
         };
-    }, [user]);
+    }, [user, isLocal]);
 
     // Сохранить одно поле профиля в базу (не блокирует UI).
     const patchProfile = useCallback(
         (patch) => {
-            if (!user || !supabase) return;
+            if (!user) return;
+            if (isLocal) {
+                writeJSON(GUEST_KEYS.profile, { ...readJSON(GUEST_KEYS.profile, {}), ...patch });
+                return;
+            }
             supabase
                 .from('profiles')
                 .update(patch)
@@ -60,7 +74,7 @@ export function useProfile() {
                     if (error) console.error('Ошибка сохранения профиля:', error.message);
                 });
         },
-        [user]
+        [user, isLocal]
     );
 
     const setUserName = useCallback((value) => {
@@ -73,8 +87,10 @@ export function useProfile() {
         const next = typeof valueOrFn === 'function' ? valueOrFn(prev) : valueOrFn;
         xpRef.current = next;
         setTotalXPState(next);
-        patchProfile({ total_xp: next });
-    }, [patchProfile]);
+        // В облаке опыт считает сама база (триггер на items в schema.sql),
+        // клиенту запрещено писать total_xp. Здесь — только мгновенный отклик UI.
+        if (isLocal) patchProfile({ total_xp: next });
+    }, [patchProfile, isLocal]);
 
     const setUserAvatar = useCallback((value) => {
         setUserAvatarState(value);

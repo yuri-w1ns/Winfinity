@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import { clampXP, clampStatBonus } from './gameRules';
 
 // ============================================================
 //  Переводчики между формой данных в коде (camelCase) и в базе
@@ -17,8 +18,8 @@ export const itemToRow = (item, userId, type) => ({
   folder_id: item.folder ?? null,
   sort_order: item.order ?? 0,
   stat_type: item.statType ?? null,
-  stat_bonus: item.statBonus ?? null,
-  xp_reward: item.xpReward ?? 10,
+  stat_bonus: item.statBonus == null ? null : clampStatBonus(item.statBonus),
+  xp_reward: clampXP(item.xpReward ?? 10),
   subtasks: item.subtasks ?? [],
   created_at: item.createdAt ?? new Date().toISOString(),
   completed_at: item.completedAt ?? null,

@@ -3,9 +3,12 @@ import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthProvider';
 import { itemToRow, rowToItem, syncCollection } from '../lib/dbSync';
 import { createId } from '../utils/id';
+import { readJSON, writeJSON, GUEST_KEYS } from '../lib/localStore';
 
 export function useTaskData(setTotalXP) {
     const { user } = useAuth();
+    // Гость (или нет Supabase) — данные живут только в localStorage этого браузера.
+    const isLocal = !supabase || Boolean(user?.isDemo);
 
     const [tasks, setTasksState] = useState([]);
     const [goals, setGoalsState] = useState([]);
@@ -29,11 +32,19 @@ export function useTaskData(setTotalXP) {
             setPlansState([]);
             return;
         }
+        const applyItems = (items) => {
+            setTasksState(items.filter((i) => i.type === 'task'));
+            setGoalsState(items.filter((i) => i.type === 'goal'));
+            setPlansState(items.filter((i) => i.type === 'plan'));
+        };
+        if (isLocal) {
+            const saved = readJSON(GUEST_KEYS.items, []);
+            applyItems(Array.isArray(saved) ? saved : []);
+            return;
+        }
         let cancelled = false;
         (async () => {
-            if (!supabase) return;
             const { data, error } = await supabase
-
                 .from('items')
                 .select('*')
                 .order('sort_order', { ascending: true });
@@ -42,23 +53,30 @@ export function useTaskData(setTotalXP) {
                 return;
             }
             if (cancelled) return;
-            const items = (data || []).map(rowToItem);
-            setTasksState(items.filter((i) => i.type === 'task'));
-            setGoalsState(items.filter((i) => i.type === 'goal'));
-            setPlansState(items.filter((i) => i.type === 'plan'));
+            applyItems((data || []).map(rowToItem));
         })();
         return () => {
             cancelled = true;
         };
-    }, [user]);
+    }, [user, isLocal]);
 
     // Сохраняет разницу в таблицу items, помечая элементы нужным type.
     const persistItems = useCallback(
         (type, prev, next) => {
             if (!user) return;
+            if (isLocal) {
+                // Рефы уже содержат новое значение (сеттер обновляет их до вызова).
+                const all = [
+                    ...tasksRef.current.map((i) => ({ ...i, type: 'task' })),
+                    ...goalsRef.current.map((i) => ({ ...i, type: 'goal' })),
+                    ...plansRef.current.map((i) => ({ ...i, type: 'plan' })),
+                ];
+                writeJSON(GUEST_KEYS.items, all);
+                return;
+            }
             syncCollection('items', prev, next, (it) => itemToRow(it, user.id, type));
         },
-        [user]
+        [user, isLocal]
     );
 
     // Сеттеры-обёртки: обновляют локальное состояние И сохраняют в базу.

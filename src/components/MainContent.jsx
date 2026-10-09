@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { createId } from '../utils/id';
+import { clampXP, clampStatBonus } from '../lib/gameRules';
 import TaskTabs from './tasks/TaskTabs';
 import TaskList from './tasks/TaskList';
 import TaskModal from './tasks/TaskModal';
@@ -125,8 +126,16 @@ export default function MainContent({
   const handleSaveItem = (itemData) => {
     if (itemData.id) {
       // Редактирование
+      // У выполненной задачи награду не меняем: иначе можно «выполнить» за 1 XP,
+      // поднять награду до максимума и снять отметку (или наоборот) и нафармить опыт.
       currentCollection.setItems(prev =>
-        prev.map(i => (i.id === itemData.id ? { ...i, ...itemData } : i))
+        prev.map(i => {
+          if (i.id !== itemData.id) return i;
+          const merged = { ...i, ...itemData };
+          return i.completed
+            ? { ...merged, xpReward: i.xpReward, statBonus: i.statBonus, statType: i.statType }
+            : merged;
+        })
       );
       setEditingItem(null);
     } else {
@@ -137,13 +146,14 @@ export default function MainContent({
         completed: false,
         icon: itemData.icon || '📝',
         folder: null,
-        order: Date.now(),
+        // Новый элемент — наверх списка: порядок меньше всех существующих.
+        order: Math.min(0, ...currentCollection.items.map(i => i.order || 0)) - 1,
         type: currentCollection.type,
         createdAt: new Date().toISOString(),
         completedAt: null,
         statType: itemData.statType || 'strength',
-        statBonus: itemData.statBonus || 3,
-        xpReward: itemData.xpReward || 15,
+        statBonus: clampStatBonus(itemData.statBonus ?? 3),
+        xpReward: clampXP(itemData.xpReward ?? 15),
         subtasks: []
       };
       currentCollection.setItems(prev => [newItem, ...prev]);
