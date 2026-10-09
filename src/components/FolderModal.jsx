@@ -1,10 +1,10 @@
 import React, { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { TITLE_MAX_LENGTH } from '../lib/gameRules';
 import { IconEdit, IconTrash, IconClose, IconCheck, IconPlus } from './Icons';
 
 const FOLDER_PRESET_ICONS = ['📁', '💼', '🚀', '📚', '🎯', '⭐', '💡', '🎨', '💻', '🎮', '🏠', '❤️', '🔥', '⚡'];
 
-const FORBIDDEN_CHARS_REGEX = /[<>'";\\`{}$]/g;
 
 const extractSingleEmoji = (text) => {
     if (!text) return '';
@@ -36,12 +36,10 @@ export default function FolderModal({
     handleRemoveFromFolder,
     onToggleSubtask,
     onAddSubtask,
-    onEditSubtask,
     onDeleteSubtask
 }) {
     const [addingSubtaskId, setAddingSubtaskId] = useState(null);
     const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
-    const [charWarning, setCharWarning] = useState(false);
 
     // Получаем задачи из открытой папки (все типы)
     const folderTasks = useMemo(() => {
@@ -56,14 +54,7 @@ export default function FolderModal({
     if (!openedFolder) return null;
 
     const handleNameChange = (e) => {
-        const val = e.target.value;
-        if (FORBIDDEN_CHARS_REGEX.test(val)) {
-            setCharWarning(true);
-            setTimeout(() => setCharWarning(false), 2500);
-            setEditedFolderName(val.replace(FORBIDDEN_CHARS_REGEX, ''));
-        } else {
-            setEditedFolderName(val);
-        }
+        setEditedFolderName(e.target.value);
     };
 
     const handleCreateSubtask = (taskId) => {
@@ -111,6 +102,7 @@ export default function FolderModal({
                                             type="text"
                                             value={editedFolderName}
                                             onChange={handleNameChange}
+                                            maxLength={TITLE_MAX_LENGTH}
                                             onKeyDown={(e) => {
                                                 if (e.key === 'Enter') handleSaveFolder();
                                                 if (e.key === 'Escape') handleCancelEditFolder();
@@ -119,11 +111,6 @@ export default function FolderModal({
                                             placeholder="Название папки"
                                             autoFocus
                                         />
-                                        {charWarning && (
-                                            <div className="text-xs text-amber-700 mt-1">
-                                                ⚠️ Спецсимволы исключены
-                                            </div>
-                                        )}
                                     </div>
                                     <div className="flex gap-2">
                                         <button

@@ -1,13 +1,12 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
+import { AuthContext } from './authContext';
 
-// React Context — способ раздать данные (кто вошёл) всему дереву компонентов
-// без прокидывания пропсов через все уровни.
-const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null); // объект сессии Supabase или null
-  const [loading, setLoading] = useState(true); // пока проверяем — показываем загрузку
+  // Без Supabase проверять нечего — сразу не «загрузка».
+  const [loading, setLoading] = useState(isSupabaseConfigured); // пока проверяем — показываем загрузку
   const [demoUser, setDemoUser] = useState(() => {
     // Проверяем, был ли сохранен локальный гостевой вход
     const saved = localStorage.getItem('winfinity_demo_user');
@@ -15,10 +14,7 @@ export function AuthProvider({ children }) {
   });
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) {
-      setLoading(false);
-      return;
-    }
+    if (!isSupabaseConfigured || !supabase) return;
 
     // 1) При запуске спрашиваем: есть ли уже активная сессия
     supabase.auth.getSession().then(({ data }) => {
@@ -74,12 +70,5 @@ export function AuthProvider({ children }) {
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-// Удобный хук: любой компонент вызывает useAuth() и получает { user, signIn, ... }.
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth должен использоваться внутри <AuthProvider>');
-  return ctx;
 }
 

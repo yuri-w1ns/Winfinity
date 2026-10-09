@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { createId } from '../utils/id';
+import { clampXP, clampStatBonus } from '../lib/gameRules';
 import TaskTabs from './tasks/TaskTabs';
 import TaskList from './tasks/TaskList';
 import TaskModal from './tasks/TaskModal';
@@ -91,30 +92,8 @@ export default function MainContent({
     plans: plans.filter(p => !p.completed).length,
   }), [goals, tasks, plans]);
 
-  // Переключение состояния задачи
-  const handleToggle = (itemId) => {
-    if (onToggleTask) {
-      onToggleTask(itemId, activeTab);
-      return;
-    }
-
-    currentCollection.setItems(prev =>
-      prev.map(item => {
-        if (item.id !== itemId) return item;
-        const newCompleted = !item.completed;
-        const newSubtasks = (item.subtasks || []).map(s => ({
-          ...s,
-          completed: newCompleted,
-        }));
-        return {
-          ...item,
-          completed: newCompleted,
-          completedAt: newCompleted ? new Date().toISOString() : null,
-          subtasks: newSubtasks,
-        };
-      })
-    );
-  };
+  // Переключение состояния задачи (логика и опыт — в useTaskData)
+  const handleToggle = (itemId) => onToggleTask(itemId);
 
   // Удаление задачи
   const handleDelete = (itemId) => {
@@ -125,8 +104,16 @@ export default function MainContent({
   const handleSaveItem = (itemData) => {
     if (itemData.id) {
       // Редактирование
+      // У выполненной задачи награду не меняем: иначе можно «выполнить» за 1 XP,
+      // поднять награду до максимума и снять отметку (или наоборот) и нафармить опыт.
       currentCollection.setItems(prev =>
-        prev.map(i => (i.id === itemData.id ? { ...i, ...itemData } : i))
+        prev.map(i => {
+          if (i.id !== itemData.id) return i;
+          const merged = { ...i, ...itemData };
+          return i.completed
+            ? { ...merged, xpReward: i.xpReward, statBonus: i.statBonus, statType: i.statType }
+            : merged;
+        })
       );
       setEditingItem(null);
     } else {
@@ -137,13 +124,14 @@ export default function MainContent({
         completed: false,
         icon: itemData.icon || '📝',
         folder: null,
-        order: Date.now(),
+        // Новый элемент — наверх списка: порядок меньше всех существующих.
+        order: Math.min(0, ...currentCollection.items.map(i => i.order || 0)) - 1,
         type: currentCollection.type,
         createdAt: new Date().toISOString(),
         completedAt: null,
         statType: itemData.statType || 'strength',
-        statBonus: itemData.statBonus || 3,
-        xpReward: itemData.xpReward || 15,
+        statBonus: clampStatBonus(itemData.statBonus ?? 3),
+        xpReward: clampXP(itemData.xpReward ?? 15),
         subtasks: []
       };
       currentCollection.setItems(prev => [newItem, ...prev]);
@@ -255,7 +243,9 @@ export default function MainContent({
       />
 
       {/* Модальное окно создания */}
+      {/* key: новая модалка на каждое открытие — форма заполняется с нуля */}
       <TaskModal
+        key={isCreateOpen ? 'create-open' : 'create-closed'}
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
         onSave={handleSaveItem}
@@ -265,6 +255,7 @@ export default function MainContent({
 
       {/* Модальное окно редактирования */}
       <TaskModal
+        key={editingItem ? `edit-${editingItem.id}` : 'edit-closed'}
         isOpen={Boolean(editingItem)}
         onClose={() => setEditingItem(null)}
         onSave={handleSaveItem}

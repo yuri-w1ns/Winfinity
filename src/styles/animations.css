@@ -1,0 +1,210 @@
+/* Анимации компонентов. Раньше лежали в <style jsx> внутри компонентов —
+   это синтаксис Next.js, в Vite он просто вставлял <style> в DOM на каждом рендере
+   и давал предупреждение React про атрибут jsx. */
+
+/* ---- RightPanel ---- */
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-scale-in {
+  animation: scale-in 0.2s ease-out;
+}
+
+/* ---- Calendar ---- */
+/* Анимация названия месяца */
+.month-animation {
+  animation: monthFadeIn 0.4s ease-out forwards;
+}
+
+@keyframes monthFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-15px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Анимация сетки календаря */
+.calendar-grid-animation {
+  animation: gridFadeIn 0.4s ease-out forwards;
+}
+
+@keyframes gridFadeIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Анимация года */
+.year-animation {
+  animation: yearFadeIn 0.4s ease-out forwards;
+}
+
+@keyframes yearFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Анимация для даты */
+.date-animation {
+  animation: dateFadeIn 0.4s ease-out forwards;
+}
+
+@keyframes dateFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Анимация для контейнера событий */
+.events-container {
+  animation: containerFadeIn 0.3s ease-out forwards;
+}
+
+@keyframes containerFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Анимация для каждого события */
+.events-container .event-item {
+  opacity: 0;
+  animation: eventSlideIn 0.35s ease-out forwards;
+}
+
+@keyframes eventSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Анимация для пустого состояния */
+.events-container .empty-state {
+  animation: emptyFadeIn 0.4s ease-out forwards;
+}
+
+@keyframes emptyFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* ---- NotificationToast ---- */
+@keyframes slide-in-right {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+.animate-slide-in-right {
+  animation: slide-in-right 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---- Ideas ---- */
+.card-animation {
+  opacity: 0;
+  animation: cardFadeIn 0.5s ease-out forwards;
+}
+
+@keyframes cardFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ---- Settings ---- */
+@keyframes sectionFadeIn {
+    0% {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes iconFadeIn {
+    0% {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.settings-section {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.settings-section:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.12);
+}
+
+/* ---- Общий скроллбар ----
+   Раньше три компонента задавали его по-разному, и цвет зависел от того,
+   какой экран открывали последним. Теперь один стиль. */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(156, 163, 175, 0.35);
+  border-radius: 10px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(156, 163, 175, 0.6);
+}

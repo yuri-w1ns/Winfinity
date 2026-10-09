@@ -105,3 +105,105 @@ insert into public.profiles (id, name)
 select id, split_part(email, '@', 1)
 from auth.users
 on conflict (id) do nothing;
+
+-- ============================================================
+--  ЗАЩИТА ОТ НАКРУТКИ (аудит, 2026-10)
+--  Раньше клиент сам писал total_xp и мог поставить задаче 1 000 000 XP.
+--  Теперь: границы наград проверяет база, а опыт считает триггер.
+--  Границы совпадают с src/lib/gameRules.js.
+-- ============================================================
+
+-- 1) Приводим старые строки к допустимым границам (до создания триггера,
+--    чтобы это не изменило уже накопленный опыт).
+update public.items set xp_reward = least(greatest(xp_reward, 1), 100)
+  where xp_reward not between 1 and 100;
+update public.items set stat_bonus = least(greatest(stat_bonus, 1), 10)
+  where stat_bonus is not null and stat_bonus not between 1 and 10;
+
+alter table public.items drop constraint if exists items_xp_reward_range;
+alter table public.items add constraint items_xp_reward_range
+  check (xp_reward between 1 and 100);
+alter table public.items drop constraint if exists items_stat_bonus_range;
+alter table public.items add constraint items_stat_bonus_range
+  check (stat_bonus is null or stat_bonus between 1 and 10);
+alter table public.items drop constraint if exists items_stat_type_valid;
+alter table public.items add constraint items_stat_type_valid
+  check (stat_type is null or stat_type in ('health', 'strength', 'mind', 'success'));
+alter table public.items drop constraint if exists items_title_length;
+alter table public.items add constraint items_title_length
+  check (char_length(title) between 1 and 500);
+
+-- 2) Папка задачи должна принадлежать тому же пользователю.
+--    (Внешний ключ проверяет только, что папка существует, — не чья она.)
+create or replace function public.check_item_folder_owner()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  if new.folder_id is not null and not exists (
+    select 1 from public.folders f
+    where f.id = new.folder_id and f.user_id = new.user_id
+  ) then
+    raise exception 'folder % does not belong to this user', new.folder_id;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists items_folder_owner on public.items;
+create trigger items_folder_owner
+  before insert or update of folder_id on public.items
+  for each row execute function public.check_item_folder_owner();
+
+-- 3) Опыт считает база: при смене completed (или награды у выполненной
+--    задачи) total_xp меняется на разницу. Не ниже нуля.
+create or replace function public.apply_item_xp()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  delta integer;
+begin
+  delta := (case when new.completed then new.xp_reward else 0 end)
+         - (case when tg_op = 'UPDATE' and old.completed then old.xp_reward else 0 end);
+  if delta <> 0 then
+    update public.profiles
+      set total_xp = greatest(0, total_xp + delta)
+      where id = new.user_id;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists items_apply_xp on public.items;
+create trigger items_apply_xp
+  after insert or update of completed, xp_reward on public.items
+  for each row execute function public.apply_item_xp();
+
+-- 4) Клиенту можно менять в профиле только имя, аватар и фон.
+--    total_xp меняет только триггер выше (он security definer).
+revoke insert, update, delete on public.profiles from anon, authenticated;
+grant update (name, avatar, background) on public.profiles to authenticated;
+
+-- 5) Полный сброс своих данных (кнопка в Настройках).
+create or replace function public.reset_my_data()
+returns void
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'not authenticated';
+  end if;
+  delete from public.items   where user_id = auth.uid();
+  delete from public.folders where user_id = auth.uid();
+  update public.profiles
+    set total_xp = 0, avatar = null, background = null
+    where id = auth.uid();
+end;
+$$;
+
+revoke all on function public.reset_my_data() from public, anon;
+grant execute on function public.reset_my_data() to authenticated;
