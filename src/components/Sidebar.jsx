@@ -2,6 +2,7 @@ import { useState } from 'react';
 import StatBars from './StatBars';
 import {
   IconHome,
+  IconTimer,
   IconCalendar,
   IconIdeas,
   IconAchievements,
@@ -11,6 +12,7 @@ import {
 // Пункты навигации — один список вместо двух скопированных блоков кнопок.
 const NAV_ITEMS = [
   { view: 'tasks', title: 'Главная', Icon: IconHome },
+  { view: 'focus', title: 'Фокус', Icon: IconTimer },
   { view: 'calendar', title: 'Календарь', Icon: IconCalendar },
   { view: 'ideas', title: 'Идеи', Icon: IconIdeas },
   { view: 'achievements', title: 'Достижения', Icon: IconAchievements },

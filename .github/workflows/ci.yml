@@ -18,3 +18,9 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      # Только сообщает, задан ли секрет для авто-миграции базы (значение не выводится).
+      - name: DB migrate secret status
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -n "$SUPABASE_DB_URL" ]; then echo "SUPABASE_DB_URL: configured"; else echo "SUPABASE_DB_URL: missing"; fi

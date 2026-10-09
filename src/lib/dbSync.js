@@ -57,6 +57,7 @@ export const completionToRow = (c, userId) => ({
   stat_type: c.statType ?? null,
   stat_bonus: c.statBonus ?? null,
   title: c.title ?? null,
+  minutes: c.minutes ?? null,
 });
 export const rowToCompletion = (r) => ({
   id: r.id,
@@ -69,6 +70,24 @@ export const rowToCompletion = (r) => ({
   statType: r.stat_type,
   statBonus: r.stat_bonus,
   title: r.title,
+  minutes: r.minutes ?? null,
+});
+
+// Настроение за день: код <-> база.
+export const moodToRow = (m, userId) => ({
+  user_id: userId,
+  day: m.day,
+  mood: m.mood,
+  energy: m.energy ?? null,
+  note: m.note?.trim() ? m.note.trim().slice(0, 500) : null,
+  updated_at: m.updatedAt ?? new Date().toISOString(),
+});
+export const rowToMood = (r) => ({
+  day: r.day,
+  mood: r.mood,
+  energy: r.energy,
+  note: r.note ?? '',
+  updatedAt: r.updated_at,
 });
 
 // Папка: код <-> база.
