@@ -21,6 +21,8 @@ export async function resetUserData(user) {
     `winfinity_calendar_events_${user.id}`,
     `winfinity_notes_${user.id}`,
     `winfinity_achievements_${user.id}`,
+    'winfinity_pomodoro',
+    'winfinity_pomodoro_last_recorded',
   ];
   ownKeys.forEach((key) => localStorage.removeItem(key));
 }

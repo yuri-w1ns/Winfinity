@@ -1,0 +1,35 @@
+# Применяет supabase/schema.sql к базе Supabase после мержа в main.
+# Скрипт идемпотентный (его можно запускать повторно), поэтому просто
+# прогоняем его целиком в одной транзакции: ошибка — откат, база не ломается.
+#
+# Нужен секрет репозитория SUPABASE_DB_URL: строка подключения
+# Supabase → Connect → Session pooler (с паролем БД).
+# Без секрета шаг пропускается с предупреждением.
+name: DB migrate
+
+on:
+  push:
+    branches: [main]
+    paths: [supabase/schema.sql]
+  workflow_dispatch:
+
+concurrency:
+  group: db-migrate
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply schema.sql
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::warning::Секрет SUPABASE_DB_URL не задан — schema.sql не применён. Запусти его вручную в Supabase SQL Editor."
+            exit 0
+          fi
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 --single-transaction -q -f supabase/schema.sql
+          echo "schema.sql применён"
