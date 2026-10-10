@@ -1,0 +1,115 @@
+// ============================================================
+//  Серверная функция Vercel: POST /api/chat
+//  Ключ Gemini живёт только здесь (переменная окружения GEMINI_API_KEY),
+//  в браузер он не попадает. Пользователь подтверждается его токеном Supabase,
+//  а история пишется в базу от его имени — правила RLS работают как обычно.
+// ============================================================
+import { createClient } from '@supabase/supabase-js';
+import {
+  CHAT_MESSAGE_MAX_LENGTH, CHAT_CONTEXT_MAX_LENGTH, CHAT_DAILY_LIMIT, CHAT_HISTORY_FOR_MODEL,
+  SYSTEM_PROMPT, RESPONSE_SCHEMA, toGeminiContents, parseGeminiResponse,
+} from '../src/lib/aiShared.js';
+
+const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ error: 'method_not_allowed' });
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const supabaseKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+  if (!apiKey || !supabaseUrl || !supabaseKey) {
+    return res.status(503).json({ error: 'not_configured' });
+  }
+
+  // 1. Кто пишет? Без входа в аккаунт чат недоступен.
+  const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (!token) return res.status(401).json({ error: 'unauthorized' });
+  const supabase = createClient(supabaseUrl, supabaseKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: userData, error: userError } = await supabase.auth.getUser(token);
+  const user = userData?.user;
+  if (userError || !user) return res.status(401).json({ error: 'unauthorized' });
+
+  // 2. Проверяем, что прислал клиент.
+  const body = typeof req.body === 'string' ? safeJson(req.body) : req.body || {};
+  const message = typeof body.message === 'string' ? body.message.trim() : '';
+  const context = typeof body.context === 'string' ? body.context.slice(0, CHAT_CONTEXT_MAX_LENGTH) : '';
+  if (!message || message.length > CHAT_MESSAGE_MAX_LENGTH) {
+    return res.status(400).json({ error: 'bad_message' });
+  }
+
+  // 3. Суточный лимит: защищает бесплатную квоту ключа от одного активного пользователя.
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const { count, error: countError } = await supabase
+    .from('chat_messages')
+    .select('id', { count: 'exact', head: true })
+    .eq('role', 'user')
+    .gte('created_at', since);
+  if (countError) return res.status(500).json({ error: 'db_error' });
+  if ((count ?? 0) >= CHAT_DAILY_LIMIT) {
+    return res.status(429).json({ error: 'daily_limit', limit: CHAT_DAILY_LIMIT });
+  }
+
+  // 4. Последние реплики — чтобы модель помнила, о чём шла речь.
+  const { data: recent, error: historyError } = await supabase
+    .from('chat_messages')
+    .select('role, content')
+    .order('created_at', { ascending: false })
+    .limit(CHAT_HISTORY_FOR_MODEL);
+  if (historyError) return res.status(500).json({ error: 'db_error' });
+  const history = (recent || []).reverse();
+
+  // 5. Запрос к Gemini.
+  const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+  let answer;
+  try {
+    const geminiRes = await fetch(`${GEMINI_URL}/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: `${SYSTEM_PROMPT}\n\nДанные о пользователе:\n${context || 'нет данных'}` }],
+        },
+        contents: toGeminiContents([...history, { role: 'user', content: message }]),
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: RESPONSE_SCHEMA,
+          temperature: 0.8,
+          maxOutputTokens: 2048,
+        },
+      }),
+    });
+    if (!geminiRes.ok) {
+      console.error('Gemini error', geminiRes.status, (await geminiRes.text()).slice(0, 500));
+      return res.status(502).json({ error: geminiRes.status === 429 ? 'ai_busy' : 'ai_error' });
+    }
+    answer = parseGeminiResponse(await geminiRes.json());
+  } catch (err) {
+    console.error('Gemini request failed', err);
+    return res.status(502).json({ error: 'ai_error' });
+  }
+  if (!answer) return res.status(502).json({ error: 'ai_empty' });
+
+  // 6. Сохраняем вопрос и ответ. Ответ на 1 мс позже — чтобы порядок в истории был стабильным.
+  const now = Date.now();
+  const { error: insertError } = await supabase.from('chat_messages').insert([
+    { user_id: user.id, role: 'user', content: message, created_at: new Date(now).toISOString() },
+    {
+      user_id: user.id, role: 'assistant', content: answer.reply,
+      tasks: answer.tasks.length ? answer.tasks : null, created_at: new Date(now + 1).toISOString(),
+    },
+  ]);
+  if (insertError) console.error('chat insert failed', insertError.message);
+
+  return res.status(200).json({ reply: answer.reply, tasks: answer.tasks, saved: !insertError });
+}
+
+function safeJson(text) {
+  try { return JSON.parse(text); } catch { return {}; }
+}

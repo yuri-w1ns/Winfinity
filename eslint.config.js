@@ -26,4 +26,9 @@ export default defineConfig([
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
     },
   },
+  // Серверные функции Vercel и тесты работают в Node, а не только в браузере.
+  {
+    files: ['api/**/*.js', 'src/__tests__/**/*.js'],
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+  },
 ])

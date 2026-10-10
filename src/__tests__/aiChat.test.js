@@ -1,0 +1,170 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { sanitizeTasks, parseGeminiResponse, toGeminiContents, CHAT_DAILY_LIMIT } from '../lib/aiShared';
+import { buildUserContext } from '../lib/aiChat';
+
+describe('sanitizeTasks', () => {
+  it('чистит мусор от модели', () => {
+    const out = sanitizeTasks([
+      { title: '  Пробежка 20 минут ', statType: 'health', xp: 25 },
+      { title: '', statType: 'mind', xp: 10 },
+      { title: 'Читать', statType: 'magic', xp: 999 },
+      { title: 'x'.repeat(300), statType: 'success', xp: 'abc' },
+      null,
+    ]);
+    expect(out).toEqual([
+      { title: 'Пробежка 20 минут', statType: 'health', xp: 25 },
+      { title: 'Читать', statType: 'mind', xp: 50 },
+      { title: 'x'.repeat(200), statType: 'success', xp: 15 },
+    ]);
+  });
+  it('не больше 5 заданий, не-массив -> пусто', () => {
+    expect(sanitizeTasks(Array.from({ length: 9 }, (_, i) => ({ title: `t${i}`, xp: 1 })))).toHaveLength(5);
+    expect(sanitizeTasks(Array.from({ length: 9 }, () => ({ title: 't', xp: 1 })))[0].xp).toBe(5);
+    expect(sanitizeTasks('nope')).toEqual([]);
+  });
+});
+
+describe('parseGeminiResponse', () => {
+  const wrap = (text) => ({ candidates: [{ content: { parts: [{ text }] } }] });
+  it('JSON-ответ -> reply + tasks', () => {
+    const r = parseGeminiResponse(wrap(JSON.stringify({ reply: 'Держи план', tasks: [{ title: 'A', statType: 'mind', xp: 10 }] })));
+    expect(r).toEqual({ reply: 'Держи план', tasks: [{ title: 'A', statType: 'mind', xp: 10 }] });
+  });
+  it('не JSON -> текст как есть, пусто -> null', () => {
+    expect(parseGeminiResponse(wrap('просто текст'))).toEqual({ reply: 'просто текст', tasks: [] });
+    expect(parseGeminiResponse(wrap('  '))).toBeNull();
+    expect(parseGeminiResponse({})).toBeNull();
+    expect(parseGeminiResponse(wrap('{"reply":""}'))).toBeNull();
+  });
+});
+
+it('toGeminiContents: assistant -> model', () => {
+  expect(toGeminiContents([{ role: 'user', content: 'hi' }, { role: 'assistant', content: 'yo' }])).toEqual([
+    { role: 'user', parts: [{ text: 'hi' }] },
+    { role: 'model', parts: [{ text: 'yo' }] },
+  ]);
+});
+
+it('buildUserContext: сводка с целями, привычками и настроением', () => {
+  const now = new Date(2026, 9, 10, 12);
+  const ctx = buildUserContext({
+    name: 'W1ns',
+    totalXP: 450,
+    items: [
+      { id: 'g', type: 'goal', title: 'Выучить английский', completed: false },
+      { id: 't', type: 'task', title: 'Сделать бит', completed: false },
+      { id: 'h', type: 'task', title: 'Зарядка', completed: false, repeatDays: [0, 1, 2, 3, 4, 5, 6] },
+    ],
+    completions: [],
+    moods: [{ day: '2026-10-09', mood: 4, energy: 2, note: 'устал' }],
+    now,
+  });
+  expect(ctx).toContain('W1ns');
+  expect(ctx).toContain('Уровень 3');
+  expect(ctx).toContain('«Выучить английский»');
+  expect(ctx).toContain('Привычки: «Зарядка»');
+  expect(ctx).toContain('настроение 4/5, энергия 2/5');
+  expect(ctx.length).toBeLessThanOrEqual(4000);
+});
+
+// ---------- серверная функция ----------
+
+const db = { count: 0, history: [], inserted: null, user: { id: 'u1' } };
+vi.mock('@supabase/supabase-js', () => ({
+  createClient: () => {
+    const query = {
+      select: (_cols, opts) => {
+        query.head = opts?.head;
+        return query;
+      },
+      eq: () => query,
+      gte: () => Promise.resolve({ count: db.count, error: null }),
+      order: () => query,
+      limit: () => Promise.resolve({ data: [...db.history].reverse(), error: null }),
+      insert: (rows) => {
+        db.inserted = rows;
+        return Promise.resolve({ error: null });
+      },
+    };
+    return {
+      auth: { getUser: async (t) => (t === 'good' ? { data: { user: db.user }, error: null } : { data: {}, error: new Error('bad') }) },
+      from: () => query,
+    };
+  },
+}));
+
+const mockRes = () => {
+  const res = { statusCode: 0, body: null, headers: {} };
+  res.status = (c) => { res.statusCode = c; return res; };
+  res.json = (b) => { res.body = b; return res; };
+  res.setHeader = (k, v) => { res.headers[k] = v; };
+  return res;
+};
+
+describe('/api/chat', () => {
+  let handler;
+  beforeEach(async () => {
+    handler = (await import('../../api/chat.js')).default;
+    process.env.GEMINI_API_KEY = 'k';
+    process.env.SUPABASE_URL = 'https://x.supabase.co';
+    process.env.SUPABASE_ANON_KEY = 'anon';
+    Object.assign(db, { count: 0, history: [], inserted: null });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete process.env.GEMINI_API_KEY;
+  });
+
+  const call = async (req) => {
+    const res = mockRes();
+    await handler({ method: 'POST', headers: { authorization: 'Bearer good' }, body: { message: 'Дай задания' }, ...req }, res);
+    return res;
+  };
+
+  it('без ключа -> 503, без токена -> 401, GET -> 405', async () => {
+    expect((await call({ method: 'GET' })).statusCode).toBe(405);
+    expect((await call({ headers: {} })).statusCode).toBe(401);
+    expect((await call({ headers: { authorization: 'Bearer bad' } })).statusCode).toBe(401);
+    delete process.env.GEMINI_API_KEY;
+    expect((await call({})).statusCode).toBe(503);
+  });
+
+  it('пустое сообщение -> 400, лимит -> 429', async () => {
+    expect((await call({ body: { message: '   ' } })).statusCode).toBe(400);
+    db.count = CHAT_DAILY_LIMIT;
+    expect((await call({})).statusCode).toBe(429);
+  });
+
+  it('отвечает, передаёт историю и контекст, сохраняет переписку', async () => {
+    db.history = [{ role: 'user', content: 'привет' }, { role: 'assistant', content: 'здорово' }];
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: JSON.stringify({ reply: 'Вот план', tasks: [{ title: 'Бег', statType: 'health', xp: 20 }] }) }] } }],
+      }),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await call({ body: { message: 'Дай задания', context: 'Имя: W1ns' } });
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toEqual({ reply: 'Вот план', tasks: [{ title: 'Бег', statType: 'health', xp: 20 }], saved: true });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toContain('gemini-flash-latest:generateContent');
+    expect(init.headers['x-goog-api-key']).toBe('k');
+    const sent = JSON.parse(init.body);
+    expect(sent.systemInstruction.parts[0].text).toContain('Имя: W1ns');
+    expect(sent.contents.map((c) => c.role)).toEqual(['user', 'model', 'user']);
+    expect(db.inserted.map((r) => r.role)).toEqual(['user', 'assistant']);
+    expect(db.inserted[1].tasks).toHaveLength(1);
+  });
+
+  it('ошибка Gemini -> 502, переписка не сохраняется', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 429, text: async () => 'quota' })));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = await call({});
+    expect(res.statusCode).toBe(502);
+    expect(res.body.error).toBe('ai_busy');
+    expect(db.inserted).toBeNull();
+  });
+});

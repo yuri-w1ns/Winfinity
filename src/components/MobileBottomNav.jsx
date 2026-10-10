@@ -3,6 +3,7 @@ import {
   IconHome,
   IconTimer,
   IconChart,
+  IconChat,
   IconCalendar,
   IconIdeas,
   IconAchievements,
@@ -14,6 +15,7 @@ export default function MobileBottomNav({ activeView, onViewChange }) {
     { id: 'tasks', label: 'Задачи', icon: IconHome },
     { id: 'focus', label: 'Фокус', icon: IconTimer },
     { id: 'analytics', label: 'Анализ', icon: IconChart },
+    { id: 'chat', label: 'ИИ', icon: IconChat },
     { id: 'calendar', label: 'Календарь', icon: IconCalendar },
     { id: 'ideas', label: 'Идеи', icon: IconIdeas },
     { id: 'achievements', label: 'Награды', icon: IconAchievements },
@@ -37,7 +39,7 @@ export default function MobileBottomNav({ activeView, onViewChange }) {
             key={item.id}
             type="button"
             onClick={() => onViewChange(item.id)}
-            className={`flex flex-col items-center justify-center py-1 px-0.5 rounded-2xl transition-all duration-200 min-w-[46px] ${
+            className={`flex flex-col items-center justify-center py-1 px-0.5 rounded-2xl transition-all duration-200 min-w-0 flex-1 ${
               isActive
                 ? 'text-purple-700 font-semibold scale-105'
                 : 'text-gray-500 hover:text-gray-800'
@@ -52,7 +54,7 @@ export default function MobileBottomNav({ activeView, onViewChange }) {
             >
               <IconComponent className="w-5 h-5" />
             </div>
-            <span className="text-[10px] tracking-tight mt-0.5 select-none">
+            <span className="text-[10px] tracking-tight mt-0.5 select-none max-w-full truncate">
               {item.label}
             </span>
           </button>
