@@ -11,6 +11,10 @@ import {
 } from '../src/lib/aiShared.js';
 
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
+// По порядку: основная модель и запасные на случай перегрузки.
+const FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+// «Перегружено» или «слишком много запросов» — стоит попробовать другую модель.
+const RETRYABLE = [429, 500, 503];
 
 export default async function handler(req, res) {
   try {
@@ -74,43 +78,52 @@ async function handle(req, res) {
   if (historyError) return res.status(500).json({ error: 'db_error', detail: historyError.message });
   const history = (recent || []).reverse();
 
-  // 5. Запрос к Gemini.
-  const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+  // 5. Запрос к Gemini. Если модель перегружена (503/429/500), пробуем следующую из списка.
+  const requestBody = JSON.stringify({
+    systemInstruction: {
+      parts: [{ text: `${SYSTEM_PROMPT}\n\nДанные о пользователе:\n${context || 'нет данных'}` }],
+    },
+    contents: toGeminiContents([...history, { role: 'user', content: message }]),
+    generationConfig: {
+      responseMimeType: 'application/json',
+      responseSchema: RESPONSE_SCHEMA,
+      temperature: 0.8,
+    },
+  });
+  const models = [...new Set([process.env.GEMINI_MODEL, ...FALLBACK_MODELS].filter(Boolean))];
   let answer;
   let data;
-  try {
-    const geminiRes = await fetch(`${GEMINI_URL}/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: `${SYSTEM_PROMPT}\n\nДанные о пользователе:\n${context || 'нет данных'}` }],
-        },
-        contents: toGeminiContents([...history, { role: 'user', content: message }]),
-        generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema: RESPONSE_SCHEMA,
-          temperature: 0.8,
-        },
-      }),
-    });
-    if (!geminiRes.ok) {
-      const text = await geminiRes.text();
-      console.error('Gemini error', geminiRes.status, text.slice(0, 500));
-      // Текст ошибки Google отдаём клиенту: в нём нет ключа, а без него не понять, что сломалось.
-      let reason = text;
-      try { reason = JSON.parse(text)?.error?.message || text; } catch { /* не JSON */ }
-      return res.status(502).json({
-        error: geminiRes.status === 429 ? 'ai_busy' : 'ai_error',
-        detail: `Gemini ${geminiRes.status}: ${String(reason).slice(0, 200)}`,
+  let failure;
+  for (const model of models) {
+    try {
+      const geminiRes = await fetch(`${GEMINI_URL}/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: requestBody,
       });
+      if (!geminiRes.ok) {
+        const text = await geminiRes.text();
+        console.error('Gemini error', model, geminiRes.status, text.slice(0, 500));
+        // Текст ошибки Google отдаём клиенту: в нём нет ключа, а без него не понять, что сломалось.
+        let reason = text;
+        try { reason = JSON.parse(text)?.error?.message || text; } catch { /* не JSON */ }
+        failure = {
+          error: RETRYABLE.includes(geminiRes.status) ? 'ai_busy' : 'ai_error',
+          detail: `Gemini ${geminiRes.status}: ${String(reason).slice(0, 200)}`,
+        };
+        if (RETRYABLE.includes(geminiRes.status)) continue;
+        break;
+      }
+      data = await geminiRes.json();
+      answer = parseGeminiResponse(data);
+      failure = null;
+      break;
+    } catch (err) {
+      console.error('Gemini request failed', model, err);
+      failure = { error: 'ai_error', detail: String(err?.message || err).slice(0, 200) };
     }
-    data = await geminiRes.json();
-    answer = parseGeminiResponse(data);
-  } catch (err) {
-    console.error('Gemini request failed', err);
-    return res.status(502).json({ error: 'ai_error', detail: String(err?.message || err).slice(0, 200) });
   }
+  if (failure) return res.status(502).json(failure);
   if (!answer) {
     const why = data?.promptFeedback?.blockReason || data?.candidates?.[0]?.finishReason || 'пустой ответ';
     return res.status(502).json({ error: 'ai_empty', detail: `Gemini: ${why}` });
