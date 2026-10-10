@@ -165,6 +165,20 @@ describe('/api/chat', () => {
     const res = await call({});
     expect(res.statusCode).toBe(502);
     expect(res.body.error).toBe('ai_busy');
+    expect(res.body.detail).toBe('Gemini 429: quota');
     expect(db.inserted).toBeNull();
+  });
+
+  it('пустой ответ -> 502 с причиной, падение -> 500', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [] } }] }) })));
+    const res = await call({});
+    expect(res.statusCode).toBe(502);
+    expect(res.body).toEqual({ error: 'ai_empty', detail: 'Gemini: MAX_TOKENS' });
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => { throw new Error('bad json'); } })));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect((await call({})).body.detail).toBe('bad json');
+    const crashed = await call({ headers: null });
+    expect(crashed.statusCode).toBe(500);
+    expect(crashed.body.error).toBe('server_error');
   });
 });
