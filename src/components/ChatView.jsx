@@ -17,6 +17,7 @@ const ERROR_TEXT = {
   daily_limit: `На сегодня лимит (${CHAT_DAILY_LIMIT} сообщений) исчерпан. Возвращайся завтра.`,
   ai_busy: 'ИИ сейчас перегружен. Попробуй через минуту.',
   bad_message: 'Сообщение пустое или слишком длинное.',
+  timeout: 'ИИ думал слишком долго, сервер оборвал запрос. Попробуй ещё раз.',
 };
 const errorText = (code) => ERROR_TEXT[code] || 'Не получилось получить ответ. Попробуй ещё раз.';
 
@@ -52,7 +53,7 @@ export default function ChatView() {
       .limit(200)
       .then(({ data, error: loadError }) => {
         if (cancelled) return;
-        if (loadError) setError('Не удалось загрузить историю чата.');
+        if (loadError) setError({ text: 'Не удалось загрузить историю чата.', detail: loadError.message });
         else setMessages((data || []).map((m) => ({ ...m, tasks: sanitizeTasks(m.tasks) })));
         setLoadingHistory(false);
       });
@@ -84,7 +85,10 @@ export default function ChatView() {
         body: JSON.stringify({ message, context }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'ai_error');
+      if (!res.ok) {
+        const code = data.error || (res.status === 504 ? 'timeout' : 'ai_error');
+        throw Object.assign(new Error(code), { detail: data.detail || `HTTP ${res.status}` });
+      }
       setMessages((prev) => [
         ...prev,
         { id: createId(), role: 'assistant', content: data.reply, tasks: sanitizeTasks(data.tasks) },
@@ -93,7 +97,8 @@ export default function ChatView() {
       // Вопрос не сохранился — убираем его и возвращаем текст в поле ввода.
       setMessages((prev) => prev.filter((m) => m.id !== tempId));
       setInput(message);
-      setError(errorText(err.message));
+      // Техническая причина мелким шрифтом: по ней видно, что именно сломалось.
+      setError({ text: errorText(err.message), detail: err.detail });
     } finally {
       setSending(false);
     }
@@ -125,7 +130,7 @@ export default function ChatView() {
   const clearHistory = async () => {
     if (!window.confirm('Удалить всю переписку с наставником?')) return;
     const { error: delError } = await supabase.from('chat_messages').delete().eq('user_id', user.id);
-    if (delError) setError('Не удалось очистить историю.');
+    if (delError) setError({ text: 'Не удалось очистить историю.', detail: delError.message });
     else setMessages([]);
   };
 
@@ -202,7 +207,12 @@ export default function ChatView() {
         <div ref={bottomRef} />
       </div>
 
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {error && (
+        <div role="alert" className="text-sm text-red-600">
+          <p>{error.text}</p>
+          {error.detail && <p className="text-xs text-gray-500 mt-0.5 break-words">{error.detail}</p>}
+        </div>
+      )}
 
       <div className="flex gap-2 overflow-x-auto pb-1 -mb-1">
         {QUICK_PROMPTS.map((q) => (
