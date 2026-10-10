@@ -518,3 +518,55 @@ begin
     where id = auth.uid();
 end;
 $$;
+
+-- ============================================================
+--  ЭТАП 6: ИИ-ЧАТ
+--  История переписки с ИИ-помощником. Ответы ИИ пишет серверная функция
+--  /api/chat (Vercel) от имени пользователя, поэтому хватает обычного RLS.
+-- ============================================================
+
+create table if not exists public.chat_messages (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  role       text not null check (role in ('user', 'assistant')),
+  content    text not null check (char_length(content) between 1 and 8000),
+  -- Задания, которые предложил ИИ (кнопки «Добавить» в чате).
+  tasks      jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists chat_messages_user_time_idx on public.chat_messages (user_id, created_at);
+
+alter table public.chat_messages enable row level security;
+drop policy if exists "chat_select" on public.chat_messages;
+drop policy if exists "chat_insert" on public.chat_messages;
+drop policy if exists "chat_delete" on public.chat_messages;
+create policy "chat_select" on public.chat_messages
+  for select using (auth.uid() = user_id);
+create policy "chat_insert" on public.chat_messages
+  for insert with check (auth.uid() = user_id);
+-- Очистить историю можно, переписать — нет.
+create policy "chat_delete" on public.chat_messages
+  for delete using (auth.uid() = user_id);
+revoke update on public.chat_messages from anon, authenticated;
+
+-- Сброс данных чистит и чат.
+create or replace function public.reset_my_data()
+returns void
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'not authenticated';
+  end if;
+  delete from public.chat_messages where user_id = auth.uid();
+  delete from public.moods         where user_id = auth.uid();
+  delete from public.completions   where user_id = auth.uid();
+  delete from public.items         where user_id = auth.uid();
+  delete from public.folders       where user_id = auth.uid();
+  update public.profiles
+    set total_xp = 0, avatar = null, background = null
+    where id = auth.uid();
+end;
+$$;

@@ -15,6 +15,7 @@ const Settings = lazy(() => import('./components/Settings'));
 const AchievementsView = lazy(() => import('./components/AchievementsView'));
 const FocusView = lazy(() => import('./components/FocusView'));
 const AnalyticsView = lazy(() => import('./components/AnalyticsView'));
+const ChatView = lazy(() => import('./components/ChatView'));
 import NotificationToast from './components/NotificationToast';
 import MobileBottomNav from './components/MobileBottomNav';
 import MobileProfileModal from './components/MobileProfileModal';
@@ -141,6 +142,7 @@ function AppShell() {
       />
       <Route path="/focus" element={<FocusView />} />
       <Route path="/analytics" element={<AnalyticsView />} />
+      <Route path="/chat" element={<ChatView />} />
       <Route path="/calendar" element={<Calendar userId={user?.id} />} />
       <Route path="/ideas" element={<Ideas userId={user?.id} />} />
       <Route
