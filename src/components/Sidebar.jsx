@@ -4,6 +4,7 @@ import {
   IconHome,
   IconTimer,
   IconChart,
+  IconChat,
   IconCalendar,
   IconIdeas,
   IconAchievements,
@@ -15,6 +16,7 @@ const NAV_ITEMS = [
   { view: 'tasks', title: 'Главная', Icon: IconHome },
   { view: 'focus', title: 'Фокус', Icon: IconTimer },
   { view: 'analytics', title: 'Аналитика', Icon: IconChart },
+  { view: 'chat', title: 'ИИ-наставник', Icon: IconChat },
   { view: 'calendar', title: 'Календарь', Icon: IconCalendar },
   { view: 'ideas', title: 'Идеи', Icon: IconIdeas },
   { view: 'achievements', title: 'Достижения', Icon: IconAchievements },
@@ -177,7 +179,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
           <div className="flex-1"></div>
 
           {/* Bottom Navigation - Expanded */}
-          <div className="flex justify-center gap-3 pt-4 border-t border-gray-300/30">
+          <div className="grid grid-cols-4 gap-2 justify-items-center pt-4 border-t border-gray-300/30">
             <NavButtons activeView={activeView} onViewChange={onViewChange} />
           </div>
         </div>
