@@ -2,6 +2,7 @@ import React from 'react';
 import {
   IconHome,
   IconTimer,
+  IconChart,
   IconCalendar,
   IconIdeas,
   IconAchievements,
@@ -12,6 +13,7 @@ export default function MobileBottomNav({ activeView, onViewChange }) {
   const navItems = [
     { id: 'tasks', label: 'Задачи', icon: IconHome },
     { id: 'focus', label: 'Фокус', icon: IconTimer },
+    { id: 'analytics', label: 'Анализ', icon: IconChart },
     { id: 'calendar', label: 'Календарь', icon: IconCalendar },
     { id: 'ideas', label: 'Идеи', icon: IconIdeas },
     { id: 'achievements', label: 'Награды', icon: IconAchievements },
@@ -35,7 +37,7 @@ export default function MobileBottomNav({ activeView, onViewChange }) {
             key={item.id}
             type="button"
             onClick={() => onViewChange(item.id)}
-            className={`flex flex-col items-center justify-center py-1 px-1 rounded-2xl transition-all duration-200 min-w-[52px] ${
+            className={`flex flex-col items-center justify-center py-1 px-0.5 rounded-2xl transition-all duration-200 min-w-[46px] ${
               isActive
                 ? 'text-purple-700 font-semibold scale-105'
                 : 'text-gray-500 hover:text-gray-800'
