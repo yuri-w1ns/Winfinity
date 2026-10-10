@@ -160,13 +160,27 @@ describe('/api/chat', () => {
   });
 
   it('ошибка Gemini -> 502, переписка не сохраняется', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 429, text: async () => 'quota' })));
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    const fetchMock = vi.fn(async () => ({ ok: false, status: 429, text: async () => 'quota' }));
+    vi.stubGlobal('fetch', fetchMock);
     const res = await call({});
+    expect(fetchMock).toHaveBeenCalledTimes(3); // перебрали все запасные модели
     expect(res.statusCode).toBe(502);
     expect(res.body.error).toBe('ai_busy');
     expect(res.body.detail).toBe('Gemini 429: quota');
     expect(db.inserted).toBeNull();
+  });
+
+  it('перегрузка основной модели -> отвечает запасная', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const fetchMock = vi.fn(async (url) => (url.includes('gemini-flash-latest')
+      ? { ok: false, status: 503, text: async () => JSON.stringify({ error: { message: 'high demand' } }) }
+      : { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"reply":"ok","tasks":[]}' }] } }] }) }));
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await call({});
+    expect(res.statusCode).toBe(200);
+    expect(res.body.reply).toBe('ok');
+    expect(fetchMock.mock.calls[1][0]).toContain('gemini-2.5-flash:generateContent');
   });
 
   it('пустой ответ -> 502 с причиной, падение -> 500', async () => {
