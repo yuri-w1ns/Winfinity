@@ -13,6 +13,15 @@ import {
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 export default async function handler(req, res) {
+  try {
+    return await handle(req, res);
+  } catch (err) {
+    console.error('chat handler crashed', err);
+    return res.status(500).json({ error: 'server_error', detail: String(err?.message || err).slice(0, 200) });
+  }
+}
+
+async function handle(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'method_not_allowed' });
@@ -51,7 +60,7 @@ export default async function handler(req, res) {
     .select('id', { count: 'exact', head: true })
     .eq('role', 'user')
     .gte('created_at', since);
-  if (countError) return res.status(500).json({ error: 'db_error' });
+  if (countError) return res.status(500).json({ error: 'db_error', detail: countError.message });
   if ((count ?? 0) >= CHAT_DAILY_LIMIT) {
     return res.status(429).json({ error: 'daily_limit', limit: CHAT_DAILY_LIMIT });
   }
@@ -62,12 +71,13 @@ export default async function handler(req, res) {
     .select('role, content')
     .order('created_at', { ascending: false })
     .limit(CHAT_HISTORY_FOR_MODEL);
-  if (historyError) return res.status(500).json({ error: 'db_error' });
+  if (historyError) return res.status(500).json({ error: 'db_error', detail: historyError.message });
   const history = (recent || []).reverse();
 
   // 5. Запрос к Gemini.
   const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
   let answer;
+  let data;
   try {
     const geminiRes = await fetch(`${GEMINI_URL}/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
@@ -81,20 +91,30 @@ export default async function handler(req, res) {
           responseMimeType: 'application/json',
           responseSchema: RESPONSE_SCHEMA,
           temperature: 0.8,
-          maxOutputTokens: 2048,
         },
       }),
     });
     if (!geminiRes.ok) {
-      console.error('Gemini error', geminiRes.status, (await geminiRes.text()).slice(0, 500));
-      return res.status(502).json({ error: geminiRes.status === 429 ? 'ai_busy' : 'ai_error' });
+      const text = await geminiRes.text();
+      console.error('Gemini error', geminiRes.status, text.slice(0, 500));
+      // Текст ошибки Google отдаём клиенту: в нём нет ключа, а без него не понять, что сломалось.
+      let reason = text;
+      try { reason = JSON.parse(text)?.error?.message || text; } catch { /* не JSON */ }
+      return res.status(502).json({
+        error: geminiRes.status === 429 ? 'ai_busy' : 'ai_error',
+        detail: `Gemini ${geminiRes.status}: ${String(reason).slice(0, 200)}`,
+      });
     }
-    answer = parseGeminiResponse(await geminiRes.json());
+    data = await geminiRes.json();
+    answer = parseGeminiResponse(data);
   } catch (err) {
     console.error('Gemini request failed', err);
-    return res.status(502).json({ error: 'ai_error' });
+    return res.status(502).json({ error: 'ai_error', detail: String(err?.message || err).slice(0, 200) });
   }
-  if (!answer) return res.status(502).json({ error: 'ai_empty' });
+  if (!answer) {
+    const why = data?.promptFeedback?.blockReason || data?.candidates?.[0]?.finishReason || 'пустой ответ';
+    return res.status(502).json({ error: 'ai_empty', detail: `Gemini: ${why}` });
+  }
 
   // 6. Сохраняем вопрос и ответ. Ответ на 1 мс позже — чтобы порядок в истории был стабильным.
   const now = Date.now();
