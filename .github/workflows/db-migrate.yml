@@ -31,5 +31,23 @@ jobs:
             echo "::warning::Секрет SUPABASE_DB_URL не задан — schema.sql не применён. Запусти его вручную в Supabase SQL Editor."
             exit 0
           fi
-          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 --single-transaction -q -f supabase/schema.sql
+          # Разбираем строку сами: если в пароле есть ? # @ / и т.п., psql
+          # не может разобрать её как URI. Пароль = всё между первым ":" после
+          # имени пользователя и ПОСЛЕДНИМ "@" — так спецсимволы не мешают.
+          eval "$(python3 - <<'PY'
+          import os, re, shlex
+          url = os.environ["SUPABASE_DB_URL"].strip()
+          m = re.match(r"^postgres(?:ql)?://(.+)@([^@/]+?)(?::(\d+))?/([^?]*)", url, re.S)
+          if not m:
+              raise SystemExit("SUPABASE_DB_URL не похож на postgresql://user:password@host:port/db")
+          creds, host, port, db = m.groups()
+          user, _, password = creds.partition(":")
+          print(f"echo ::add-mask::{shlex.quote(password)}")
+          for k, v in {"PGUSER": user, "PGPASSWORD": password, "PGHOST": host,
+                       "PGPORT": port or "5432", "PGDATABASE": db or "postgres"}.items():
+              print(f"export {k}={shlex.quote(v)}")
+          PY
+          )"
+          export PGSSLMODE=require
+          psql -v ON_ERROR_STOP=1 --single-transaction -q -f supabase/schema.sql
           echo "schema.sql применён"
