@@ -3,6 +3,7 @@ import StatBars from './StatBars';
 import {
   IconHome,
   IconTimer,
+  IconChart,
   IconCalendar,
   IconIdeas,
   IconAchievements,
@@ -13,6 +14,7 @@ import {
 const NAV_ITEMS = [
   { view: 'tasks', title: 'Главная', Icon: IconHome },
   { view: 'focus', title: 'Фокус', Icon: IconTimer },
+  { view: 'analytics', title: 'Аналитика', Icon: IconChart },
   { view: 'calendar', title: 'Календарь', Icon: IconCalendar },
   { view: 'ideas', title: 'Идеи', Icon: IconIdeas },
   { view: 'achievements', title: 'Достижения', Icon: IconAchievements },
