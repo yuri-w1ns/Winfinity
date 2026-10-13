@@ -109,7 +109,7 @@ function AppShell() {
   const { userStats } = useGamification(tasks, goals, plans, totalXP, userName);
 
   // Achievements Hook (привязан к пользователю)
-  const { unlockedAchievements, newlyUnlocked, clearNotification, allAchievements } = useAchievements(userStats, user?.id);
+  const { unlockedAchievements, newlyUnlocked, clearNotification, allAchievements } = useAchievements(userStats);
 
   // Таймер помодоро идёт и засчитывает фокус на любой странице.
   usePomodoroTicker();
@@ -143,8 +143,8 @@ function AppShell() {
       <Route path="/focus" element={<FocusView />} />
       <Route path="/analytics" element={<AnalyticsView />} />
       <Route path="/chat" element={<ChatView />} />
-      <Route path="/calendar" element={<Calendar userId={user?.id} />} />
-      <Route path="/ideas" element={<Ideas userId={user?.id} />} />
+      <Route path="/calendar" element={<Calendar />} />
+      <Route path="/ideas" element={<Ideas />} />
       <Route
         path="/settings"
         element={

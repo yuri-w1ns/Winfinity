@@ -1,30 +1,23 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createId } from '../utils/id';
+import { useAppStore } from '../store/useAppStore';
 
-const Ideas = ({ userId }) => {
-  const storageKey = userId ? `winfinity_notes_${userId}` : 'winfinity_notes';
-  const [notes, setNotes] = useState(() => {
-    const saved = localStorage.getItem(storageKey);
-    return saved ? JSON.parse(saved).map(note => ({
-      ...note,
-      createdAt: new Date(note.createdAt)
-    })) : [];
-  });
+// Идеи живут в общем хранилище: у гостя — в браузере, у аккаунта — в базе.
+const Ideas = () => {
+  const notes = useAppStore((s) => s.notes);
+  const setNotes = useAppStore((s) => s.setNotes);
   const [editingNote, setEditingNote] = useState(null);
   const [isCreatingNote, setIsCreatingNote] = useState(false);
   const [newNote, setNewNote] = useState({ title: '', content: '' });
-
-  useEffect(() => {
-    localStorage.setItem(storageKey, JSON.stringify(notes));
-  }, [notes, storageKey]);
 
 
   const addNote = () => {
     if (newNote.title.trim() && newNote.content.trim()) {
       setNotes([{
         id: createId(),
-        ...newNote,
-        createdAt: new Date()
+        title: newNote.title.trim(),
+        content: newNote.content,
+        createdAt: new Date().toISOString()
       }, ...notes]);
       setNewNote({ title: '', content: '' });
       setIsCreatingNote(false);
@@ -32,7 +25,7 @@ const Ideas = ({ userId }) => {
   };
 
   const deleteNote = (id) => {
-    setNotes(notes.filter(note => note.id !== id));
+    setNotes(prev => prev.filter(note => note.id !== id));
   };
 
   const startEditing = (note) => {
@@ -41,8 +34,8 @@ const Ideas = ({ userId }) => {
 
   const saveEdit = () => {
     if (editingNote && editingNote.title.trim() && editingNote.content.trim()) {
-      setNotes(notes.map(note => 
-        note.id === editingNote.id ? editingNote : note
+      setNotes(prev => prev.map(note =>
+        note.id === editingNote.id ? { ...editingNote, title: editingNote.title.trim() } : note
       ));
       setEditingNote(null);
     }
@@ -124,6 +117,7 @@ const Ideas = ({ userId }) => {
                 type="text"
                 placeholder="Заголовок..."
                 value={newNote.title}
+                maxLength={200}
                 onChange={(e) => setNewNote({ ...newNote, title: e.target.value })}
                 className="w-full mb-4 px-0 py-2 text-xl font-semibold bg-transparent border-none focus:outline-none placeholder:text-gray-300"
                 autoFocus
@@ -131,6 +125,7 @@ const Ideas = ({ userId }) => {
               <textarea
                 placeholder="Контент"
                 value={newNote.content}
+                maxLength={20000}
                 onChange={(e) => setNewNote({ ...newNote, content: e.target.value })}
                 className="w-full flex-1 px-0 py-2 text-sm bg-transparent border-none focus:outline-none placeholder:text-gray-400 resize-none"
                 rows={6}
@@ -189,12 +184,14 @@ const Ideas = ({ userId }) => {
                   <input
                     type="text"
                     value={editingNote.title}
+                    maxLength={200}
                     onChange={(e) => setEditingNote({ ...editingNote, title: e.target.value })}
                     className="w-full mb-4 px-0 py-2 text-xl font-semibold bg-transparent border-none focus:outline-none"
                     autoFocus
                   />
                   <textarea
                     value={editingNote.content}
+                    maxLength={20000}
                     onChange={(e) => setEditingNote({ ...editingNote, content: e.target.value })}
                     className="w-full flex-1 px-0 py-2 text-sm bg-transparent border-none focus:outline-none resize-none"
                     rows={6}
@@ -255,7 +252,7 @@ const Ideas = ({ userId }) => {
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                       </svg>
-                      <span>{note.createdAt.toLocaleDateString('ru-RU')}</span>
+                      <span>{new Date(note.createdAt).toLocaleDateString('ru-RU')}</span>
                     </div>
                   </div>
                 </>

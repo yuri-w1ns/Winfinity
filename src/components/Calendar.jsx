@@ -1,20 +1,23 @@
-import { useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import { createId } from '../utils/id';
+import { useAppStore } from '../store/useAppStore';
 
-const Calendar = ({ userId }) => {
-  const storageKey = userId ? `winfinity_calendar_events_${userId}` : 'winfinity_calendar_events';
+// События живут в общем хранилище плоским списком { id, day: 'YYYY-MM-DD', text, completed }:
+// у гостя — в браузере, у аккаунта — в базе.
+const Calendar = () => {
+  const eventList = useAppStore((s) => s.events);
+  const setEventList = useAppStore((s) => s.setEvents);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date().getDate());
-  const [events, setEvents] = useState(() => {
-    const saved = localStorage.getItem(storageKey);
-    return saved ? JSON.parse(saved) : {};
-  });
   const [editingEvent, setEditingEvent] = useState(null);
   const [newEventText, setNewEventText] = useState('');
-  
-  useEffect(() => {
-    localStorage.setItem(storageKey, JSON.stringify(events));
-  }, [events, storageKey]);
+
+  // Для отрисовки удобнее словарь «день -> события».
+  const events = useMemo(() => {
+    const byDay = {};
+    for (const e of eventList) (byDay[e.day] ||= []).push(e);
+    return byDay;
+  }, [eventList]);
 
 
   const daysInMonth = new Date(
@@ -69,42 +72,32 @@ const Calendar = ({ userId }) => {
            currentDate.getFullYear() === today.getFullYear();
   };
 
-  const getDateKey = (day) => {
-    return `${currentDate.getFullYear()}-${currentDate.getMonth()}-${day}`;
-  };
+  const getDateKey = (day) =>
+    `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
   const addEvent = () => {
     if (newEventText.trim()) {
       const key = getDateKey(selectedDate);
       const newEvent = {
         id: createId(),
-        text: newEventText.trim(),
-        completed: false
+        day: key,
+        text: newEventText.trim().slice(0, 500),
+        completed: false,
+        createdAt: new Date().toISOString()
       };
-      setEvents(prev => ({
-        ...prev,
-        [key]: [...(prev[key] || []), newEvent]
-      }));
+      setEventList(prev => [...prev, newEvent]);
       setNewEventText('');
     }
   };
 
   const deleteEvent = (eventId) => {
-    const key = getDateKey(selectedDate);
-    setEvents(prev => ({
-      ...prev,
-      [key]: prev[key].filter(e => e.id !== eventId)
-    }));
+    setEventList(prev => prev.filter(e => e.id !== eventId));
   };
 
   const toggleEvent = (eventId) => {
-    const key = getDateKey(selectedDate);
-    setEvents(prev => ({
-      ...prev,
-      [key]: prev[key].map(e => 
-        e.id === eventId ? { ...e, completed: !e.completed } : e
-      )
-    }));
+    setEventList(prev => prev.map(e =>
+      e.id === eventId ? { ...e, completed: !e.completed } : e
+    ));
   };
 
   const startEditing = (event) => {
@@ -113,13 +106,9 @@ const Calendar = ({ userId }) => {
 
   const saveEdit = () => {
     if (editingEvent && editingEvent.text.trim()) {
-      const key = getDateKey(selectedDate);
-      setEvents(prev => ({
-        ...prev,
-        [key]: prev[key].map(e => 
-          e.id === editingEvent.id ? { ...e, text: editingEvent.text.trim() } : e
-        )
-      }));
+      setEventList(prev => prev.map(e =>
+        e.id === editingEvent.id ? { ...e, text: editingEvent.text.trim().slice(0, 500) } : e
+      ));
       setEditingEvent(null);
     }
   };
@@ -331,6 +320,7 @@ const Calendar = ({ userId }) => {
                             <input
                               type="text"
                               value={editingEvent.text}
+                              maxLength={500}
                               onChange={(e) => setEditingEvent({ ...editingEvent, text: e.target.value })}
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') saveEdit();
@@ -420,6 +410,7 @@ const Calendar = ({ userId }) => {
             <input
               type="text"
               value={newEventText}
+              maxLength={500}
               onChange={(e) => setNewEventText(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && addEvent()}
               placeholder="Новое событие..."
