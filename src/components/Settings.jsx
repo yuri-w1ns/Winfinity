@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { useAuth } from '../context/authContext';
 import { resetUserData } from '../lib/resetData';
+import { supabase } from '../lib/supabaseClient';
+import { uploadImage, removeOwnImage, MAX_UPLOAD_BYTES } from '../lib/imageUpload';
 
-// Картинки хранятся в профиле как data URL, поэтому ограничиваем размер:
-// иначе 10-мегабайтное фото раздувает строку в базе и грузится при каждом входе.
+// У аккаунта картинки уходят файлами в Storage (см. imageUpload.js).
+// У гостя (или если Storage недоступен) — хранятся в профиле как data URL,
+// поэтому там размер ограничен: иначе огромная строка грузится при каждом входе.
 const MAX_AVATAR_BYTES = 512 * 1024;
 const MAX_BACKGROUND_BYTES = 2 * 1024 * 1024;
 
@@ -55,13 +58,42 @@ const Settings = ({
         '/icon/logo-wins.png'
     ];
 
+    const canUseStorage = Boolean(supabase && user && !user.isDemo);
+    const [uploading, setUploading] = useState(false);
+
+    // Сначала пробуем Storage, при ошибке — старый способ (картинка в профиле).
+    const handleImage = async (file, kind, maxInlineBytes, previous, apply) => {
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+            alert('Можно загрузить только изображение.');
+            return;
+        }
+        if (canUseStorage) {
+            if (file.size > MAX_UPLOAD_BYTES) {
+                alert(`Файл слишком большой. Максимум ${MAX_UPLOAD_BYTES / 1024 / 1024} МБ.`);
+                return;
+            }
+            setUploading(true);
+            try {
+                apply(await uploadImage(file, user.id, kind));
+                removeOwnImage(previous, user.id);
+                return;
+            } catch (err) {
+                console.warn('Storage недоступен, сохраняю картинку в профиле:', err);
+            } finally {
+                setUploading(false);
+            }
+        }
+        readImageFile(file, maxInlineBytes, apply);
+    };
+
     const handleImageUpload = (e) => {
-        readImageFile(e.target.files[0], MAX_BACKGROUND_BYTES, setBackgroundImage);
+        handleImage(e.target.files[0], 'background', MAX_BACKGROUND_BYTES, backgroundImage, setBackgroundImage);
         e.target.value = '';
     };
 
     const handleAvatarUpload = (e) => {
-        readImageFile(e.target.files[0], MAX_AVATAR_BYTES, setUserAvatar);
+        handleImage(e.target.files[0], 'avatar', MAX_AVATAR_BYTES, userAvatar, setUserAvatar);
         e.target.value = '';
     };
 
@@ -159,6 +191,7 @@ const Settings = ({
                                             type="file"
                                             accept="image/*"
                                             onChange={handleAvatarUpload}
+                                            disabled={uploading}
                                             className="hidden"
                                         />
                                     </label>
@@ -265,13 +298,14 @@ const Settings = ({
                     {/* Upload Custom Image */}
                     <div className="mb-6">
                         <label className="text-sm font-medium text-gray-600 block mb-3">
-                            Загрузить свою картинку
+                            {uploading ? 'Загружаю картинку…' : 'Загрузить свою картинку'}
                         </label>
                         <div className="relative">
                             <input
                                 type="file"
                                 accept="image/*"
                                 onChange={handleImageUpload}
+                                disabled={uploading}
                                 id="bg-upload"
                                 className="hidden"
                             />

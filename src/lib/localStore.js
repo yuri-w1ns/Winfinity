@@ -25,4 +25,7 @@ export const GUEST_KEYS = {
   profile: 'winfinity_guest_profile',
   completions: 'winfinity_guest_completions',
   moods: 'winfinity_guest_moods',
+  events: 'winfinity_guest_events',
+  notes: 'winfinity_guest_notes',
+  achievements: 'winfinity_guest_achievements',
 };

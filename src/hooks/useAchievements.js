@@ -1,10 +1,14 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useLocalStorage } from './useLocalStorage';
+import { useAppStore } from '../store/useAppStore';
 import { ACHIEVEMENTS } from '../data/achievementsList';
 
-export function useAchievements(userStats, userId) {
-    const storageKey = userId ? `winfinity_achievements_${userId}` : 'unlockedAchievements';
-    const [unlockedAchievements, setUnlockedAchievements] = useLocalStorage(storageKey, []);
+// Открытые достижения хранятся в общем хранилище и синхронизируются с базой.
+export function useAchievements(userStats) {
+    const unlockedAchievements = useAppStore((s) => s.achievements);
+    const unlockAchievements = useAppStore((s) => s.unlockAchievements);
+    // Пока данные грузятся, список открытых пуст — без этой проверки
+    // при каждом входе всплывали бы уведомления о давно полученных наградах.
+    const loading = useAppStore((s) => s.loading);
     const [newlyUnlocked, setNewlyUnlocked] = useState(null);
     const timerRef = useRef(null);
 
@@ -27,7 +31,7 @@ export function useAchievements(userStats, userId) {
 
     // Функция проверки достижений
     const checkAchievements = useCallback(() => {
-        if (!userStats) return;
+        if (!userStats || loading) return;
 
         const newUnlocks = [];
 
@@ -38,7 +42,7 @@ export function useAchievements(userStats, userId) {
         });
 
         if (newUnlocks.length > 0) {
-            setUnlockedAchievements(prev => [...prev, ...newUnlocks]);
+            unlockAchievements(newUnlocks);
 
             // Показываем последнее полученное достижение
             const lastUnlockedId = newUnlocks[newUnlocks.length - 1];
@@ -51,11 +55,11 @@ export function useAchievements(userStats, userId) {
                 timerRef.current = null;
             }, 5000);
         }
-    }, [userStats, unlockedAchievements, setUnlockedAchievements]);
+    }, [userStats, loading, unlockedAchievements, unlockAchievements]);
 
     // Проверка при каждом изменении статов (userStats мемоизирован в useGamification,
     // поэтому эффект срабатывает только когда статы реально поменялись).
-    // setState здесь — осознанно: синхронизируем открытые достижения с localStorage.
+    // setState здесь — осознанно: показываем уведомление о новом достижении.
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         checkAchievements();
