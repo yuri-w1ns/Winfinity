@@ -570,3 +570,97 @@ begin
     where id = auth.uid();
 end;
 $$;
+
+-- ============================================================
+--  ЭТАП 7: КАЛЕНДАРЬ, ИДЕИ И ДОСТИЖЕНИЯ В БАЗЕ, КАРТИНКИ В STORAGE
+--  Раньше эти данные жили только в браузере: с другого устройства их не было.
+-- ============================================================
+
+create table if not exists public.calendar_events (
+  id         uuid primary key,
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  day        date not null,
+  text       text not null check (char_length(text) between 1 and 500),
+  completed  boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists calendar_events_user_day_idx on public.calendar_events (user_id, day);
+
+create table if not exists public.notes (
+  id         uuid primary key,
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  title      text not null check (char_length(title) between 1 and 200),
+  content    text not null check (char_length(content) between 1 and 20000),
+  created_at timestamptz not null default now()
+);
+create index if not exists notes_user_time_idx on public.notes (user_id, created_at);
+
+-- Открытые достижения: одна строка на достижение.
+create table if not exists public.achievements (
+  user_id        uuid not null references auth.users (id) on delete cascade,
+  achievement_id text not null check (char_length(achievement_id) between 1 and 64),
+  unlocked_at    timestamptz not null default now(),
+  primary key (user_id, achievement_id)
+);
+
+alter table public.calendar_events enable row level security;
+alter table public.notes           enable row level security;
+alter table public.achievements    enable row level security;
+drop policy if exists "calendar_events_own" on public.calendar_events;
+drop policy if exists "notes_own" on public.notes;
+drop policy if exists "achievements_own" on public.achievements;
+create policy "calendar_events_own" on public.calendar_events
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "notes_own" on public.notes
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "achievements_own" on public.achievements
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Аватар и фон — файлами в Storage, а в профиле только ссылка.
+-- Каждый пишет только в свою папку avatars/<user_id>/. Если Storage недоступен
+-- (например, у роли нет прав), блок не валит весь скрипт: приложение тогда
+-- просто продолжит хранить картинки в профиле, как раньше.
+do $$
+begin
+  if exists (select 1 from information_schema.schemata where schema_name = 'storage') then
+    insert into storage.buckets (id, name, public)
+      values ('avatars', 'avatars', true)
+      on conflict (id) do nothing;
+    drop policy if exists "avatars_insert_own" on storage.objects;
+    drop policy if exists "avatars_select_own" on storage.objects;
+    drop policy if exists "avatars_delete_own" on storage.objects;
+    create policy "avatars_insert_own" on storage.objects for insert to authenticated
+      with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+    create policy "avatars_select_own" on storage.objects for select to authenticated
+      using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+    create policy "avatars_delete_own" on storage.objects for delete to authenticated
+      using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+  end if;
+exception when others then
+  raise notice 'Storage не настроен: %', sqlerrm;
+end
+$$;
+
+-- Сброс данных чистит и новые таблицы.
+create or replace function public.reset_my_data()
+returns void
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'not authenticated';
+  end if;
+  delete from public.achievements    where user_id = auth.uid();
+  delete from public.notes           where user_id = auth.uid();
+  delete from public.calendar_events where user_id = auth.uid();
+  delete from public.chat_messages   where user_id = auth.uid();
+  delete from public.moods           where user_id = auth.uid();
+  delete from public.completions     where user_id = auth.uid();
+  delete from public.items           where user_id = auth.uid();
+  delete from public.folders         where user_id = auth.uid();
+  update public.profiles
+    set total_xp = 0, avatar = null, background = null
+    where id = auth.uid();
+end;
+$$;

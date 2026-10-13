@@ -3,7 +3,11 @@ import { supabase } from '../lib/supabaseClient';
 import {
   itemToRow, rowToItem, folderToRow, rowToFolder, syncCollection,
   completionToRow, rowToCompletion, moodToRow, rowToMood,
+  eventToRow, rowToEvent, noteToRow, rowToNote,
 } from '../lib/dbSync';
+import {
+  legacyKeys, legacyEventsToList, legacyNotesToList, legacyAchievementsToList, mergeById,
+} from '../lib/legacyLocal';
 import { completionForItem, findMissedHabitPenalties } from '../lib/completions';
 import { readJSON, writeJSON, GUEST_KEYS } from '../lib/localStore';
 
@@ -32,6 +36,9 @@ const emptyData = {
   folders: [],
   completions: [], // журнал выполнений (основа привычек, характеристик и аналитики)
   moods: [], // настроение по дням: { day, mood 1..5, energy 1..5, note }
+  events: [], // календарь: { id, day 'YYYY-MM-DD', text, completed, createdAt }
+  notes: [], // идеи: { id, title, content, createdAt }
+  achievements: [], // id открытых достижений
   userName: '',
   totalXP: 0,
   userAvatar: null,
@@ -68,6 +75,16 @@ const sortBySavedOrder = (folders, order) => {
   };
   return [...folders].sort((a, b) => pos(a.id) - pos(b.id));
 };
+
+// Первый найденный старый ключ localStorage с данными (см. legacyKeys).
+const readLegacy = (keys) => {
+  for (const key of keys) {
+    const value = readJSON(key, null);
+    if (value != null) return value;
+  }
+  return null;
+};
+const removeKeys = (keys) => keys.forEach((key) => localStorage.removeItem(key));
 
 // Цепочка фоновых записей (см. runSync).
 let syncQueue = Promise.resolve();
@@ -127,9 +144,21 @@ export const useAppStore = create((set, get) => ({
         completions = migrateGuestCompletions(safeItems);
         writeJSON(GUEST_KEYS.completions, completions);
       }
+      // Календарь, идеи и достижения гостя: новый ключ, а если его нет — старый формат.
+      const legacy = legacyKeys(user.id);
+      const guestList = (key, legacyKeyList, convert) => {
+        const saved = readJSON(key, null);
+        if (Array.isArray(saved)) return saved;
+        const converted = convert(readLegacy(legacyKeyList));
+        writeJSON(key, converted);
+        return converted;
+      };
       set({
         ...applyItems(safeItems),
         completions,
+        events: guestList(GUEST_KEYS.events, legacy.events, legacyEventsToList),
+        notes: guestList(GUEST_KEYS.notes, legacy.notes, legacyNotesToList),
+        achievements: guestList(GUEST_KEYS.achievements, legacy.achievements, legacyAchievementsToList),
         moods: Array.isArray(moods) ? moods : [],
         folders: Array.isArray(folders) ? folders : [],
         userName: profile.name || defaultName,
@@ -142,23 +171,30 @@ export const useAppStore = create((set, get) => ({
       return;
     }
 
-    const [itemsRes, foldersRes, profileRes, completionsRes, moodsRes] = await Promise.all([
+    const [itemsRes, foldersRes, profileRes, completionsRes, moodsRes, eventsRes, notesRes, achievementsRes] = await Promise.all([
       fetchAll(() => supabase.from('items').select('*').order('sort_order', { ascending: true })),
       supabase.from('folders').select('*').order('created_at', { ascending: true }),
       supabase.from('profiles').select('name, total_xp, avatar, background').eq('id', user.id).maybeSingle(),
       fetchAll(() => supabase.from('completions').select('*').order('completed_at', { ascending: true })),
       fetchAll(() => supabase.from('moods').select('*').order('day', { ascending: true })),
+      fetchAll(() => supabase.from('calendar_events').select('*').order('created_at', { ascending: true })),
+      fetchAll(() => supabase.from('notes').select('*').order('created_at', { ascending: false })),
+      supabase.from('achievements').select('achievement_id'),
     ]);
 
     // Пока грузили, пользователь мог выйти или смениться — тогда результат не нужен.
     if (get().user?.id !== user.id) return;
 
-    const error = itemsRes.error || foldersRes.error || profileRes.error || completionsRes.error || moodsRes.error;
+    const error = itemsRes.error || foldersRes.error || profileRes.error || completionsRes.error || moodsRes.error
+      || eventsRes.error || notesRes.error || achievementsRes.error;
     const profile = profileRes.data || {};
     set({
       ...applyItems((itemsRes.data || []).map(rowToItem)),
       completions: (completionsRes.data || []).map(rowToCompletion),
       moods: (moodsRes.data || []).map(rowToMood),
+      events: (eventsRes.data || []).map(rowToEvent),
+      notes: (notesRes.data || []).map(rowToNote),
+      achievements: (achievementsRes.data || []).map((r) => r.achievement_id),
       folders: sortBySavedOrder(
         (foldersRes.data || []).map(rowToFolder),
         readJSON(folderOrderKey(user.id), null),
@@ -170,8 +206,45 @@ export const useAppStore = create((set, get) => ({
       loading: false,
       syncError: error ? `Не удалось загрузить данные: ${error.message}` : null,
     });
-    // Штрафы считаем только по полностью загруженным данным.
-    if (!error) get().applyMissedHabitPenalties();
+    // Штрафы и перенос старых данных — только по полностью загруженным данным.
+    if (!error) {
+      get().applyMissedHabitPenalties();
+      get().importLegacyLocalData();
+    }
+  },
+
+  // Разовый перенос календаря, идей и достижений из localStorage в базу.
+  // Старые ключи удаляем только после успешной записи.
+  importLegacyLocalData: () => {
+    const { user, runSync } = get();
+    const keys = legacyKeys(user.id);
+    const events = legacyEventsToList(readLegacy(keys.events));
+    const notes = legacyNotesToList(readLegacy(keys.notes));
+    const achievements = legacyAchievementsToList(readLegacy(keys.achievements))
+      .filter((id) => !get().achievements.includes(id));
+    if (!events.length && !notes.length && !achievements.length) {
+      removeKeys([...keys.events, ...keys.notes, ...keys.achievements]);
+      return;
+    }
+    set({
+      events: mergeById(get().events, events),
+      notes: mergeById(get().notes, notes),
+      achievements: [...get().achievements, ...achievements],
+    });
+    runSync(async () => {
+      const writes = [
+        events.length && supabase.from('calendar_events').upsert(events.map((e) => eventToRow(e, user.id))),
+        notes.length && supabase.from('notes').upsert(notes.map((n) => noteToRow(n, user.id))),
+        achievements.length && supabase.from('achievements').upsert(
+          achievements.map((id) => ({ user_id: user.id, achievement_id: id })),
+          { onConflict: 'user_id,achievement_id', ignoreDuplicates: true },
+        ),
+      ].filter(Boolean);
+      for (const { error } of await Promise.all(writes)) {
+        if (error) throw new Error(`Перенос старых данных: ${error.message}`);
+      }
+      removeKeys([...keys.events, ...keys.notes, ...keys.achievements]);
+    });
   },
 
   // ---------- Задачи / цели / планы ----------
@@ -278,6 +351,46 @@ export const useAppStore = create((set, get) => ({
     }
     runSync(() =>
       supabase.from('moods').upsert(moodToRow(entry, user.id), { onConflict: 'user_id,day' })
+        .then(({ error }) => { if (error) throw error; }),
+    );
+  },
+
+  // ---------- Календарь и идеи ----------
+  // Работают как setState: значение или функция (prev) => next. В базу уходит только разница.
+  setEvents: (valueOrFn) => get().setSimpleCollection('events', 'calendar_events', eventToRow, valueOrFn),
+  setNotes: (valueOrFn) => get().setSimpleCollection('notes', 'notes', noteToRow, valueOrFn),
+
+  setSimpleCollection: (key, table, toRow, valueOrFn) => {
+    const prev = get()[key];
+    const next = typeof valueOrFn === 'function' ? valueOrFn(prev) : valueOrFn;
+    if (next === prev) return;
+    set({ [key]: next });
+    const { user, isLocal, runSync } = get();
+    if (!user) return;
+    if (isLocal) {
+      writeJSON(GUEST_KEYS[key], next);
+      return;
+    }
+    runSync(() => syncCollection(table, prev, next, (x) => toRow(x, user.id)));
+  },
+
+  // ---------- Достижения ----------
+  // Открытое достижение остаётся навсегда. Повтор с другого устройства база молча пропустит.
+  unlockAchievements: (ids) => {
+    const fresh = ids.filter((id) => !get().achievements.includes(id));
+    if (!fresh.length) return;
+    set({ achievements: [...get().achievements, ...fresh] });
+    const { user, isLocal, runSync } = get();
+    if (!user) return;
+    if (isLocal) {
+      writeJSON(GUEST_KEYS.achievements, get().achievements);
+      return;
+    }
+    runSync(() =>
+      supabase.from('achievements')
+        .upsert(fresh.map((id) => ({ user_id: user.id, achievement_id: id })), {
+          onConflict: 'user_id,achievement_id', ignoreDuplicates: true,
+        })
         .then(({ error }) => { if (error) throw error; }),
     );
   },

@@ -133,3 +133,28 @@ export async function syncCollection(table, prev, next, toRow) {
     if (error) throw new Error(`[${table}] удаление: ${error.message}`);
   }
 }
+
+// Событие календаря: код <-> база. day — 'YYYY-MM-DD'.
+export const eventToRow = (e, userId) => ({
+  id: e.id,
+  user_id: userId,
+  day: e.day,
+  text: e.text,
+  completed: !!e.completed,
+  created_at: e.createdAt ?? new Date().toISOString(),
+});
+export const rowToEvent = (r) => ({
+  id: r.id, day: r.day, text: r.text, completed: r.completed, createdAt: r.created_at,
+});
+
+// Заметка-идея: код <-> база.
+export const noteToRow = (n, userId) => ({
+  id: n.id,
+  user_id: userId,
+  title: n.title,
+  content: n.content,
+  created_at: n.createdAt ?? new Date().toISOString(),
+});
+export const rowToNote = (r) => ({
+  id: r.id, title: r.title, content: r.content, createdAt: r.created_at,
+});

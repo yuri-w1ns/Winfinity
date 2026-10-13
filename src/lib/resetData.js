@@ -18,9 +18,10 @@ export async function resetUserData(user) {
   const ownKeys = [
     ...Object.values(GUEST_KEYS),
     `winfinity_folder_order_${user.id}`,
-    `winfinity_calendar_events_${user.id}`,
-    `winfinity_notes_${user.id}`,
-    `winfinity_achievements_${user.id}`,
+    // Старые ключи (до этапа 7), если перенос в базу ещё не прошёл.
+    `winfinity_calendar_events_${user.id}`, 'winfinity_calendar_events',
+    `winfinity_notes_${user.id}`, 'winfinity_notes',
+    `winfinity_achievements_${user.id}`, 'unlockedAchievements',
     'winfinity_pomodoro',
     'winfinity_pomodoro_last_recorded',
   ];
