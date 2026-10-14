@@ -88,7 +88,10 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
 
       {/* ===== EXPANDED STATE ===== */}
       {isExpanded && (
-        <div className="flex flex-col flex-1 overflow-hidden">
+        <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          {/* Профиль и статы прокручиваются, а меню всегда видно внизу:
+              на ноутбуке высотой 900px нижний ряд кнопок раньше обрезался. */}
+          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
           {/* User Profile */}
           <div className="flex flex-col items-center mb-4 mt-8">
             <div className="w-28 h-28 rounded-full bg-gradient-to-br from-gray-400 to-gray-600 flex items-center justify-center border-4 border-white/40 shadow-lg overflow-hidden">
@@ -175,11 +178,10 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
             </div>
           </div>
 
-          {/* Spacer */}
-          <div className="flex-1"></div>
+          </div>
 
           {/* Bottom Navigation - Expanded */}
-          <div className="grid grid-cols-4 gap-2 justify-items-center pt-4 border-t border-gray-300/30">
+          <div className="flex-shrink-0 grid grid-cols-4 gap-2 justify-items-center pt-4 border-t border-gray-300/30">
             <NavButtons activeView={activeView} onViewChange={onViewChange} />
           </div>
         </div>
@@ -187,7 +189,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
 
       {/* ===== COLLAPSED STATE ===== */}
       {!isExpanded && (
-        <div className="flex flex-col items-center flex-1">
+        <div className="flex flex-col items-center flex-1 min-h-0 overflow-y-auto custom-scrollbar">
           {/* Mini Avatar */}
           <div className="flex flex-col items-center mt-10 mb-4">
             <div className="w-12 h-12 rounded-full bg-gradient-to-br from-gray-400 to-gray-600 flex items-center justify-center border-2 border-white/40 shadow-lg overflow-hidden">
