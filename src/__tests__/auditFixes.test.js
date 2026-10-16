@@ -69,3 +69,36 @@ describe('правка подзадачи обычной задачи', () => {
     expect(useAppStore.getState().tasks[0].subtasks[0].title).toBe('808 и драмы');
   });
 });
+
+describe('экономика XP в хранилище', () => {
+  beforeEach(async () => {
+    localStorage.clear();
+    await useAppStore.getState().load(null);
+    await useAppStore.getState().load(guest);
+  });
+
+  it('сверх дневного потолка запись даёт 0 XP', async () => {
+    const { DAILY_XP_CAP } = await import('../lib/gameRules');
+    const day = localDay();
+    const add = (xp) => useAppStore.getState().addCompletion({ id: crypto.randomUUID(), kind: 'done', questId: 'q', day, xp });
+    add(DAILY_XP_CAP - 10);
+    add(40);
+    add(40);
+    const xps = useAppStore.getState().completions.map((c) => c.xp);
+    expect(xps).toEqual([DAILY_XP_CAP - 10, 10, 0]);
+    expect(useAppStore.getState().totalXP).toBe(DAILY_XP_CAP);
+  });
+
+  it('штрафы за пропущенные привычки попадают в отчёт «пока тебя не было»', () => {
+    const created = new Date();
+    created.setDate(created.getDate() - 3);
+    useAppStore.getState().setItems('tasks', [{ ...habit([]), createdAt: created.toISOString(), xpReward: 20 }]);
+    useAppStore.getState().applyMissedHabitPenalties();
+    const report = useAppStore.getState().awayReport;
+    expect(report.missed).toBeGreaterThan(0);
+    expect(report.xp).toBe(-10 * report.missed);
+    expect(report.habits).toEqual(['Зарядка']);
+    useAppStore.getState().dismissAwayReport();
+    expect(useAppStore.getState().awayReport).toBeNull();
+  });
+});

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IconClose } from '../Icons';
-import { clampXP, clampStatBonus, TITLE_MAX_LENGTH, XP_MIN, XP_MAX, STAT_BONUS_MIN, STAT_BONUS_MAX } from '../../lib/gameRules';
+import { TITLE_MAX_LENGTH, TASK_SIZES, DEFAULT_TASK_SIZE, sizeForXP } from '../../lib/gameRules';
 
 const DEFAULT_ICONS = ['🎯', '✅', '📋', '💡', '🚀', '⭐', '🔥', '💪', '📝', '💼', '🏆', '📚', '🎓', '⚡'];
 
@@ -43,12 +43,15 @@ export default function TaskModal({
     title: initialData?.title || '',
     icon: initialData?.icon || defaultIcon,
     statType: initialData?.statType || 'strength',
-    statBonus: initialData?.statBonus ?? 3,
-    xpReward: initialData?.xpReward ?? 15,
+    size: sizeForXP(initialData?.xpReward ?? 20).id,
     repeatDays: initialData?.repeatDays ?? [],
   }));
 
   if (!isOpen) return null;
+
+  // У выполненной разовой задачи награду не меняем (иначе: выполнил на 10 XP,
+  // поменял на 40, снял и снова отметил). То же правило проверяет MainContent.
+  const rewardLocked = Boolean(initialData?.completed && !initialData?.repeatDays?.length);
 
   // Спецсимволы НЕ вырезаем: React сам экранирует текст при выводе,
   // а Supabase передаёт значения параметрами, так что инъекции здесь нет.
@@ -65,6 +68,7 @@ export default function TaskModal({
     e.preventDefault();
     if (!formData.title.trim()) return;
 
+    const size = TASK_SIZES.find((s) => s.id === formData.size) ?? DEFAULT_TASK_SIZE;
     // Отдаём только редактируемые поля: в initialData могут быть вычисленные
     // для экрана значения (например, «выполнено сегодня» у привычки).
     onSave({
@@ -72,8 +76,8 @@ export default function TaskModal({
       title: formData.title.trim(),
       icon: formData.icon.trim() || defaultIcon,
       statType: formData.statType,
-      statBonus: clampStatBonus(formData.statBonus),
-      xpReward: clampXP(formData.xpReward),
+      xpReward: size.xp,
+      statBonus: size.statBonus,
       repeatDays: formData.repeatDays.length ? formData.repeatDays : null,
     });
     onClose();
@@ -191,84 +195,38 @@ export default function TaskModal({
             </div>
           </div>
 
-          {/* Бонус и награда XP с возможностью прямого ввода числа */}
-          <div className="grid grid-cols-2 gap-3 pt-1">
-            <div className="p-3 bg-gray-50 rounded-xl border border-gray-200">
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-medium text-gray-600">
-                  Бонус характеристики
-                </label>
-                <div className="flex items-center gap-1">
-                  <span className="text-xs font-bold text-purple-600">+</span>
-                  <input
-                    type="number"
-                    min={STAT_BONUS_MIN}
-                    max={STAT_BONUS_MAX}
-                    value={formData.statBonus}
-                    // Зажимаем в диапазон при выходе из поля: если делать это на каждое
-                    // нажатие, стёртое поле сразу превращается в «1», а «25» в «100».
-                    onChange={(e) => setFormData(prev => ({ ...prev, statBonus: e.target.value }))}
-                    onBlur={() => setFormData(prev => ({ ...prev, statBonus: clampStatBonus(prev.statBonus) }))}
-                    className="w-14 px-1.5 py-0.5 text-center text-xs font-bold bg-white border border-gray-300 rounded-md focus:outline-none focus:border-purple-500 text-purple-700"
-                    title="Введите любое значение бонуса"
-                  />
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5">
-                {[1, 3, 5, 10].map((bonus) => (
+          {/* Размер задачи вместо ручного ввода XP: награду нельзя накрутить */}
+          <div>
+            <label className="text-sm font-medium text-gray-600 block mb-2">Размер</label>
+            <div role="radiogroup" aria-label="Размер" className="grid grid-cols-3 gap-2">
+              {TASK_SIZES.map((size) => {
+                const isSelected = formData.size === size.id;
+                return (
                   <button
-                    key={bonus}
+                    key={size.id}
                     type="button"
-                    onClick={() => setFormData(prev => ({ ...prev, statBonus: bonus }))}
-                    className={`flex-1 py-1 text-xs font-semibold rounded-lg transition-all ${
-                      Number(formData.statBonus) === bonus
-                        ? 'bg-purple-600 text-white shadow-sm'
-                        : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
+                    role="radio"
+                    aria-checked={isSelected}
+                    disabled={rewardLocked}
+                    onClick={() => setFormData(prev => ({ ...prev, size: size.id }))}
+                    className={`p-2.5 rounded-xl border-2 text-left transition-all disabled:cursor-not-allowed ${
+                      isSelected
+                        ? 'bg-purple-50 border-purple-400 shadow-sm'
+                        : 'bg-gray-50 border-gray-200 hover:bg-gray-100 disabled:opacity-50'
                     }`}
                   >
-                    +{bonus}
+                    <span className="block text-sm font-semibold text-gray-800">{size.label}</span>
+                    <span className="block text-[11px] text-gray-500">{size.hint}</span>
+                    <span className="block mt-1 text-xs font-bold text-blue-600">
+                      {size.xp} XP <span className="text-purple-600">· +{size.statBonus}</span>
+                    </span>
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
-
-            <div className="p-3 bg-gray-50 rounded-xl border border-gray-200">
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-medium text-gray-600">
-                  Опыт (XP)
-                </label>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    min={XP_MIN}
-                    max={XP_MAX}
-                    step="1"
-                    value={formData.xpReward}
-                    onChange={(e) => setFormData(prev => ({ ...prev, xpReward: e.target.value }))}
-                    onBlur={() => setFormData(prev => ({ ...prev, xpReward: clampXP(prev.xpReward) }))}
-                    className="w-16 px-1.5 py-0.5 text-center text-xs font-bold bg-white border border-gray-300 rounded-md focus:outline-none focus:border-blue-500 text-blue-700"
-                    title="Введите любое значение опыта"
-                  />
-                  <span className="text-[10px] text-gray-400 font-semibold">XP</span>
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5">
-                {[10, 20, 35, 50].map((xp) => (
-                  <button
-                    key={xp}
-                    type="button"
-                    onClick={() => setFormData(prev => ({ ...prev, xpReward: xp }))}
-                    className={`flex-1 py-1 text-xs font-semibold rounded-lg transition-all ${
-                      Number(formData.xpReward) === xp
-                        ? 'bg-blue-600 text-white shadow-sm'
-                        : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
-                    }`}
-                  >
-                    {xp}
-                  </button>
-                ))}
-              </div>
-            </div>
+            {rewardLocked && (
+              <p className="text-[11px] text-gray-400 mt-1.5">Задача уже выполнена: награду не меняем.</p>
+            )}
           </div>
 
           {/* Повтор: превращает задачу в привычку (только для задач) */}

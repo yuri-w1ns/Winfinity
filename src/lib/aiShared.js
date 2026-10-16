@@ -11,6 +11,8 @@ export const CHAT_DAILY_LIMIT = 40;      // сообщений пользова�
 export const CHAT_HISTORY_FOR_MODEL = 20; // сколько последних реплик отдаём модели
 export const AI_TASKS_MAX = 5;
 export const AI_STAT_KEYS = ['health', 'strength', 'mind', 'success'];
+// Награды размеров задачи: маленькая, обычная, большая (TASK_SIZES в gameRules).
+export const AI_TASK_XP = [10, 20, 40];
 
 // Задания от ИИ превращаем в безопасные значения: модель может ошибиться
 // или её могут уговорить вернуть мусор.
@@ -20,11 +22,12 @@ export function sanitizeTasks(tasks) {
     .filter((t) => t && typeof t.title === 'string' && t.title.trim())
     .slice(0, AI_TASKS_MAX)
     .map((t) => {
-      const xp = Math.round(Number(t.xp));
+      const xp = Number(t.xp);
       return {
         title: t.title.trim().slice(0, 200),
         statType: AI_STAT_KEYS.includes(t.statType) ? t.statType : 'mind',
-        xp: Number.isFinite(xp) ? Math.min(50, Math.max(5, xp)) : 15,
+        // Награда — только один из размеров задачи (как TASK_SIZES в gameRules).
+        xp: Number.isFinite(xp) ? AI_TASK_XP.reduce((a, b) => (Math.abs(b - xp) < Math.abs(a - xp) ? b : a)) : 20,
       };
     });
 }
@@ -35,7 +38,7 @@ export const SYSTEM_PROMPT = `Ты — ИИ-наставник в Winfinity, RPG
 - По-русски, на «ты», коротко и по делу (обычно 2–6 предложений), можно с лёгким юмором. Честно: если план слабый — скажи.
 - Опирайся на данные о пользователе ниже. Не выдумывай факты, которых там нет.
 - Когда просят задания (или они явно уместны), предложи 1–5 конкретных выполнимых за день заданий в поле tasks. Подтягивай слабые и падающие характеристики, учитывай цели и настроение. В тексте ответа задания не дублируй списком — только коротко объясни выбор.
-- xp: 5–15 для лёгкого, 20–30 для среднего, 40–50 для тяжёлого задания. statType: health, strength, mind или success.
+- xp: 10 для лёгкого (до 15 минут), 20 для среднего (до часа), 40 для тяжёлого задания. statType: health, strength, mind или success.
 - Если задания не нужны — верни пустой массив tasks.
 - Ты не врач и не психолог: при тревожных сигналах мягко посоветуй обратиться к специалисту.
 
