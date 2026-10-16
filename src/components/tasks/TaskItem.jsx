@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IconCheck, IconEdit, IconTrash, IconPlus } from '../Icons';
+import { STATS } from '../../data/stats';
 
 export default function TaskItem({
   item,
-  statTypes = [],
   onToggle,
   onDelete,
   onStartEdit,
@@ -29,7 +29,7 @@ export default function TaskItem({
 
   const subtasks = item.subtasks || [];
   const completedSubsCount = subtasks.filter(s => s.completed).length;
-  const currentStat = statTypes.find(s => s.id === item.statType);
+  const currentStat = STATS.find((s) => s.id === item.statType);
 
   const handleCreateSubtask = (e) => {
     e.preventDefault();

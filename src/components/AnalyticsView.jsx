@@ -8,18 +8,12 @@ import {
 } from '../lib/analytics';
 import { parseDay } from '../lib/gameRules';
 import { moodEmoji } from '../data/moods';
+import { STATS } from '../data/stats';
 
 const PERIODS = [
   { days: 7, label: '7 дней' },
   { days: 30, label: '30 дней' },
   { days: 90, label: '90 дней' },
-];
-
-const STATS = [
-  { key: 'health', label: 'Здоровье', icon: '❤️', color: '#ef4444' },
-  { key: 'strength', label: 'Сила', icon: '💪', color: '#f97316' },
-  { key: 'mind', label: 'Разум', icon: '🧠', color: '#8b5cf6' },
-  { key: 'success', label: 'Успех', icon: '🌟', color: '#eab308' },
 ];
 
 const cardClass = 'p-4 rounded-2xl border border-white/80 shadow-[0_4px_16px_rgba(0,0,0,0.05)]';
@@ -177,12 +171,12 @@ export default function AnalyticsView() {
             <Card title="Куда шла прокачка">
               <div className="space-y-2.5">
                 {STATS.map((st) => (
-                  <div key={st.key} className="flex items-center gap-3">
+                  <div key={st.id} className="flex items-center gap-3">
                     <span className="w-24 text-sm text-gray-600 flex-shrink-0">{st.icon} {st.label}</span>
                     <div className="flex-1 h-2.5 rounded-full bg-gray-200/70 overflow-hidden">
-                      <div className="h-full rounded-full" style={{ width: `${(data.stats[st.key] / statMax) * 100}%`, background: st.color }} />
+                      <div className="h-full rounded-full" style={{ width: `${(data.stats[st.id] / statMax) * 100}%`, background: st.hex }} />
                     </div>
-                    <span className="w-10 text-right text-sm font-semibold text-gray-700 tabular-nums">+{data.stats[st.key]}</span>
+                    <span className="w-10 text-right text-sm font-semibold text-gray-700 tabular-nums">+{data.stats[st.id]}</span>
                   </div>
                 ))}
               </div>

@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabaseClient';
 import { uploadImage, removeOwnImage, MAX_UPLOAD_BYTES, IMAGE_ACCEPT, isAllowedImage } from '../lib/imageUpload';
 import { DEFAULT_BACKGROUND, useAppStore } from '../store/useAppStore';
 import Mascot, { MASCOT_NAME } from './onboarding/Mascot';
+import { getInitials } from '../utils/initials';
 
 // У аккаунта картинки уходят файлами в Storage (см. imageUpload.js).
 // У гостя (или если Storage недоступен) — хранятся в профиле как data URL,
@@ -26,12 +27,6 @@ const readImageFile = (file, maxBytes, onLoad) => {
     const reader = new FileReader();
     reader.onloadend = () => onLoad(reader.result);
     reader.readAsDataURL(file);
-};
-
-const getInitials = (name) => {
-    if (!name || typeof name !== 'string') return 'W';
-    const trimmed = name.trim();
-    return trimmed.length > 0 ? trimmed[0].toUpperCase() : 'W';
 };
 
 const Settings = ({

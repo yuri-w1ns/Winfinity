@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { IconClose } from '../Icons';
 import { TITLE_MAX_LENGTH, TASK_SIZES, DEFAULT_TASK_SIZE, sizeForXP } from '../../lib/gameRules';
+import { STATS } from '../../data/stats';
+import Modal from '../ui/Modal';
 
 const DEFAULT_ICONS = ['🎯', '✅', '📋', '💡', '🚀', '⭐', '🔥', '💪', '📝', '💼', '🏆', '📚', '🎓', '⚡'];
 
@@ -32,7 +33,6 @@ export default function TaskModal({
   onSave,
   initialData = null,
   activeTab = 'tasks',
-  statTypes = [],
   folders = [],
 }) {
   const isEditing = Boolean(initialData?.id);
@@ -89,235 +89,218 @@ export default function TaskModal({
 
   const entityTitle = activeTab === 'goals' ? 'цель' : activeTab === 'tasks' ? 'задачу' : 'план';
 
-  return createPortal(
-    <div
-      className="fixed inset-0 bg-black/45 backdrop-blur-md flex items-center justify-center z-[9999] p-4 sm:p-6"
-      onClick={onClose}
-      style={{ animation: 'modalFadeIn 0.25s ease-out' }}
-    >
-      <div
-        className="w-full max-w-lg max-h-[90dvh] overflow-y-auto custom-scrollbar px-5 pt-5 sm:px-7 sm:pt-7"
-        style={{
-          background: 'rgba(255, 255, 255, 0.97)',
-          borderRadius: '24px',
-          border: '1px solid rgba(255, 255, 255, 0.95)',
-          boxShadow: '0 25px 70px rgba(0, 0, 0, 0.3)',
-          animation: 'modalSlideIn 0.25s ease-out',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between mb-5">
-          <h3 className="text-xl font-bold text-gray-800">
-            {isEditing ? `Редактировать ${entityTitle}` : `Создать ${entityTitle}`}
-          </h3>
+  return (
+    <Modal onClose={onClose} label="Задача" className="w-full max-w-lg max-h-[90dvh] overflow-y-auto custom-scrollbar px-5 pt-5 sm:px-7 sm:pt-7 bg-white/[0.97] rounded-3xl border border-white/95 shadow-[0_25px_70px_rgba(0,0,0,0.3)]">
+      <div className="flex items-center justify-between mb-5">
+        <h3 className="text-xl font-bold text-gray-800">
+          {isEditing ? `Редактировать ${entityTitle}` : `Создать ${entityTitle}`}
+        </h3>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Закрыть"
+          className="w-10 h-10 -mr-2 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors"
+        >
+          <IconClose className="w-5 h-5" />
+        </button>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Выбор иконки */}
+        <div>
+          <label className="text-sm font-medium text-gray-600 block mb-2">Иконка</label>
+          <div className="flex items-start gap-3">
+            <div className="flex-shrink-0">
+              <input
+                type="text"
+                value={formData.icon}
+                onChange={handleCustomIconChange}
+                onFocus={(e) => e.target.select()}
+                placeholder="😀"
+                className="w-14 h-14 text-2xl text-center bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition-all cursor-pointer hover:bg-white"
+                title="Нажми и впиши свой эмодзи (один символ)"
+              />
+              <p className="text-[10px] text-gray-400 text-center mt-1">Своя</p>
+            </div>
+
+            <div className="flex-1 min-w-0 grid grid-cols-7 gap-1 sm:gap-1.5">
+              {DEFAULT_ICONS.map((icon, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setFormData(prev => ({ ...prev, icon }))}
+                  className={`w-full aspect-square max-w-10 flex items-center justify-center text-lg sm:text-xl rounded-lg transition-all ${
+                    formData.icon === icon
+                      ? 'bg-purple-100 border-2 border-purple-400 scale-105 shadow-sm'
+                      : 'bg-gray-100 hover:bg-gray-200 border border-transparent'
+                  }`}
+                >
+                  {icon}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Название */}
+        <div>
+          <label className="text-sm font-medium text-gray-600 block mb-2">Название</label>
+          <input
+            type="text"
+            required
+            value={formData.title}
+            onChange={handleTitleChange}
+            className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-400 focus:bg-white transition-all placeholder:text-gray-400"
+            placeholder="Например, сделать бит"
+            maxLength={TITLE_MAX_LENGTH}
+            autoFocus
+          />
+        </div>
+
+        {/* RPG Характеристика */}
+        <div>
+          <label className="text-sm font-medium text-gray-600 block mb-2">
+            Какую характеристику развивает?
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            {STATS.map((stat) => {
+              const isSelected = formData.statType === stat.id;
+              return (
+                <button
+                  key={stat.id}
+                  type="button"
+                  onClick={() => setFormData(prev => ({ ...prev, statType: stat.id }))}
+                  className={`p-2.5 rounded-xl border-2 transition-all flex items-center gap-2.5 text-sm ${
+                    isSelected
+                      ? `${stat.chip} border-current shadow-sm scale-[1.02]`
+                      : 'bg-gray-50 border-gray-200 hover:bg-gray-100 text-gray-700'
+                  }`}
+                >
+                  <span className="text-xl">{stat.icon}</span>
+                  <span className="font-medium">{stat.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Размер задачи вместо ручного ввода XP: награду нельзя накрутить */}
+        <div>
+          <label className="text-sm font-medium text-gray-600 block mb-2">Размер</label>
+          <div role="radiogroup" aria-label="Размер" className="grid grid-cols-3 gap-2">
+            {TASK_SIZES.map((size) => {
+              const isSelected = formData.size === size.id;
+              return (
+                <button
+                  key={size.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  disabled={rewardLocked}
+                  onClick={() => setFormData(prev => ({ ...prev, size: size.id }))}
+                  className={`p-2 sm:p-2.5 min-w-0 rounded-xl border-2 text-left transition-all disabled:cursor-not-allowed ${
+                    isSelected
+                      ? 'bg-purple-50 border-purple-400 shadow-sm'
+                      : 'bg-gray-50 border-gray-200 hover:bg-gray-100 disabled:opacity-50'
+                  }`}
+                >
+                  <span className="block text-xs min-[400px]:text-[13px] sm:text-sm font-semibold text-gray-800 truncate">{size.label}</span>
+                  <span className="block text-[11px] text-gray-500">{size.hint}</span>
+                  <span className="block mt-1 text-xs font-bold text-blue-600">
+                    {size.xp} XP <span className="text-purple-600">· +{size.statBonus}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {rewardLocked && (
+            <p className="text-[11px] text-gray-400 mt-1.5">Задача уже выполнена: награду не меняем.</p>
+          )}
+        </div>
+
+        {/* Папка */}
+        {folders.length > 0 && (
+          <div>
+            <label htmlFor="task-folder" className="text-sm font-medium text-gray-600 block mb-2">Папка</label>
+            <select
+              id="task-folder"
+              value={formData.folder}
+              onChange={(e) => setFormData(prev => ({ ...prev, folder: e.target.value }))}
+              className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-400 focus:bg-white transition-all"
+            >
+              <option value="">Без папки</option>
+              {folders.map((f) => (
+                <option key={f.id} value={f.id}>{f.icon} {f.name}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {/* Повтор: превращает задачу в привычку (только для задач) */}
+        {activeTab === 'tasks' && (
+          <div className="p-3 bg-gray-50 rounded-xl border border-gray-200">
+            <label className="flex items-center justify-between gap-3 cursor-pointer">
+              <span className="text-xs font-medium text-gray-600">
+                🔁 Привычка — повторять
+                <span className="block text-[11px] font-normal text-gray-400">
+                  Каждое утро снова не отмечена. Пропуск снимает половину XP.
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                checked={formData.repeatDays.length > 0}
+                onChange={(e) => setFormData(prev => ({ ...prev, repeatDays: e.target.checked ? ALL_DAYS : [] }))}
+                className="w-4 h-4 accent-purple-600"
+              />
+            </label>
+            {formData.repeatDays.length > 0 && (
+              <div className="flex items-center gap-1 mt-2.5">
+                {WEEKDAYS.map((day) => {
+                  const active = formData.repeatDays.includes(day.value);
+                  return (
+                    <button
+                      key={day.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setFormData(prev => {
+                        const next = active
+                          ? prev.repeatDays.filter(d => d !== day.value)
+                          : [...prev.repeatDays, day.value];
+                        // Хотя бы один день должен остаться выбранным.
+                        return next.length ? { ...prev, repeatDays: next.sort() } : prev;
+                      })}
+                      className={`flex-1 py-1 text-xs font-semibold rounded-lg transition-all ${
+                        active
+                          ? 'bg-purple-600 text-white shadow-sm'
+                          : 'bg-white text-gray-500 hover:bg-gray-100 border border-gray-200'
+                      }`}
+                    >
+                      {day.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Кнопки сохранения: прилипают к низу, чтобы на телефоне не листать до них */}
+        <div className="sticky bottom-0 -mx-5 sm:-mx-7 px-5 sm:px-7 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-7 bg-white/95 flex items-center gap-3 border-t border-gray-100">
           <button
             type="button"
             onClick={onClose}
-            aria-label="Закрыть"
-            className="w-10 h-10 -mr-2 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors"
+            className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 font-medium text-sm rounded-xl transition-colors"
           >
-            <IconClose className="w-5 h-5" />
+            Отмена
+          </button>
+          <button
+            type="submit"
+            className="flex-1 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-medium text-sm rounded-xl shadow-md transition-all active:scale-[0.99]"
+          >
+            {isEditing ? 'Сохранить изменения' : 'Создать'}
           </button>
         </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Выбор иконки */}
-          <div>
-            <label className="text-sm font-medium text-gray-600 block mb-2">Иконка</label>
-            <div className="flex items-start gap-3">
-              <div className="flex-shrink-0">
-                <input
-                  type="text"
-                  value={formData.icon}
-                  onChange={handleCustomIconChange}
-                  onFocus={(e) => e.target.select()}
-                  placeholder="😀"
-                  className="w-14 h-14 text-2xl text-center bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition-all cursor-pointer hover:bg-white"
-                  title="Нажми и впиши свой эмодзи (один символ)"
-                />
-                <p className="text-[10px] text-gray-400 text-center mt-1">Своя</p>
-              </div>
-
-              <div className="flex-1 min-w-0 grid grid-cols-7 gap-1 sm:gap-1.5">
-                {DEFAULT_ICONS.map((icon, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => setFormData(prev => ({ ...prev, icon }))}
-                    className={`w-full aspect-square max-w-10 flex items-center justify-center text-lg sm:text-xl rounded-lg transition-all ${
-                      formData.icon === icon
-                        ? 'bg-purple-100 border-2 border-purple-400 scale-105 shadow-sm'
-                        : 'bg-gray-100 hover:bg-gray-200 border border-transparent'
-                    }`}
-                  >
-                    {icon}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Название */}
-          <div>
-            <label className="text-sm font-medium text-gray-600 block mb-2">Название</label>
-            <input
-              type="text"
-              required
-              value={formData.title}
-              onChange={handleTitleChange}
-              className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-400 focus:bg-white transition-all placeholder:text-gray-400"
-              placeholder="Например, сделать бит"
-              maxLength={TITLE_MAX_LENGTH}
-              autoFocus
-            />
-          </div>
-
-          {/* RPG Характеристика */}
-          <div>
-            <label className="text-sm font-medium text-gray-600 block mb-2">
-              Какую характеристику развивает?
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              {statTypes.map((stat) => {
-                const isSelected = formData.statType === stat.id;
-                return (
-                  <button
-                    key={stat.id}
-                    type="button"
-                    onClick={() => setFormData(prev => ({ ...prev, statType: stat.id }))}
-                    className={`p-2.5 rounded-xl border-2 transition-all flex items-center gap-2.5 text-sm ${
-                      isSelected
-                        ? `${stat.color} border-current shadow-sm scale-[1.02]`
-                        : 'bg-gray-50 border-gray-200 hover:bg-gray-100 text-gray-700'
-                    }`}
-                  >
-                    <span className="text-xl">{stat.icon}</span>
-                    <span className="font-medium">{stat.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Размер задачи вместо ручного ввода XP: награду нельзя накрутить */}
-          <div>
-            <label className="text-sm font-medium text-gray-600 block mb-2">Размер</label>
-            <div role="radiogroup" aria-label="Размер" className="grid grid-cols-3 gap-2">
-              {TASK_SIZES.map((size) => {
-                const isSelected = formData.size === size.id;
-                return (
-                  <button
-                    key={size.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    disabled={rewardLocked}
-                    onClick={() => setFormData(prev => ({ ...prev, size: size.id }))}
-                    className={`p-2 sm:p-2.5 min-w-0 rounded-xl border-2 text-left transition-all disabled:cursor-not-allowed ${
-                      isSelected
-                        ? 'bg-purple-50 border-purple-400 shadow-sm'
-                        : 'bg-gray-50 border-gray-200 hover:bg-gray-100 disabled:opacity-50'
-                    }`}
-                  >
-                    <span className="block text-xs min-[400px]:text-[13px] sm:text-sm font-semibold text-gray-800 truncate">{size.label}</span>
-                    <span className="block text-[11px] text-gray-500">{size.hint}</span>
-                    <span className="block mt-1 text-xs font-bold text-blue-600">
-                      {size.xp} XP <span className="text-purple-600">· +{size.statBonus}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            {rewardLocked && (
-              <p className="text-[11px] text-gray-400 mt-1.5">Задача уже выполнена: награду не меняем.</p>
-            )}
-          </div>
-
-          {/* Папка */}
-          {folders.length > 0 && (
-            <div>
-              <label htmlFor="task-folder" className="text-sm font-medium text-gray-600 block mb-2">Папка</label>
-              <select
-                id="task-folder"
-                value={formData.folder}
-                onChange={(e) => setFormData(prev => ({ ...prev, folder: e.target.value }))}
-                className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-400 focus:bg-white transition-all"
-              >
-                <option value="">Без папки</option>
-                {folders.map((f) => (
-                  <option key={f.id} value={f.id}>{f.icon} {f.name}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* Повтор: превращает задачу в привычку (только для задач) */}
-          {activeTab === 'tasks' && (
-            <div className="p-3 bg-gray-50 rounded-xl border border-gray-200">
-              <label className="flex items-center justify-between gap-3 cursor-pointer">
-                <span className="text-xs font-medium text-gray-600">
-                  🔁 Привычка — повторять
-                  <span className="block text-[11px] font-normal text-gray-400">
-                    Каждое утро снова не отмечена. Пропуск снимает половину XP.
-                  </span>
-                </span>
-                <input
-                  type="checkbox"
-                  checked={formData.repeatDays.length > 0}
-                  onChange={(e) => setFormData(prev => ({ ...prev, repeatDays: e.target.checked ? ALL_DAYS : [] }))}
-                  className="w-4 h-4 accent-purple-600"
-                />
-              </label>
-              {formData.repeatDays.length > 0 && (
-                <div className="flex items-center gap-1 mt-2.5">
-                  {WEEKDAYS.map((day) => {
-                    const active = formData.repeatDays.includes(day.value);
-                    return (
-                      <button
-                        key={day.value}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setFormData(prev => {
-                          const next = active
-                            ? prev.repeatDays.filter(d => d !== day.value)
-                            : [...prev.repeatDays, day.value];
-                          // Хотя бы один день должен остаться выбранным.
-                          return next.length ? { ...prev, repeatDays: next.sort() } : prev;
-                        })}
-                        className={`flex-1 py-1 text-xs font-semibold rounded-lg transition-all ${
-                          active
-                            ? 'bg-purple-600 text-white shadow-sm'
-                            : 'bg-white text-gray-500 hover:bg-gray-100 border border-gray-200'
-                        }`}
-                      >
-                        {day.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Кнопки сохранения: прилипают к низу, чтобы на телефоне не листать до них */}
-          <div className="sticky bottom-0 -mx-5 sm:-mx-7 px-5 sm:px-7 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-7 bg-white/95 flex items-center gap-3 border-t border-gray-100">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 font-medium text-sm rounded-xl transition-colors"
-            >
-              Отмена
-            </button>
-            <button
-              type="submit"
-              className="flex-1 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-medium text-sm rounded-xl shadow-md transition-all active:scale-[0.99]"
-            >
-              {isEditing ? 'Сохранить изменения' : 'Создать'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>,
-    document.body
+      </form>
+    </Modal>
   );
 }

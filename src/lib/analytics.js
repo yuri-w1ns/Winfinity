@@ -1,5 +1,6 @@
 import { localDay, addDays, parseDay, isDueOn, isHabit, STAT_KEYS } from './gameRules';
 import { isDone, isFocus } from './completions';
+import { STAT_NAMES } from '../data/stats';
 
 // ============================================================
 //  Аналитика: чистые функции над журналом выполнений и настроением.
@@ -117,7 +118,6 @@ export function moodImpact(completions, moods, days) {
   };
 }
 
-const STAT_NAMES = { health: 'Здоровье', strength: 'Сила', mind: 'Разум', success: 'Успех' };
 const ratio = (a, b) => (b > 0 ? a / b : null);
 const fmtRatio = (r) => r.toFixed(1).replace('.', ',');
 

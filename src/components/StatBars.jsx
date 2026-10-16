@@ -1,11 +1,8 @@
 import { IconHealth, IconStrength, IconMind, IconSuccess } from './Icons';
+import { STATS } from '../data/stats';
 
-const STATS = [
-  { key: 'health', label: 'Здоровье', Icon: IconHealth, color: 'from-red-400 to-red-600' },
-  { key: 'strength', label: 'Сила', Icon: IconStrength, color: 'from-orange-400 to-orange-600' },
-  { key: 'mind', label: 'Разум', Icon: IconMind, color: 'from-purple-400 to-purple-600' },
-  { key: 'success', label: 'Успех', Icon: IconSuccess, color: 'from-yellow-400 to-yellow-600' },
-];
+// Иконки-рисунки для полосок; названия и цвета — в data/stats.js.
+const ICONS = { health: IconHealth, strength: IconStrength, mind: IconMind, success: IconSuccess };
 
 const TREND = {
   up: { symbol: '↑', className: 'text-green-600', title: 'Растёт по сравнению с прошлой неделей' },
@@ -20,15 +17,16 @@ export default function StatBars({ userStats }) {
   return (
     <div className="space-y-3">
       {STATS.map((stat) => {
-        const value = userStats?.[stat.key] || {};
+        const value = userStats?.[stat.id] || {};
+        const Icon = ICONS[stat.id];
         const current = value.current || 0;
         const max = value.max || 100;
         const trend = TREND[value.trend];
         return (
-          <div key={stat.key}>
+          <div key={stat.id}>
             <div className="flex items-center justify-between text-xs text-gray-600 mb-1">
               <span className="flex items-center gap-1.5 font-medium">
-                <stat.Icon className="w-4 h-4" />
+                <Icon className="w-4 h-4" />
                 <span>{stat.label}</span>
                 {value.fading && (
                   <span className="text-[10px] font-semibold text-amber-600" title="Давно не было активности — характеристика тает">
@@ -45,7 +43,7 @@ export default function StatBars({ userStats }) {
             </div>
             <div className="h-2.5 bg-gray-200/50 rounded-full overflow-hidden shadow-inner">
               <div
-                className={`h-full bg-gradient-to-r ${stat.color} rounded-full transition-all duration-700`}
+                className={`h-full bg-gradient-to-r ${stat.bar} rounded-full transition-all duration-700`}
                 style={{ width: `${Math.min(100, (current / max) * 100)}%` }}
               />
             </div>

@@ -1,9 +1,9 @@
 import { useState, useMemo, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { TITLE_MAX_LENGTH } from '../lib/gameRules';
 import { createId } from '../utils/id';
 import { useShallow } from 'zustand/react/shallow';
 import { IconPlus, IconClose } from './Icons';
+import Modal from './ui/Modal';
 import { useAppStore } from '../store/useAppStore';
 
 const FOLDER_PRESET_ICONS = ['📁', '💼', '🚀', '📚', '🎯', '⭐', '💡', '🎨', '💻', '🎮', '🏠', '❤️', '🔥', '⚡'];
@@ -234,109 +234,100 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
       </div>
 
       {/* Модалка создания новой папки (в Portal для глобального центрирования) */}
-      {isAddingFolder && createPortal(
-        <div 
-          className="fixed inset-0 bg-black/45 backdrop-blur-md flex items-center justify-center z-[9999] p-4"
-          onClick={handleCancelFolder}
-        >
-          <div 
-            className="bg-white/95 backdrop-blur-xl rounded-2xl p-6 shadow-2xl border border-purple-200/50 w-88 max-w-sm animate-scale-in"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h4 className="text-lg font-bold text-gray-800">Новая папка</h4>
-              <button
-                type="button"
-                onClick={handleCancelFolder}
-                className="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors"
-              >
-                <IconClose className="w-5 h-5" />
-              </button>
-            </div>
-            
-            <div className="space-y-4">
-              {/* Поле для иконки с заготовленными вариантами */}
-              <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-2">Иконка папки</label>
-                <div className="flex items-center gap-3 mb-2.5">
-                  <input
-                    type="text"
-                    value={newFolderIcon}
-                    onChange={(e) => setNewFolderIcon(extractSingleEmoji(e.target.value) || '📁')}
-                    onFocus={(e) => e.target.select()}
-                    placeholder="📁"
-                    className="w-14 h-14 text-center text-3xl border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white/90 cursor-pointer"
-                    title="Нажми, чтобы сменить эмодзи"
-                  />
-                  <div className="text-xs text-gray-500 leading-relaxed">
-                    Выбери иконку ниже или впиши свою в поле
-                  </div>
-                </div>
-
-                {/* Сетка заготовок иконок */}
-                <div className="grid grid-cols-7 gap-1.5 p-2 bg-gray-50 rounded-xl border border-gray-200/80">
-                  {FOLDER_PRESET_ICONS.map((icon, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => setNewFolderIcon(icon)}
-                      className={`w-9 h-9 rounded-lg flex items-center justify-center text-xl transition-all ${
-                        newFolderIcon === icon
-                          ? 'bg-purple-100 border-2 border-purple-500 scale-110 shadow-sm'
-                          : 'bg-white hover:bg-gray-100 border border-gray-200'
-                      }`}
-                    >
-                      {icon}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Поле для названия */}
-              <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1.5">Название</label>
+      {isAddingFolder && (
+        <Modal onClose={handleCancelFolder} label="Новая папка" className="bg-white/95 backdrop-blur-xl rounded-2xl p-6 shadow-2xl border border-purple-200/50 w-88 max-w-sm">
+          <div className="flex items-center justify-between mb-4">
+            <h4 className="text-lg font-bold text-gray-800">Новая папка</h4>
+            <button
+              type="button"
+              onClick={handleCancelFolder}
+              className="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors"
+            >
+              <IconClose className="w-5 h-5" />
+            </button>
+          </div>
+          
+          <div className="space-y-4">
+            {/* Поле для иконки с заготовленными вариантами */}
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-2">Иконка папки</label>
+              <div className="flex items-center gap-3 mb-2.5">
                 <input
                   type="text"
-                  value={newFolderName}
-                  onChange={handleNameChange}
-                  maxLength={TITLE_MAX_LENGTH}
-                  placeholder="Название папки"
-                  className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white text-sm"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleCreateFolder(e);
-                    }
-                    if (e.key === 'Escape') {
-                      e.preventDefault();
-                      handleCancelFolder();
-                    }
-                  }}
-                  autoFocus
+                  value={newFolderIcon}
+                  onChange={(e) => setNewFolderIcon(extractSingleEmoji(e.target.value) || '📁')}
+                  onFocus={(e) => e.target.select()}
+                  placeholder="📁"
+                  className="w-14 h-14 text-center text-3xl border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white/90 cursor-pointer"
+                  title="Нажми, чтобы сменить эмодзи"
                 />
+                <div className="text-xs text-gray-500 leading-relaxed">
+                  Выбери иконку ниже или впиши свою в поле
+                </div>
+              </div>
+
+              {/* Сетка заготовок иконок */}
+              <div className="grid grid-cols-7 gap-1.5 p-2 bg-gray-50 rounded-xl border border-gray-200/80">
+                {FOLDER_PRESET_ICONS.map((icon, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setNewFolderIcon(icon)}
+                    className={`w-9 h-9 rounded-lg flex items-center justify-center text-xl transition-all ${
+                      newFolderIcon === icon
+                        ? 'bg-purple-100 border-2 border-purple-500 scale-110 shadow-sm'
+                        : 'bg-white hover:bg-gray-100 border border-gray-200'
+                    }`}
+                  >
+                    {icon}
+                  </button>
+                ))}
               </div>
             </div>
 
-            {/* Кнопки действий */}
-            <div className="flex gap-3 mt-6">
-              <button
-                type="button"
-                onClick={handleCancelFolder}
-                className="flex-1 px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-100 text-gray-700 text-sm font-medium transition-colors"
-              >
-                Отмена
-              </button>
-              <button
-                type="button"
-                onClick={handleCreateFolder}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-purple-600 text-white hover:bg-purple-700 text-sm font-semibold shadow-md transition-colors"
-              >
-                Создать
-              </button>
+            {/* Поле для названия */}
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1.5">Название</label>
+              <input
+                type="text"
+                value={newFolderName}
+                onChange={handleNameChange}
+                maxLength={TITLE_MAX_LENGTH}
+                placeholder="Название папки"
+                className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white text-sm"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleCreateFolder(e);
+                  }
+                  if (e.key === 'Escape') {
+                    e.preventDefault();
+                    handleCancelFolder();
+                  }
+                }}
+                autoFocus
+              />
             </div>
           </div>
-        </div>,
-        document.body
+
+          {/* Кнопки действий */}
+          <div className="flex gap-3 mt-6">
+            <button
+              type="button"
+              onClick={handleCancelFolder}
+              className="flex-1 px-4 py-2.5 rounded-xl border border-gray-300 hover:bg-gray-100 text-gray-700 text-sm font-medium transition-colors"
+            >
+              Отмена
+            </button>
+            <button
+              type="button"
+              onClick={handleCreateFolder}
+              className="flex-1 px-4 py-2.5 rounded-xl bg-purple-600 text-white hover:bg-purple-700 text-sm font-semibold shadow-md transition-colors"
+            >
+              Создать
+            </button>
+          </div>
+        </Modal>
       )}
 
       {/* Кнопка добавления папки (стиль совпадает со строкой поиска) */}
