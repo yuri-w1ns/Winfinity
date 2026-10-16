@@ -56,3 +56,28 @@ describe('правки после входа', () => {
     supabase.from = orig;
   });
 });
+
+describe('кэш профиля (без мигания дефолтного фона)', () => {
+  it('после загрузки профиль кладётся в кэш, а при следующем входе показывается сразу', async () => {
+    const user = { id: 'u2', email: 'cache@test.dev' };
+    localStorage.setItem('winfinity_profile_cache_u2', JSON.stringify({
+      userName: 'Кэш', totalXP: 120, userAvatar: 'https://x.test/a.png', backgroundImage: 'https://x.test/bg.jpg',
+    }));
+    const loading = useAppStore.getState().load(user);
+    // База ещё не ответила, а свой фон и аватар уже на месте.
+    expect(useAppStore.getState()).toMatchObject({
+      loading: true, userName: 'Кэш', userAvatar: 'https://x.test/a.png', backgroundImage: 'https://x.test/bg.jpg',
+    });
+    await loading;
+    // Ответ базы перезаписывает кэш свежими данными.
+    expect(useAppStore.getState().userName).toBe('W1ns');
+    expect(JSON.parse(localStorage.getItem('winfinity_profile_cache_u2')).userName).toBe('W1ns');
+  });
+
+  it('без кэша во время загрузки фон пустой, а не чужая дефолтная картинка', async () => {
+    const loading = useAppStore.getState().load({ id: 'u3', email: 'new@test.dev' });
+    expect(useAppStore.getState().backgroundImage).toBeNull();
+    await loading;
+    expect(useAppStore.getState().backgroundImage).toMatch(/^https:/);
+  });
+});

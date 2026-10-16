@@ -167,10 +167,10 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
   }, [tasks, goals, plans]);
 
   return (
-    <div className="w-full md:w-48 border-l border-gray-300/30 flex flex-col p-4 bg-white/30 backdrop-blur-md md:bg-white/20 overflow-hidden h-full">
+    <div className="w-full md:w-48 border-l border-gray-300/30 flex flex-col p-4 bg-white/30 md:bg-white/10 overflow-hidden h-full">
       <div className="flex items-center justify-between mb-3 flex-shrink-0">
         <h3 className="text-xs font-bold text-gray-700/90 uppercase tracking-wider drop-shadow-sm">
-          Folders
+          Папки
         </h3>
         {onCloseMobile && (
           <button
@@ -199,7 +199,7 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
                 onDragOver={handleDragOver(folder.id)}
                 onDragLeave={handleDragLeave(folder.id)}
                 onClick={() => handleCardClick(folder.id)}
-                className={`folder-card transition-all duration-200 p-3 rounded-xl border select-none cursor-grab active:cursor-grabbing ${
+                className={`folder-card p-3 rounded-xl border select-none cursor-grab active:cursor-grabbing ${
                   draggedFolderId === folder.id
                     ? 'opacity-40 scale-95 border-dashed border-purple-400 bg-purple-50/50 shadow-inner'
                     : dragOverFolderId === folder.id
@@ -209,7 +209,7 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
                 title="Нажмите и удерживайте, чтобы переместить папку"
               >
                 <div className="flex flex-col items-center text-center gap-2 pointer-events-none">
-                  <div className="w-12 h-12 rounded-xl bg-white/50 flex items-center justify-center text-2xl border border-gray-300/30 transition-all duration-300 group-hover:bg-purple-100/50 group-hover:border-purple-400/50">
+                  <div className="w-12 h-12 rounded-xl bg-white/50 flex items-center justify-center text-2xl border border-gray-300/30">
                     {folder.icon}
                   </div>
                   <span className="text-xs font-medium text-gray-700">
@@ -346,7 +346,6 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
         className="mt-4 p-3 rounded-2xl flex items-center justify-center gap-2.5 text-gray-700 hover:text-purple-700 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] shadow-sm hover:shadow-md flex-shrink-0 group relative overflow-hidden"
         style={{
           background: 'rgba(255, 255, 255, 0.55)',
-          backdropFilter: 'blur(12px)',
           border: '1px solid rgba(255, 255, 255, 0.8)',
           boxShadow: '0 4px 20px rgba(0, 0, 0, 0.05)',
         }}

@@ -25,7 +25,7 @@ export default function MobileBottomNav({ activeView, onViewChange }) {
   return (
     <nav
       aria-label="Мобильная навигация"
-      className="md:hidden flex items-center justify-around px-1 py-2 bg-white/75 backdrop-blur-2xl border-t border-white/60 shadow-[0_-4px_24px_rgba(0,0,0,0.07)] relative z-40 flex-shrink-0"
+      className="md:hidden flex items-center justify-around px-1 py-2 bg-white/70 border-t border-white/60 shadow-[0_-4px_24px_rgba(0,0,0,0.07)] relative z-40 flex-shrink-0"
       style={{
         paddingBottom: 'max(8px, env(safe-area-inset-bottom))',
       }}
