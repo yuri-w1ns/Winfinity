@@ -135,7 +135,7 @@ const Calendar = () => {
         >
           {/* Month Navigation */}
           <div className="flex items-center justify-between mb-4 sm:mb-8 px-1 sm:px-2 flex-shrink-0">
-            <button 
+            <button type="button" 
               onClick={prevMonth}
               className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 transition-all text-gray-400 hover:text-gray-600"
             >
@@ -154,7 +154,7 @@ const Calendar = () => {
               </h2>
             </div>
             
-            <button 
+            <button type="button" 
               onClick={nextMonth}
               className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 transition-all text-gray-400 hover:text-gray-600"
             >
@@ -206,7 +206,7 @@ const Calendar = () => {
                 const hasIncomplete = dayEvents.some(e => !e.completed);
                 
                 return (
-                  <button 
+                  <button type="button" 
                     key={day}
                     onClick={() => setSelectedDate(day)}
                     className={`
@@ -326,13 +326,13 @@ const Calendar = () => {
                               autoFocus
                             />
                             <div className="flex gap-2">
-                              <button 
+                              <button type="button" 
                                 onClick={saveEdit}
                                 className="flex-1 py-1.5 text-xs font-medium bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200 transition-all"
                               >
                                 Сохранить
                               </button>
-                              <button 
+                              <button type="button" 
                                 onClick={cancelEdit}
                                 className="flex-1 py-1.5 text-xs font-medium bg-gray-100 text-gray-500 rounded-lg hover:bg-gray-200 transition-all"
                               >
@@ -344,7 +344,7 @@ const Calendar = () => {
                           /* Обычный режим */
                           <div className="flex items-start gap-2.5">
                             {/* Checkbox */}
-                            <button 
+                            <button type="button" 
                               onClick={() => toggleEvent(event.id)}
                               className={`w-5 h-5 mt-0.5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all ${
                                 event.completed 
@@ -368,7 +368,7 @@ const Calendar = () => {
                             
                             {/* Actions */}
                             <div className="flex gap-0.5 mouse:opacity-0 mouse:group-hover:opacity-100 transition-opacity">
-                              <button 
+                              <button type="button" 
                                 onClick={() => startEditing(event)}
                                 className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-purple-500 hover:bg-purple-50 rounded-lg transition-all"
                                 title="Редактировать"
@@ -377,7 +377,7 @@ const Calendar = () => {
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                                 </svg>
                               </button>
-                              <button 
+                              <button type="button" 
                                 onClick={() => deleteEvent(event.id)}
                                 className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                                 title="Удалить"
@@ -412,7 +412,7 @@ const Calendar = () => {
               placeholder="Новое событие..."
               className="w-full px-4 py-3 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-300 focus:bg-white transition-all placeholder:text-gray-400"
             />
-            <button 
+            <button type="button" 
               onClick={addEvent}
               disabled={!newEventText.trim()}
               className="w-full py-3 bg-gradient-to-r from-purple-200 to-purple-300 hover:from-purple-300 hover:to-purple-400 disabled:from-gray-100 disabled:to-gray-100 disabled:text-gray-300 text-purple-700 font-medium text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md disabled:shadow-none"

@@ -1,4 +1,3 @@
-import React from 'react';
 import TaskItem from './TaskItem';
 
 export default function TaskList({
@@ -43,7 +42,7 @@ export default function TaskList({
       >
         <div className="text-6xl mb-4 select-none">{emptyIcon}</div>
         <p className="text-gray-500 font-medium text-base">{emptyLabel}</p>
-        <p className="text-gray-400 text-xs mt-1">Нажмите «+» внизу, чтобы добавить первую запись</p>
+        <p className="text-gray-400 text-xs mt-1">Нажми «+» внизу, чтобы добавить первую запись</p>
       </div>
     );
   }
@@ -109,7 +108,7 @@ export default function TaskList({
           {/* Кнопка Архива */}
           {archivedCount > 0 && (
             <div className="flex justify-center pt-4">
-              <button
+              <button type="button"
                 onClick={onOpenArchive}
                 className="group flex items-center gap-3 px-6 py-3 bg-white/50 hover:bg-white/80 border border-purple-200/60 hover:border-purple-300 rounded-2xl transition-all duration-300 shadow-sm hover:shadow-md cursor-pointer"
               >

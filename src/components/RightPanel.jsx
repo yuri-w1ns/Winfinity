@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { TITLE_MAX_LENGTH } from '../lib/gameRules';
 import { createId } from '../utils/id';
@@ -125,7 +125,7 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
     }
     
     if (!newFolderName.trim()) {
-      alert('Введите название папки');
+      alert('Введи название папки');
       return;
     }
 
@@ -206,7 +206,7 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
                     ? 'ring-2 ring-purple-500 scale-105 shadow-md bg-purple-100/70 border-purple-400'
                     : 'bg-white/40 border-gray-300/30 hover:bg-white/60 hover:scale-105'
                 }`}
-                title="Нажмите и удерживайте, чтобы переместить папку"
+                title="Зажми и перетащи, чтобы поменять порядок"
               >
                 <div className="flex flex-col items-center text-center gap-2 pointer-events-none">
                   <div className="w-12 h-12 rounded-xl bg-white/50 flex items-center justify-center text-2xl border border-gray-300/30">
@@ -228,7 +228,7 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
           <div className="flex flex-col items-center justify-center text-center py-8 px-2 rounded-2xl bg-white/35 border border-white/40 shadow-sm">
             <span className="text-3xl mb-1.5 opacity-70">📁</span>
             <span className="text-xs font-bold text-gray-700">Нет папок</span>
-            <span className="text-[11px] text-gray-500 mt-1">Создайте папку ниже</span>
+            <span className="text-[11px] text-gray-500 mt-1">Создай папку ниже</span>
           </div>
         )}
       </div>
@@ -266,10 +266,10 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
                     onFocus={(e) => e.target.select()}
                     placeholder="📁"
                     className="w-14 h-14 text-center text-3xl border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white/90 cursor-pointer"
-                    title="Нажмите чтобы изменить эмодзи"
+                    title="Нажми, чтобы сменить эмодзи"
                   />
                   <div className="text-xs text-gray-500 leading-relaxed">
-                    Выберите готовую иконку ниже или нажмите на поле для ввода своей
+                    Выбери иконку ниже или впиши свою в поле
                   </div>
                 </div>
 

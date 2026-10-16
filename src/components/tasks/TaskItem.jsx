@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IconCheck, IconEdit, IconTrash, IconPlus } from '../Icons';
 
@@ -56,7 +56,7 @@ export default function TaskItem({
       onDragLeave={onDragLeave}
       onDrop={(e) => onDrop && onDrop(e, item.id)}
       onDragEnd={onDragEnd}
-      className={`group item-card transition-all duration-300 ${
+      className={`group transition-all duration-300 ${
         isDragOver ? 'ring-2 ring-purple-400 scale-[1.01]' : ''
       } ${isDragged ? 'opacity-40' : ''}`}
       style={{
@@ -69,7 +69,7 @@ export default function TaskItem({
     >
       <div className="flex items-center gap-2 sm:gap-3 p-3.5 sm:p-4">
         {/* Кнопка отметки выполнения */}
-        <button
+        <button type="button"
           onClick={() => onToggle && onToggle(item.id)}
           className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all active:scale-90 ${
             item.completed
@@ -149,7 +149,7 @@ export default function TaskItem({
                     onClick={() => { setIsMenuOpen(false); setIsAddingSubtask(true); setIsCollapsed(false); }}
                     className="w-full flex items-center gap-3 px-3 min-h-12 rounded-xl text-left text-gray-700 active:bg-gray-50"
                   >
-                    <IconPlus className="w-5 h-5 text-[#0ABAB5]" /> Добавить подзадачу
+                    <IconPlus className="w-5 h-5 text-tiffany" /> Добавить подзадачу
                   </button>
                 )}
                 <button
@@ -176,7 +176,7 @@ export default function TaskItem({
         <div className="hidden sm:flex items-center gap-1 mouse:opacity-0 mouse:group-hover:opacity-100 mouse:group-focus-within:opacity-100 transition-opacity flex-shrink-0">
           {/* Кнопка подзадач */}
           {subtasks.length > 0 && (
-            <button
+            <button type="button"
               onClick={() => setIsCollapsed(!isCollapsed)}
               className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100/70 rounded-lg transition-all active:scale-95"
               title={isCollapsed ? 'Развернуть подзадачи' : 'Свернуть подзадачи'}
@@ -193,19 +193,19 @@ export default function TaskItem({
           )}
 
           {!item.completed && (
-            <button
+            <button type="button"
               onClick={() => {
                 setIsAddingSubtask(true);
                 setIsCollapsed(false);
               }}
-              className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-[#0ABAB5] hover:bg-cyan-50/70 rounded-lg transition-all active:scale-95"
+              className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-tiffany hover:bg-cyan-50/70 rounded-lg transition-all active:scale-95"
               title="Добавить подзадачу"
             >
               <IconPlus className="w-4 h-4" />
             </button>
           )}
 
-          <button
+          <button type="button"
             onClick={() => onStartEdit && onStartEdit(item)}
             className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-purple-600 hover:bg-purple-50/70 rounded-lg transition-all active:scale-95"
             title="Редактировать"
@@ -213,7 +213,7 @@ export default function TaskItem({
             <IconEdit className="w-4 h-4" />
           </button>
 
-          <button
+          <button type="button"
             onClick={() => onDelete && onDelete(item.id)}
             className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50/70 rounded-lg transition-all active:scale-95"
             title="Удалить"
@@ -229,14 +229,14 @@ export default function TaskItem({
           {subtasks.length > 0 && (
             <>
               {/* Прогресс подзадач */}
-              <button
+              <button type="button"
                 onClick={() => setIsCollapsed(!isCollapsed)}
                 className="w-full flex items-center gap-2 mb-2 group/prog"
                 title={isCollapsed ? 'Развернуть' : 'Свернуть'}
               >
                 <div className="flex-1 h-1.5 bg-gray-200/70 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-[#0ABAB5] rounded-full transition-all duration-300"
+                    className="h-full bg-tiffany rounded-full transition-all duration-300"
                     style={{ width: `${(completedSubsCount / subtasks.length) * 100}%` }}
                   />
                 </div>
@@ -256,12 +256,12 @@ export default function TaskItem({
                         key={sub.id}
                         className="group/sub flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-white/60 transition-colors"
                       >
-                        <button
+                        <button type="button"
                           onClick={() => onToggleSubtask && onToggleSubtask(item.id, sub.id)}
                           className={`w-5 h-5 sm:w-4 sm:h-4 rounded-md border flex items-center justify-center flex-shrink-0 transition-all ${
                             sub.completed
-                              ? 'bg-[#0ABAB5] border-[#0ABAB5] text-white'
-                              : 'border-gray-300 hover:border-[#0ABAB5]'
+                              ? 'bg-tiffany border-tiffany text-white'
+                              : 'border-gray-300 hover:border-tiffany'
                           }`}
                         >
                           {sub.completed && <IconCheck className="w-2.5 h-2.5" />}
@@ -280,13 +280,13 @@ export default function TaskItem({
                               className="flex-1 min-w-0 text-base sm:text-sm bg-white border border-purple-200 rounded px-2 py-0.5 outline-none focus:border-purple-400"
                               autoFocus
                             />
-                            <button
+                            <button type="button"
                               onClick={() => handleSaveEditSubtask(sub.id)}
                               className="text-xs text-purple-600 hover:underline px-1"
                             >
-                              OK
+                              ОК
                             </button>
-                            <button
+                            <button type="button"
                               onClick={() => setEditingSubId(null)}
                               className="text-xs text-gray-400 hover:underline px-1"
                             >
@@ -303,7 +303,7 @@ export default function TaskItem({
                               {sub.title}
                             </span>
                             <div className="flex items-center gap-1 mouse:opacity-0 mouse:group-hover/sub:opacity-100 transition-opacity">
-                              <button
+                              <button type="button"
                                 onClick={() => {
                                   setEditingSubId(sub.id);
                                   setEditingSubTitle(sub.title);
@@ -313,7 +313,7 @@ export default function TaskItem({
                               >
                                 <IconEdit className="w-3 h-3" />
                               </button>
-                              <button
+                              <button type="button"
                                 onClick={() => onDeleteSubtask && onDeleteSubtask(item.id, sub.id)}
                                 className="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-red-500 rounded"
                                 title="Удалить"
@@ -342,12 +342,12 @@ export default function TaskItem({
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') setIsAddingSubtask(false);
                 }}
-                className="flex-1 min-w-0 text-base sm:text-sm bg-white/80 border border-gray-300 rounded-lg px-3 py-1.5 outline-none focus:border-[#0ABAB5] focus:ring-1 focus:ring-[#0ABAB5]/30 transition-all"
+                className="flex-1 min-w-0 text-base sm:text-sm bg-white/80 border border-gray-300 rounded-lg px-3 py-1.5 outline-none focus:border-tiffany focus:ring-1 focus:ring-tiffany/30 transition-all"
                 autoFocus
               />
               <button
                 type="submit"
-                className="px-3 py-1.5 text-xs font-medium text-white bg-[#0ABAB5] hover:bg-[#0aa39f] rounded-lg transition-colors"
+                className="px-3 py-1.5 text-xs font-medium text-white bg-tiffany hover:bg-tiffany-dark rounded-lg transition-colors"
               >
                 Добавить
               </button>

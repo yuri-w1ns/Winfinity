@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { createId } from '../utils/id';
 import { clampXP, clampStatBonus, DEFAULT_TASK_SIZE } from '../lib/gameRules';
 import TaskTabs from './tasks/TaskTabs';
@@ -42,7 +42,6 @@ export default function MainContent({
 }) {
   const [activeTab, setActiveTab] = useState('tasks');
   const [searchQuery, setSearchQuery] = useState('');
-  const [isTransitioning, setIsTransitioning] = useState(false);
 
   // Состояние модалок
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -53,16 +52,6 @@ export default function MainContent({
   const [draggedItemId, setDraggedItemId] = useState(null);
   const [dragOverItemId, setDragOverItemId] = useState(null);
 
-  // Переключение вкладки с анимацией
-  const changeTab = (newTab) => {
-    if (newTab !== activeTab) {
-      setIsTransitioning(true);
-      setTimeout(() => {
-        setActiveTab(newTab);
-        setTimeout(() => setIsTransitioning(false), 50);
-      }, 200);
-    }
-  };
 
   // Выбор активной коллекции и сеттера
   const currentCollection = useMemo(() => {
@@ -108,8 +97,6 @@ export default function MainContent({
     plans: plans.filter(p => !p.completed).length,
   }), [goals, tasks, plans, completions]);
 
-  // Переключение состояния задачи (логика и опыт — в useTaskData)
-  const handleToggle = (itemId) => onToggleTask(itemId);
 
   // Удаление задачи
   const handleDelete = (itemId) => {
@@ -216,7 +203,7 @@ export default function MainContent({
       {/* Навигация по табам */}
       <TaskTabs
         activeTab={activeTab}
-        onTabChange={changeTab}
+        onTabChange={setActiveTab}
         tabs={TABS}
         counts={tabCounts}
       />
@@ -225,9 +212,8 @@ export default function MainContent({
       <div className="flex-1 overflow-y-auto p-3 sm:p-6 custom-scrollbar">
         <div
           key={activeTab}
-          className={`max-w-3xl mx-auto transition-all duration-200 ${
-            isTransitioning ? 'opacity-0 scale-[0.98]' : 'opacity-100 scale-100'
-          }`}
+          // key пересоздаёт список при смене вкладки, animate-fade-in — плавное появление
+          className="max-w-3xl mx-auto animate-fade-in"
         >
           {/* Настроение и квесты дня — только на вкладке задач и не во время поиска */}
           {activeTab === 'tasks' && !searchQuery.trim() && (
@@ -248,7 +234,7 @@ export default function MainContent({
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
             onDragEnd={handleDragEndLocal}
-            onToggleTask={handleToggle}
+            onToggleTask={onToggleTask}
             onDeleteTask={handleDelete}
             onStartEdit={(item) => setEditingItem(item)}
             onAddSubtask={onAddSubtask}
@@ -298,7 +284,7 @@ export default function MainContent({
         onClose={() => setIsArchiveOpen(false)}
         items={currentCollection.items.filter((item) => !isHabit(item))}
         activeTabLabel={activeTabLabel}
-        onToggleTask={handleToggle}
+        onToggleTask={onToggleTask}
         onDeleteTask={handleDelete}
       />
     </div>

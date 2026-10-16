@@ -134,7 +134,6 @@ export function useTaskData() {
         plans,
         setPlans,
         handleToggleTask,
-        handleToggleTaskInFolder: handleToggleTask,
         handleRemoveFromFolder,
         handleAddSubtask,
         handleToggleSubtask,
