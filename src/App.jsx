@@ -30,6 +30,7 @@ import { useAppStore } from './store/useAppStore';
 import SyncErrorBanner from './components/SyncErrorBanner';
 import AppBackground from './components/shell/AppBackground';
 import { DailyMoodPrompt } from './components/tasks/MoodCheckIn';
+import AwayReport from './components/AwayReport';
 import WindowNotch, { NOTCH_BAND_HEIGHT } from './components/shell/WindowNotch';
 
 const getInitials = (name) => {
@@ -383,7 +384,8 @@ function AppShell() {
         onDeleteSubtask={handleDeleteSubtask}
       />
 
-      {/* Раз в день спрашиваем настроение */}
+      {/* Сначала честный отчёт о штрафах за пропуски, потом вопрос про настроение */}
+      <AwayReport />
       <DailyMoodPrompt />
 
       {/* Ошибка сохранения в базу — показываем, а не теряем данные молча */}

@@ -58,14 +58,12 @@ async function handle(req, res) {
   }
 
   // 3. Суточный лимит: защищает бесплатную квоту ключа от одного активного пользователя.
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const { count, error: countError } = await supabase
-    .from('chat_messages')
-    .select('id', { count: 'exact', head: true })
-    .eq('role', 'user')
-    .gte('created_at', since);
-  if (countError) return res.status(500).json({ error: 'db_error', detail: countError.message });
-  if ((count ?? 0) >= CHAT_DAILY_LIMIT) {
+  // Счётчик живёт в отдельной таблице ai_usage: клиент не может его стереть,
+  // а функция списывает сообщение атомарно ДО вызова Gemini (параллельные
+  // запросы не проскочат). Лимит зашит в самой функции в базе.
+  const { data: left, error: quotaError } = await supabase.rpc('consume_ai_quota');
+  if (quotaError) return res.status(500).json({ error: 'db_error', detail: quotaError.message });
+  if (left < 0) {
     return res.status(429).json({ error: 'daily_limit', limit: CHAT_DAILY_LIMIT });
   }
 

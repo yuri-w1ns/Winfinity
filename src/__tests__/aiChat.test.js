@@ -12,14 +12,14 @@ describe('sanitizeTasks', () => {
       null,
     ]);
     expect(out).toEqual([
-      { title: 'Пробежка 20 минут', statType: 'health', xp: 25 },
-      { title: 'Читать', statType: 'mind', xp: 50 },
-      { title: 'x'.repeat(200), statType: 'success', xp: 15 },
+      { title: 'Пробежка 20 минут', statType: 'health', xp: 20 },
+      { title: 'Читать', statType: 'mind', xp: 40 },
+      { title: 'x'.repeat(200), statType: 'success', xp: 20 },
     ]);
   });
   it('не больше 5 заданий, не-массив -> пусто', () => {
     expect(sanitizeTasks(Array.from({ length: 9 }, (_, i) => ({ title: `t${i}`, xp: 1 })))).toHaveLength(5);
-    expect(sanitizeTasks(Array.from({ length: 9 }, () => ({ title: 't', xp: 1 })))[0].xp).toBe(5);
+    expect(sanitizeTasks(Array.from({ length: 9 }, () => ({ title: 't', xp: 1 })))[0].xp).toBe(10);
     expect(sanitizeTasks('nope')).toEqual([]);
   });
 });
@@ -89,6 +89,10 @@ vi.mock('@supabase/supabase-js', () => ({
     return {
       auth: { getUser: async (t) => (t === 'good' ? { data: { user: db.user }, error: null } : { data: {}, error: new Error('bad') }) },
       from: () => query,
+      // Лимит считает функция в базе: db.count — сколько уже потрачено сегодня.
+      rpc: async (name) => (name === 'consume_ai_quota'
+        ? { data: db.count >= CHAT_DAILY_LIMIT ? -1 : CHAT_DAILY_LIMIT - db.count - 1, error: null }
+        : { data: null, error: new Error('unknown rpc') }),
     };
   },
 }));

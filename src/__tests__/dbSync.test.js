@@ -47,8 +47,8 @@ describe('syncCollection', () => {
 describe('itemToRow', () => {
   it('зажимает награду перед отправкой в базу', () => {
     const row = itemToRow({ id: '1', title: 'T', xpReward: 5000, statBonus: 99 }, 'user-1', 'task');
-    expect(row.xp_reward).toBe(100);
-    expect(row.stat_bonus).toBe(10);
+    expect(row.xp_reward).toBe(40);
+    expect(row.stat_bonus).toBe(5);
     expect(row.user_id).toBe('user-1');
     expect(row.type).toBe('task');
   });

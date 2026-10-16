@@ -10,6 +10,7 @@ import {
 } from '../lib/legacyLocal';
 import { completionForItem, findMissedHabitPenalties } from '../lib/completions';
 import { readJSON, writeJSON, GUEST_KEYS } from '../lib/localStore';
+import { capXP } from '../lib/gameRules';
 
 // ============================================================
 //  Единое хранилище данных приложения (Zustand).
@@ -39,6 +40,9 @@ const emptyData = {
   events: [], // календарь: { id, day 'YYYY-MM-DD', text, completed, createdAt }
   notes: [], // идеи: { id, title, content, createdAt }
   achievements: [], // id открытых достижений
+  // Отчёт «пока тебя не было»: штрафы за пропущенные привычки, начисленные при входе.
+  // Показываем его, а не снимаем опыт молча. null — показывать нечего.
+  awayReport: null,
   userName: '',
   totalXP: 0,
   userAvatar: null,
@@ -129,6 +133,7 @@ export const useAppStore = create((set, get) => ({
   syncError: null,
 
   clearSyncError: () => set({ syncError: null }),
+  dismissAwayReport: () => set({ awayReport: null }),
 
   // Фоновая запись в базу. Записи идут строго по очереди: иначе отметка
   // «выполнено» могла бы долететь раньше, чем сама только что созданная задача.
@@ -317,7 +322,9 @@ export const useAppStore = create((set, get) => ({
 
   // ---------- Журнал выполнений ----------
   // Опыт за запись в облаке начисляет триггер в базе; addXP здесь — мгновенный отклик UI.
-  addCompletion: (completion) => {
+  addCompletion: (entry) => {
+    // Дневной потолок опыта: сверх него запись есть, но даёт 0 XP. База режет так же.
+    const completion = { ...entry, xp: capXP(entry.xp, get().completions, entry.day) };
     set({ completions: [...get().completions, completion] });
     get().addXP(completion.xp);
     const { user, isLocal, runSync } = get();
@@ -358,7 +365,14 @@ export const useAppStore = create((set, get) => ({
     const penalties = findMissedHabitPenalties(items, s.completions);
     if (!penalties.length) return;
 
-    set({ completions: [...s.completions, ...penalties] });
+    set({
+      completions: [...s.completions, ...penalties],
+      awayReport: {
+        missed: penalties.length,
+        xp: penalties.reduce((sum, p) => sum + p.xp, 0),
+        habits: [...new Set(penalties.map((p) => p.title).filter(Boolean))],
+      },
+    });
     penalties.forEach((p) => get().addXP(p.xp));
     const { user, isLocal, runSync } = get();
     if (!user) return;

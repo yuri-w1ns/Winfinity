@@ -4,14 +4,14 @@ import { calculateLevel, getLevelProgress, calculateStreak } from '../utils/stat
 
 describe('ограничения наград', () => {
   it('XP зажимается в 1..100', () => {
-    expect(clampXP(99999)).toBe(100);
+    expect(clampXP(99999)).toBe(40);
     expect(clampXP(-5)).toBe(1);
     expect(clampXP('35')).toBe(35);
     expect(clampXP('abc')).toBe(10);
   });
 
   it('бонус характеристики зажимается в 1..10', () => {
-    expect(clampStatBonus(50)).toBe(10);
+    expect(clampStatBonus(50)).toBe(5);
     expect(clampStatBonus(0)).toBe(1);
     expect(clampStatBonus(NaN)).toBe(1);
   });
@@ -53,5 +53,29 @@ describe('серия дней', () => {
 
   it('штрафы за пропуск серию не продлевают', () => {
     expect(calculateStreak([{ day: '2026-10-09', kind: 'penalty' }], today)).toBe(0);
+  });
+});
+
+describe('размеры задач и дневной потолок XP', async () => {
+  const { sizeForXP, capXP, DAILY_XP_CAP } = await import('../lib/gameRules');
+
+  it('старый произвольный XP превращается в ближайший размер', () => {
+    expect(sizeForXP(15).id).toBe('small');
+    expect(sizeForXP(25).id).toBe('normal');
+    expect(sizeForXP(100).id).toBe('big');
+    expect(sizeForXP('мусор').id).toBe('normal');
+  });
+
+  it('сверх дневного потолка опыт не начисляется, штрафы не считаются доходом', () => {
+    const day = '2026-10-16';
+    const log = [
+      { day, xp: DAILY_XP_CAP - 30 },
+      { day, xp: -20 },
+      { day: '2026-10-15', xp: 300 },
+    ];
+    expect(capXP(40, log, day)).toBe(30);
+    expect(capXP(40, [...log, { day, xp: 30 }], day)).toBe(0);
+    expect(capXP(-20, log, day)).toBe(-20);
+    expect(capXP(40, log, '2026-10-17')).toBe(40);
   });
 });

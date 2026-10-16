@@ -2,9 +2,39 @@
 // (CHECK-ограничения в supabase/schema.sql), чтобы их нельзя было обойти
 // запросом в обход интерфейса.
 export const XP_MIN = 1;
-export const XP_MAX = 100;
+export const XP_MAX = 40;
 export const STAT_BONUS_MIN = 1;
-export const STAT_BONUS_MAX = 10;
+export const STAT_BONUS_MAX = 5;
+
+// Награду за задачу не вводят числом (так её было легко накрутить),
+// а выбирают размер. Значения совпадают с проверкой в базе (этап 8).
+export const TASK_SIZES = [
+  { id: 'small', label: 'Маленькая', hint: 'до 15 минут', xp: 10, statBonus: 1 },
+  { id: 'normal', label: 'Обычная', hint: 'до часа', xp: 20, statBonus: 2 },
+  { id: 'big', label: 'Большая', hint: 'больше часа', xp: 40, statBonus: 4 },
+];
+export const DEFAULT_TASK_SIZE = TASK_SIZES[1];
+
+// Размер, ближайший к награде (старые задачи с произвольным XP и задания от ИИ).
+export function sizeForXP(xp) {
+  const n = Number(xp);
+  if (!Number.isFinite(n)) return DEFAULT_TASK_SIZE;
+  return TASK_SIZES.reduce((best, s) => (Math.abs(s.xp - n) < Math.abs(best.xp - n) ? s : best));
+}
+
+// Потолок опыта за день (задачи, квесты и фокус вместе). Страховка от накрутки:
+// всё, что сверху, засчитывается как 0 XP. Совпадает с базой (этап 8).
+export const DAILY_XP_CAP = 400;
+
+// Сколько опыта ещё можно получить сегодня с учётом уже полученного.
+// completions — журнал, day — день новой записи.
+export function capXP(xp, completions, day) {
+  if (xp <= 0) return xp;
+  const earned = completions
+    .filter((c) => c.day === day && c.xp > 0)
+    .reduce((sum, c) => sum + c.xp, 0);
+  return Math.max(0, Math.min(xp, DAILY_XP_CAP - earned));
+}
 // Длина названий задач и папок (в базе для задач — items_title_length).
 export const TITLE_MAX_LENGTH = 200;
 
