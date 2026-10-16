@@ -116,8 +116,8 @@ function AppShell() {
 
   const { userStats } = useGamification(tasks, goals, plans, totalXP, userName);
 
-  // Achievements Hook (привязан к пользователю)
-  const { unlockedAchievements, newlyUnlocked, clearNotification, allAchievements } = useAchievements(userStats);
+  // Достижения считаются из журнала; тост — о только что полученной ступени.
+  const { achievementStates, newlyUnlocked, clearNotification } = useAchievements();
 
   // Таймер помодоро идёт и засчитывает фокус на любой странице.
   usePomodoroTicker();
@@ -174,11 +174,7 @@ function AppShell() {
       <Route
         path="/achievements"
         element={
-          <AchievementsView
-            achievements={allAchievements}
-            unlockedIds={unlockedAchievements}
-            onClose={() => navigate('/')}
-          />
+          <AchievementsView states={achievementStates} />
         }
       />
       {/* Фолбэк: любой неизвестный путь -> главная */}

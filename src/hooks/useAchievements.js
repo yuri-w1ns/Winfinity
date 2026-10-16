@@ -1,75 +1,55 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store/useAppStore';
-import { ACHIEVEMENTS } from '../data/achievementsList';
+import { evaluateAchievements, TIERS } from '../lib/achievements';
 
-// Открытые достижения хранятся в общем хранилище и синхронизируются с базой.
-export function useAchievements(userStats) {
-    const unlockedAchievements = useAppStore((s) => s.achievements);
-    const unlockAchievements = useAppStore((s) => s.unlockAchievements);
-    // Пока данные грузятся, список открытых пуст — без этой проверки
-    // при каждом входе всплывали бы уведомления о давно полученных наградах.
-    const loading = useAppStore((s) => s.loading);
-    const [newlyUnlocked, setNewlyUnlocked] = useState(null);
-    const timerRef = useRef(null);
+// Достижения считаются из данных. В хранилище лежат id уже показанных ступеней,
+// чтобы тост «получено» всплывал один раз.
+export function useAchievements() {
+  const { completions, moods, tasks, goals, plans, unlockedIds, unlockAchievements, loading } = useAppStore(
+    useShallow((s) => ({
+      completions: s.completions,
+      moods: s.moods,
+      tasks: s.tasks,
+      goals: s.goals,
+      plans: s.plans,
+      unlockedIds: s.achievements,
+      unlockAchievements: s.unlockAchievements,
+      loading: s.loading,
+    }))
+  );
+  const [newlyUnlocked, setNewlyUnlocked] = useState(null);
 
-    // Очистка таймера при размонтировании
-    useEffect(() => {
-        return () => {
-            if (timerRef.current) {
-                clearTimeout(timerRef.current);
-            }
-        };
-    }, []);
+  const states = useMemo(
+    () => evaluateAchievements({ completions, moods, items: [...tasks, ...goals, ...plans] }),
+    [completions, moods, tasks, goals, plans]
+  );
 
-    const clearNotification = useCallback(() => {
-        if (timerRef.current) {
-            clearTimeout(timerRef.current);
-            timerRef.current = null;
-        }
-        setNewlyUnlocked(null);
-    }, []);
+  const clearNotification = useCallback(() => setNewlyUnlocked(null), []);
 
-    // Функция проверки достижений
-    const checkAchievements = useCallback(() => {
-        if (!userStats || loading) return;
+  useEffect(() => {
+    // Пока данные грузятся, считать нечего: иначе при каждом входе всплывали бы старые награды.
+    if (loading) return;
+    const fresh = states.flatMap((s) => s.unlocks.map((u) => ({ ...u, achievement: s })))
+      .filter((u) => !unlockedIds.includes(u.id));
+    if (!fresh.length) return;
 
-        const newUnlocks = [];
+    // Старый формат (до «журнала героя») — id без ступени. Первый раз молча
+    // запоминаем всё, что уже заработано, без пачки тостов.
+    const firstRun = unlockedIds.length > 0 && !unlockedIds.some((id) => id.includes('.'));
+    unlockAchievements(fresh.map((u) => u.id));
+    if (firstRun) return;
 
-        ACHIEVEMENTS.forEach(achievement => {
-            if (!unlockedAchievements.includes(achievement.id) && achievement.condition(userStats)) {
-                newUnlocks.push(achievement.id);
-            }
-        });
+    const last = fresh[fresh.length - 1];
+    const a = last.achievement;
+    // setState здесь осознанно: показываем тост о только что полученной ступени.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNewlyUnlocked({
+      icon: a.icon,
+      title: a.tiers.length > 1 ? `${a.title} · ${TIERS[last.tier].name}` : a.title,
+      description: a.fact(last.threshold),
+    });
+  }, [states, unlockedIds, unlockAchievements, loading]);
 
-        if (newUnlocks.length > 0) {
-            unlockAchievements(newUnlocks);
-
-            // Показываем последнее полученное достижение
-            const lastUnlockedId = newUnlocks[newUnlocks.length - 1];
-            const achievementObj = ACHIEVEMENTS.find(a => a.id === lastUnlockedId);
-            setNewlyUnlocked(achievementObj);
-
-            if (timerRef.current) clearTimeout(timerRef.current);
-            timerRef.current = setTimeout(() => {
-                setNewlyUnlocked(null);
-                timerRef.current = null;
-            }, 5000);
-        }
-    }, [userStats, loading, unlockedAchievements, unlockAchievements]);
-
-    // Проверка при каждом изменении статов (userStats мемоизирован в useGamification,
-    // поэтому эффект срабатывает только когда статы реально поменялись).
-    // setState здесь — осознанно: показываем уведомление о новом достижении.
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        checkAchievements();
-    }, [checkAchievements]);
-
-    return {
-        unlockedAchievements,
-        newlyUnlocked,
-        clearNotification,
-        allAchievements: ACHIEVEMENTS
-    };
+  return { achievementStates: states, newlyUnlocked, clearNotification };
 }
-
