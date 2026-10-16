@@ -16,7 +16,7 @@ const cardStyle = { background: 'rgba(255, 255, 255, 0.7)' };
 
 function PresetButtons({ values, current, disabled, onPick, suffix }) {
   return (
-    <div className="flex gap-1.5">
+    <div className="flex flex-wrap gap-1.5">
       {values.map((v) => (
         <button
           key={v}
@@ -82,14 +82,10 @@ export default function FocusView() {
   const ringColor = isWork ? '#9333ea' : '#10b981';
 
   return (
+    // Две карточки, как в календаре: слева таймер, справа настройки и сессии за день.
     <div className="flex-1 h-full overflow-y-auto p-3 sm:p-6 custom-scrollbar">
-      <div className="max-w-3xl mx-auto">
-        <h2 className="text-xl sm:text-2xl font-semibold text-gray-700 flex items-center gap-2 mb-4 sm:mb-6">
-          <span className="text-2xl sm:text-3xl">🍅</span>
-          Фокус
-        </h2>
-
-        <section className="p-4 sm:p-6 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)] flex flex-col items-center" style={cardStyle}>
+      <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 w-full max-w-5xl mx-auto min-h-full">
+        <section className="flex-1 p-4 sm:p-8 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)] flex flex-col items-center justify-center" style={cardStyle}>
           {/* Фаза */}
           <div className="flex gap-2 mb-4 text-sm font-semibold">
             <span className={`px-3 py-1 rounded-full ${isWork ? 'bg-purple-100 text-purple-700' : 'text-gray-400'}`}>Фокус</span>
@@ -143,57 +139,60 @@ export default function FocusView() {
           )}
         </section>
 
-        {/* Настройки */}
-        <section className="mt-4 p-4 rounded-2xl border border-white/80 shadow-[0_4px_16px_rgba(0,0,0,0.05)] space-y-3" style={cardStyle}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-medium text-gray-700">Фокус</span>
-            <PresetButtons values={WORK_PRESETS} current={timer.workMinutes} disabled={!idle} onPick={actions.setWorkMinutes} suffix="мин" />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-medium text-gray-700">Перерыв</span>
-            <PresetButtons values={BREAK_PRESETS} current={timer.breakMinutes} disabled={!idle} onPick={actions.setBreakMinutes} suffix="мин" />
-          </div>
-          <label className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-medium text-gray-700">Над чем работаю</span>
-            <select
-              value={selected?.id ?? ''}
-              onChange={(e) => actions.setItemId(e.target.value || null)}
-              className="flex-1 min-w-0 sm:flex-none sm:w-72 px-3 py-2 rounded-lg bg-white/80 border border-gray-200 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-300"
-            >
-              <option value="">Без задачи (качает 🧠 Разум)</option>
-              {openItems.map((i) => (
-                <option key={i.id} value={i.id}>{i.icon ? `${i.icon} ` : ''}{i.title}</option>
-              ))}
-            </select>
-          </label>
-        </section>
+        <aside className="w-full lg:w-[360px] flex-shrink-0 flex flex-col gap-4">
+          {/* Настройки */}
+          <section className="p-4 sm:p-6 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)] space-y-4" style={cardStyle}>
+            <h3 className="text-sm font-semibold text-gray-700">Настройки</h3>
+            <div className="space-y-1.5">
+              <span className="block text-xs font-medium text-gray-500">Фокус</span>
+              <PresetButtons values={WORK_PRESETS} current={timer.workMinutes} disabled={!idle} onPick={actions.setWorkMinutes} suffix="мин" />
+            </div>
+            <div className="space-y-1.5">
+              <span className="block text-xs font-medium text-gray-500">Перерыв</span>
+              <PresetButtons values={BREAK_PRESETS} current={timer.breakMinutes} disabled={!idle} onPick={actions.setBreakMinutes} suffix="мин" />
+            </div>
+            <label className="block space-y-1.5">
+              <span className="block text-xs font-medium text-gray-500">Над чем работаю</span>
+              <select
+                value={selected?.id ?? ''}
+                onChange={(e) => actions.setItemId(e.target.value || null)}
+                className="w-full px-3 py-2 rounded-xl bg-white/80 border border-gray-200 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-300"
+              >
+                <option value="">Без задачи (качает 🧠 Разум)</option>
+                {openItems.map((i) => (
+                  <option key={i.id} value={i.id}>{i.icon ? `${i.icon} ` : ''}{i.title}</option>
+                ))}
+              </select>
+            </label>
+          </section>
 
-        {/* Сегодня */}
-        <section className="mt-4 p-4 rounded-2xl border border-white/80 shadow-[0_4px_16px_rgba(0,0,0,0.05)]" style={cardStyle}>
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="text-sm font-semibold text-gray-700">Сегодня</h3>
-            <span className="text-xs text-gray-500">
-              {todaySessions.length} сесс. · {todayMinutes} мин
-              {todayMinutes >= FOCUS_DAILY_CAP_MINUTES && ' · дневной лимит XP'}
-            </span>
-          </div>
-          {todaySessions.length === 0 ? (
-            <p className="text-sm text-gray-400">Пока ни одной сессии. Один помидор — и день уже не пустой.</p>
-          ) : (
-            <ul className="space-y-1.5">
-              {todaySessions.map((c) => (
-                <li key={c.id} className="flex items-center gap-3 text-sm bg-white/60 rounded-xl px-3 py-2">
-                  <span className="text-gray-400 tabular-nums">
-                    {new Date(c.completedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
-                  </span>
-                  <span className="flex-1 min-w-0 truncate text-gray-700">{c.title || 'Без задачи'}</span>
-                  <span className="text-gray-500">{c.minutes} мин</span>
-                  <span className="text-[11px] font-bold text-blue-600">+{c.xp} XP</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+          {/* Сегодня */}
+          <section className="flex-1 p-4 sm:p-6 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)]" style={cardStyle}>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-sm font-semibold text-gray-700">Сегодня</h3>
+              <span className="text-xs text-gray-500">
+                {todaySessions.length} сесс. · {todayMinutes} мин
+                {todayMinutes >= FOCUS_DAILY_CAP_MINUTES && ' · дневной лимит XP'}
+              </span>
+            </div>
+            {todaySessions.length === 0 ? (
+              <p className="text-sm text-gray-400">Пока ни одной сессии. Один помидор — и день уже не пустой.</p>
+            ) : (
+              <ul className="space-y-1.5">
+                {todaySessions.map((c) => (
+                  <li key={c.id} className="flex items-center gap-3 text-sm bg-white/60 rounded-xl px-3 py-2">
+                    <span className="text-gray-400 tabular-nums">
+                      {new Date(c.completedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                    <span className="flex-1 min-w-0 truncate text-gray-700">{c.title || 'Без задачи'}</span>
+                    <span className="text-gray-500">{c.minutes} мин</span>
+                    <span className="text-[11px] font-bold text-blue-600">+{c.xp} XP</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </aside>
       </div>
     </div>
   );

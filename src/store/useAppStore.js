@@ -42,8 +42,40 @@ const emptyData = {
   userName: '',
   totalXP: 0,
   userAvatar: null,
-  backgroundImage: DEFAULT_BACKGROUND,
+  // null = «ещё не знаем»: пока профиль грузится, рисуем нейтральный фон,
+  // а не дефолтную картинку, которая потом резко сменится на свою.
+  backgroundImage: null,
 };
+
+// Кэш профиля в браузере: при следующем заходе свой фон, аватар и имя
+// показываются сразу, ещё до ответа базы.
+const profileCacheKey = (userId) => `winfinity_profile_cache_${userId}`;
+// Большие картинки в data URL (если Storage не сработал) в кэш не кладём:
+// localStorage маленький, около 5 МБ на сайт.
+const MAX_CACHED_IMAGE_LENGTH = 300_000;
+const cacheableImage = (value) =>
+  typeof value === 'string' && value.length <= MAX_CACHED_IMAGE_LENGTH ? value : null;
+
+function writeProfileCache(userId, profile) {
+  if (!userId) return;
+  writeJSON(profileCacheKey(userId), {
+    userName: profile.userName,
+    totalXP: profile.totalXP,
+    userAvatar: cacheableImage(profile.userAvatar),
+    backgroundImage: cacheableImage(profile.backgroundImage),
+  });
+}
+
+function readProfileCache(userId) {
+  const cached = readJSON(profileCacheKey(userId), null);
+  if (!cached || typeof cached !== 'object') return {};
+  const result = {};
+  if (typeof cached.userName === 'string' && cached.userName) result.userName = cached.userName;
+  if (Number.isFinite(cached.totalXP)) result.totalXP = cached.totalXP;
+  if (typeof cached.userAvatar === 'string') result.userAvatar = cached.userAvatar;
+  if (typeof cached.backgroundImage === 'string') result.backgroundImage = cached.backgroundImage;
+  return result;
+}
 
 // Порядок папок пока хранится локально (в базе нет колонки порядка).
 const folderOrderKey = (userId) => `winfinity_folder_order_${userId}`;
@@ -125,7 +157,10 @@ export const useAppStore = create((set, get) => ({
     // Гость (или нет Supabase) — всё живёт только в localStorage.
     const isLocal = !supabase || Boolean(user.isDemo);
     const defaultName = user.email ? user.email.split('@')[0] : 'Герой';
-    set({ ...emptyData, user, isLocal, userName: defaultName, loading: true, syncError: null });
+    set({
+      ...emptyData, user, isLocal, userName: defaultName, loading: true, syncError: null,
+      ...(isLocal ? {} : readProfileCache(user.id)),
+    });
 
     const applyItems = (items) => ({
       tasks: items.filter((i) => i.type === 'task'),
@@ -208,6 +243,7 @@ export const useAppStore = create((set, get) => ({
     });
     // Штрафы и перенос старых данных — только по полностью загруженным данным.
     if (!error) {
+      get().saveProfileCache();
       get().applyMissedHabitPenalties();
       get().importLegacyLocalData();
     }
@@ -426,17 +462,25 @@ export const useAppStore = create((set, get) => ({
     );
   },
 
+  saveProfileCache: () => {
+    const s = get();
+    if (!s.isLocal) writeProfileCache(s.user?.id, s);
+  },
+
   setUserName: (name) => {
     set({ userName: name });
     get().patchProfile({ name });
+    get().saveProfileCache();
   },
   setUserAvatar: (avatar) => {
     set({ userAvatar: avatar });
     get().patchProfile({ avatar });
+    get().saveProfileCache();
   },
   setBackgroundImage: (background) => {
     set({ backgroundImage: background });
     get().patchProfile({ background });
+    get().saveProfileCache();
   },
 
   // Опыт: в облаке его считает триггер в базе (клиенту писать total_xp запрещено),

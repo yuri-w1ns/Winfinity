@@ -28,6 +28,9 @@ import { useAchievements } from './hooks/useAchievements';
 import { usePomodoroTicker } from './hooks/usePomodoroTicker';
 import { useAppStore } from './store/useAppStore';
 import SyncErrorBanner from './components/SyncErrorBanner';
+import AppBackground from './components/shell/AppBackground';
+import { DailyMoodPrompt } from './components/tasks/MoodCheckIn';
+import WindowNotch, { NOTCH_BAND_HEIGHT } from './components/shell/WindowNotch';
 
 const getInitials = (name) => {
   if (!name || typeof name !== 'string') return 'W';
@@ -179,11 +182,7 @@ function AppShell() {
 
   return (
     <div className="min-h-screen relative flex items-center justify-center overflow-hidden">
-      {/* Background Image. JSON.stringify экранирует кавычки: URL из настроек не сломает CSS. */}
-      <div
-        className="fixed inset-0 bg-cover bg-center bg-no-repeat transition-all duration-500"
-        style={{ backgroundImage: `url(${JSON.stringify(backgroundImage)})` }}
-      />
+      <AppBackground image={backgroundImage} />
 
       {/* Overlay */}
       <div className="fixed inset-0 bg-black/10" />
@@ -191,37 +190,17 @@ function AppShell() {
       {/* Gradient Overlay */}
       <div className="fixed inset-0 bg-[radial-gradient(circle_at_20%_50%,rgba(10,186,181,0.08)_0%,transparent_50%),radial-gradient(circle_at_80%_80%,rgba(102,126,234,0.08)_0%,transparent_50%)] pointer-events-none" />
 
-      {/* Main Window */}
-      <div className="relative z-10 w-full h-[100dvh] md:w-[94vw] md:h-[90vh] lg:w-[90vw] lg:h-[85vh] md:max-w-[1400px] md:rounded-[32px] md:shadow-2xl flex flex-col overflow-hidden">
-        <div className="h-full flex flex-col overflow-hidden md:rounded-[32px]">
-          {/* Desktop Header */}
-          <div className="hidden md:flex relative items-center h-14 px-5 rounded-t-[32px] border-t border-l border-r border-gray-300/30 bg-white/30 backdrop-blur-[22px] backdrop-saturate-[150%] flex-shrink-0">
-            {/* Кнопки-«светофор» macOS */}
-            <div className="flex items-center gap-2">
-              <button
-                onClick={signOut}
-                title="Выйти из аккаунта"
-                className="group w-3 h-3 rounded-full bg-red-500 hover:bg-red-600 transition-colors shadow-sm flex items-center justify-center"
-              >
-                <svg className="w-2 h-2 text-red-950/70 opacity-0 group-hover:opacity-100 transition-opacity" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round">
-                  <path d="M2.5 2.5l5 5M7.5 2.5l-5 5" />
-                </svg>
-              </button>
-              <div className="w-3 h-3 rounded-full bg-yellow-500 shadow-sm" />
-              <div className="w-3 h-3 rounded-full bg-green-500 shadow-sm" />
-            </div>
-
-            {/* Dynamic Island по центру */}
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-              <div className="flex items-center gap-3 px-7 py-2.5 rounded-full bg-white/55 backdrop-blur-md backdrop-saturate-[180%] shadow-[0_4px_16px_rgba(0,0,0,0.08)] ring-1 ring-white/50">
-                <span className="w-2 h-2 rounded-full bg-[#0ABAB5] shadow-[0_0_8px_rgba(10,186,181,0.9)]" />
-                <span className="text-base font-semibold tracking-[0.2em] text-gray-700">WINFINITY</span>
-              </div>
-            </div>
-          </div>
+      {/* Окно. Стекло (размытие фона) — ОДИН слой на всё окно: шапка,
+          сайдбар и контент поверх него только чуть подкрашены. Раньше у каждой
+          части был свой blur, и фон «преломлялся» тремя разными полосами. */}
+      <div className="relative z-10 w-full h-[100dvh] md:w-[94vw] md:h-[90vh] lg:w-[90vw] lg:h-[85vh] md:max-w-[1400px] md:rounded-[32px] md:shadow-2xl flex flex-col overflow-hidden bg-white/25 backdrop-blur-[24px] backdrop-saturate-[160%] md:border md:border-white/30">
+        <WindowNotch onSignOut={signOut} />
+        <div className="h-full flex flex-col overflow-hidden">
+          {/* Место под полосу шапки; сама «чёлка» нарисована поверх (WindowNotch) */}
+          <div className="hidden md:block flex-shrink-0" style={{ height: NOTCH_BAND_HEIGHT }} />
 
           {/* Mobile Header */}
-          <div className="md:hidden relative flex items-center justify-between h-14 px-4 border-b border-gray-300/30 bg-white/40 backdrop-blur-xl flex-shrink-0 z-20">
+          <div className="md:hidden relative flex items-center justify-between h-14 px-4 border-b border-gray-300/30 bg-white/40 flex-shrink-0 z-20">
             <button
               type="button"
               onClick={() => setIsMobileProfileOpen(true)}
@@ -240,7 +219,7 @@ function AppShell() {
               </span>
             </button>
 
-            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/60 backdrop-blur-md shadow-xs border border-white/60">
+            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/60 shadow-xs border border-white/60">
               <span className="w-1.5 h-1.5 rounded-full bg-[#0ABAB5] shadow-[0_0_6px_rgba(10,186,181,0.9)]" />
               <span className="text-xs font-semibold tracking-[0.15em] text-gray-700">WINFINITY</span>
             </div>
@@ -274,7 +253,7 @@ function AppShell() {
           </div>
 
           {/* Main Content Area */}
-          <div className="flex flex-1 overflow-hidden md:rounded-b-[32px] md:border-r md:border-l border-gray-300/30">
+          <div className="flex flex-1 overflow-hidden">
             <Sidebar
               userStats={userStats}
               userAvatar={userAvatar}
@@ -282,7 +261,8 @@ function AppShell() {
               onViewChange={handleViewChange}
             />
 
-            <div className="flex-1 flex overflow-hidden bg-white/25 backdrop-blur-[22px] backdrop-saturate-[150%]">
+            {/* md:pt-9 — отступ под «чёлку», чтобы она не наезжала на табы и заголовки */}
+            <div className="flex-1 flex overflow-hidden md:pt-9">
               <div key={location.pathname} className="flex-1 flex animate-fade-in overflow-hidden">
                 <Suspense fallback={<div className="flex-1" />}>
                   {content}
@@ -304,7 +284,7 @@ function AppShell() {
                       ${isRightPanelVisible ? 'opacity-0 pointer-events-none' : 'opacity-100'}
                     `}
                   >
-                    <div className="flex items-center bg-white/30 backdrop-blur-sm rounded-l-xl py-4 px-1 border border-r-0 border-gray-300/30 shadow-lg hover:bg-white/40 transition-all cursor-pointer">
+                    <div className="flex items-center bg-white/40 rounded-l-xl py-4 px-1 border border-r-0 border-gray-300/30 shadow-lg hover:bg-white/40 transition-all cursor-pointer">
                       <svg
                         className="w-4 h-4 text-gray-400"
                         fill="none"
@@ -401,6 +381,9 @@ function AppShell() {
         onEditSubtask={handleEditSubtask}
         onDeleteSubtask={handleDeleteSubtask}
       />
+
+      {/* Раз в день спрашиваем настроение */}
+      <DailyMoodPrompt />
 
       {/* Ошибка сохранения в базу — показываем, а не теряем данные молча */}
       <SyncErrorBanner />

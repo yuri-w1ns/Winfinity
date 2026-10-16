@@ -66,7 +66,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
     <div
       className={`
         hidden md:flex relative border-r border-gray-300/30 flex-col
-        transition-all duration-300 ease-in-out mac-window flex-shrink-0
+        transition-all duration-300 ease-in-out bg-white/10 overflow-hidden flex-shrink-0
         ${isExpanded ? 'w-64 p-4' : 'w-20 p-3'}
       `}
     >
