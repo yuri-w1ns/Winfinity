@@ -6,6 +6,7 @@ import { useNow } from '../hooks/useNow';
 import { formatTimer, askNotificationPermission } from '../lib/focusAlerts';
 import { isFocus, withTodayState } from '../lib/completions';
 import { localDay, focusXP, FOCUS_STAT_BONUS, FOCUS_DEFAULT_STAT, FOCUS_DAILY_CAP_MINUTES } from '../lib/gameRules';
+import { plural } from '../lib/plural';
 
 const STAT_LABELS = { health: '❤️ Здоровье', strength: '💪 Сила', mind: '🧠 Разум', success: '🌟 Успех' };
 
@@ -171,7 +172,7 @@ export default function FocusView() {
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-sm font-semibold text-gray-700">Сегодня</h3>
               <span className="text-xs text-gray-500">
-                {todaySessions.length} сесс. · {todayMinutes} мин
+                {todaySessions.length} {plural(todaySessions.length, 'сессия', 'сессии', 'сессий')} · {todayMinutes} мин
                 {todayMinutes >= FOCUS_DAILY_CAP_MINUTES && ' · дневной лимит XP'}
               </span>
             </div>

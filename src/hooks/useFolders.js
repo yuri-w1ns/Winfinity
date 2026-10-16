@@ -46,7 +46,7 @@ export function useFolders() {
 
     const handleSaveFolder = useCallback(() => {
         if (!editedFolderName.trim()) {
-            alert('Введите название папки');
+            alert('Введи название папки');
             return;
         }
 

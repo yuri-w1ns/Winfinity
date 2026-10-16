@@ -133,7 +133,7 @@ export default function TaskModal({
                   onFocus={(e) => e.target.select()}
                   placeholder="😀"
                   className="w-14 h-14 text-2xl text-center bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition-all cursor-pointer hover:bg-white"
-                  title="Нажмите чтобы заменить на свой эмодзи (ровно 1 символ)"
+                  title="Нажми и впиши свой эмодзи (один символ)"
                 />
                 <p className="text-[10px] text-gray-400 text-center mt-1">Своя</p>
               </div>
@@ -166,7 +166,7 @@ export default function TaskModal({
               value={formData.title}
               onChange={handleTitleChange}
               className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-400 focus:bg-white transition-all placeholder:text-gray-400"
-              placeholder="Введите название..."
+              placeholder="Например, сделать бит"
               maxLength={TITLE_MAX_LENGTH}
               autoFocus
             />

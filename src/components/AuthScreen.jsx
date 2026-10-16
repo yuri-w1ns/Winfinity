@@ -61,7 +61,7 @@ export default function AuthScreen() {
         {/* Лого-пилюля в стиле Dynamic Island */}
         <div className="flex justify-center mb-6">
           <div className="flex items-center gap-3 px-6 py-2.5 rounded-full bg-white/60 backdrop-blur-md ring-1 ring-white/50 shadow-sm">
-            <span className="w-2 h-2 rounded-full bg-[#0ABAB5] shadow-[0_0_8px_rgba(10,186,181,0.9)]" />
+            <span className="w-2 h-2 rounded-full bg-tiffany shadow-[0_0_8px_rgba(10,186,181,0.9)]" />
             <span className="text-base font-semibold tracking-[0.2em] text-gray-700">WINFINITY</span>
           </div>
         </div>
@@ -115,7 +115,7 @@ export default function AuthScreen() {
           <button
             type="submit"
             disabled={busy}
-            className="w-full py-3 rounded-xl font-semibold text-white bg-[#0ABAB5] hover:bg-[#0aa39f] active:scale-[0.99] transition-all shadow-md disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full py-3 rounded-xl font-semibold text-white bg-tiffany hover:bg-tiffany-dark active:scale-[0.99] transition-all shadow-md disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {busy ? 'Секунду…' : isSignup ? 'Зарегистрироваться' : 'Войти'}
           </button>
@@ -130,7 +130,7 @@ export default function AuthScreen() {
               setError('');
               setInfo('');
             }}
-            className="font-semibold text-[#0ABAB5] hover:underline"
+            className="font-semibold text-tiffany hover:underline"
           >
             {isSignup ? 'Войти' : 'Создать'}
           </button>

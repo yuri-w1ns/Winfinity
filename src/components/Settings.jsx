@@ -3,6 +3,7 @@ import { useAuth } from '../context/authContext';
 import { resetUserData } from '../lib/resetData';
 import { supabase } from '../lib/supabaseClient';
 import { uploadImage, removeOwnImage, MAX_UPLOAD_BYTES } from '../lib/imageUpload';
+import { DEFAULT_BACKGROUND } from '../store/useAppStore';
 
 // У аккаунта картинки уходят файлами в Storage (см. imageUpload.js).
 // У гостя (или если Storage недоступен) — хранятся в профиле как data URL,
@@ -47,7 +48,13 @@ const Settings = ({
     const [profileName, setProfileName] = useState(userName || userStats?.name || '');
     const [savedNotice, setSavedNotice] = useState(false);
     // Локальный state для URL-инпута — не обновляем глобальный фон на каждую клавишу
-    const [bgUrlInput, setBgUrlInput] = useState(backgroundImage);
+    // В поле — только ссылка. Загруженный файл (data:, Storage) сюда не подставляем,
+    // а null пока профиль грузится превращаем в пустую строку: поле всегда управляемое.
+    const [bgUrlInput, setBgUrlInput] = useState(() => (/^https?:\/\//.test(backgroundImage ?? '') ? backgroundImage : ''));
+    const applyBgUrl = () => {
+        const url = bgUrlInput.trim();
+        if (url && url !== backgroundImage) setBackgroundImage(url);
+    };
 
     // Массив предустановленных иконок
     const presetAvatars = [
@@ -98,7 +105,7 @@ const Settings = ({
     };
 
     const handleResetAll = async () => {
-        if (!confirm('⚠️ Вы уверены? Все данные будут безвозвратно удалены!\n\nЭто действие нельзя отменить.')) return;
+        if (!confirm('⚠️ Точно? Все данные удалятся навсегда!\n\nЭто действие нельзя отменить.')) return;
         try {
             await resetUserData(user);
             window.location.reload();
@@ -119,7 +126,7 @@ const Settings = ({
         { id: 1, url: '/bg/bg_1.jpg', name: 'Космос 1' },
         { id: 2, url: '/bg/bg_2.jpg', name: 'Космос 2' },
         { id: 3, url: '/bg/bg_4.jpg', name: 'Космос 3' },
-        { id: 4, url: 'https://images.unsplash.com/photo-1557683316-973673baf926', name: 'Градиент' },
+        { id: 4, url: DEFAULT_BACKGROUND, name: 'Градиент' },
     ];
 
 
@@ -132,7 +139,7 @@ const Settings = ({
                     <span className="text-2xl sm:text-3xl">⚙️</span>
                     Настройки
                 </h2>
-                <button
+                <button type="button"
                     onClick={onClose}
                     className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-full hover:bg-red-100 transition-all text-red-400 hover:text-red-600"
                     title="Закрыть"
@@ -198,9 +205,9 @@ const Settings = ({
                                 </div>
                                 <div className="mt-3 text-center" style={{ width: '112px' }}>
                                     <p className="text-xs font-medium text-gray-700 mb-1">Фото профиля</p>
-                                    <p className="text-xs text-gray-400 mb-2">Нажмите, чтобы изменить</p>
+                                    <p className="text-xs text-gray-400 mb-2">Нажми, чтобы сменить</p>
                                     {userAvatar && (
-                                        <button
+                                        <button type="button"
                                             onClick={() => setUserAvatar(null)}
                                             className="text-xs text-red-500 hover:text-red-600 transition-colors"
                                         >
@@ -213,11 +220,11 @@ const Settings = ({
                             {/* Preset Avatars Gallery */}
                             <div className="flex-1">
                                 <label className="text-sm font-medium text-gray-600 block mb-3">
-                                    Выберите готовую иконку
+                                    Или выбери готовую
                                 </label>
                                 <div className="grid grid-cols-5 gap-3">
                                     {presetAvatars.map((avatar, index) => (
-                                        <button
+                                        <button type="button"
                                             key={index}
                                             onClick={() => setUserAvatar(avatar)}
                                             className={`aspect-square rounded-2xl overflow-hidden border-2 transition-all hover:scale-105 ${userAvatar === avatar
@@ -249,7 +256,7 @@ const Settings = ({
                                 className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-300 focus:bg-white transition-all placeholder:text-gray-400"
                                 value={profileName}
                                 onChange={(e) => setProfileName(e.target.value)}
-                                placeholder="Ваше имя"
+                                placeholder="Твоё имя"
                             />
                         </div>
                         <div>
@@ -269,7 +276,7 @@ const Settings = ({
                             </div>
                         )}
 
-                        <button
+                        <button type="button"
                             onClick={handleSaveProfile}
                             className="w-full py-3 bg-gradient-to-r from-purple-200 to-purple-300 hover:from-purple-300 hover:to-purple-400 text-purple-700 font-medium text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md active:scale-[0.99]"
                         >
@@ -317,7 +324,7 @@ const Settings = ({
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                                 </svg>
                                 <span className="text-sm text-gray-600 group-hover:text-purple-600 font-medium">
-                                    Выберите файл или перетащите сюда
+                                    Выбери файл или перетащи сюда
                                 </span>
                             </label>
                         </div>
@@ -330,7 +337,7 @@ const Settings = ({
                         </label>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
                             {presetBackgrounds.map(bg => (
-                                <button
+                                <button type="button"
                                     key={bg.id}
                                     className={`aspect-video rounded-xl overflow-hidden border-2 transition-all ${backgroundImage === bg.url
                                         ? 'border-purple-400 shadow-lg shadow-purple-200'
@@ -351,7 +358,7 @@ const Settings = ({
                     {/* URL Input */}
                     <div>
                         <label className="text-sm font-medium text-gray-600 block mb-3">
-                            Или введите URL картинки
+                            Или вставь ссылку на картинку
                         </label>
                         <input
                             type="text"
@@ -359,8 +366,8 @@ const Settings = ({
                             placeholder="https://example.com/image.jpg"
                             value={bgUrlInput}
                             onChange={(e) => setBgUrlInput(e.target.value)}
-                            onBlur={() => setBackgroundImage(bgUrlInput)}
-                            onKeyDown={(e) => e.key === 'Enter' && setBackgroundImage(bgUrlInput)}
+                            onBlur={applyBgUrl}
+                            onKeyDown={(e) => e.key === 'Enter' && applyBgUrl()}
                         />
                     </div>
                 </div>
@@ -407,7 +414,7 @@ const Settings = ({
                                     Фото профиля
                                 </li>
                             </ul>
-                            <button
+                            <button type="button"
                                 onClick={handleResetAll}
                                 className="px-6 py-3 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-xl transition-all shadow-md hover:shadow-lg flex items-center gap-2"
                             >

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 
 const NotificationToast = ({ achievement, onClose }) => {
     useEffect(() => {
@@ -17,12 +17,12 @@ const NotificationToast = ({ achievement, onClose }) => {
                 {/* Shine effect */}
                 <div className="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent pointer-events-none" />
 
-                <div className="relative w-12 h-12 flex-shrink-0 rounded-xl bg-[#0ABAB5]/25 flex items-center justify-center text-2xl" aria-hidden="true">
+                <div className="relative w-12 h-12 flex-shrink-0 rounded-xl bg-tiffany/25 flex items-center justify-center text-2xl" aria-hidden="true">
                     {achievement.icon}
                 </div>
 
                 <div className="flex-1 min-w-0 relative z-10 pr-4">
-                    <h4 className="text-xs font-bold text-[#81e6e3] uppercase tracking-wider mb-0.5">
+                    <h4 className="text-xs font-bold text-tiffany-light uppercase tracking-wider mb-0.5">
                         Новое достижение
                     </h4>
                     <h3 className="text-white font-bold text-lg leading-tight">
@@ -34,7 +34,7 @@ const NotificationToast = ({ achievement, onClose }) => {
                 </div>
 
                 {/* Close Button */}
-                <button
+                <button type="button"
                     onClick={onClose}
                     aria-label="Закрыть"
                     className="absolute top-2 right-2 text-white/50 hover:text-white transition-colors"

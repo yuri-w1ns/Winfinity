@@ -1,4 +1,3 @@
-import React from 'react';
 
 export const IconChevronLeft = ({ className, ...props }) => (
     <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}>

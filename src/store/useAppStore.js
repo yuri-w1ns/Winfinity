@@ -25,7 +25,8 @@ import { capXP } from '../lib/gameRules';
 //  и пользователь видит плашку (SyncErrorBanner), а не тихую потерю данных.
 // ============================================================
 
-const DEFAULT_BACKGROUND = 'https://images.unsplash.com/photo-1557683316-973673baf926';
+// Фон по умолчанию: Unsplash с размером и сжатием, а не оригинал на несколько мегабайт.
+export const DEFAULT_BACKGROUND = 'https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=1920&q=70';
 
 // Ключ коллекции в хранилище -> значение колонки type в базе.
 export const ITEM_TYPES = { tasks: 'task', goals: 'goal', plans: 'plan' };

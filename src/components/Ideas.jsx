@@ -100,14 +100,14 @@ const Ideas = () => {
                 rows={6}
               />
               <div className="flex gap-2 mt-4">
-                <button 
+                <button type="button" 
                   onClick={addNote}
                   disabled={!newNote.title.trim() || !newNote.content.trim()}
                   className="flex-1 py-2.5 bg-gradient-to-r from-purple-200 to-purple-300 hover:from-purple-300 hover:to-purple-400 disabled:from-gray-100 disabled:to-gray-100 disabled:text-gray-300 text-purple-700 font-medium text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md disabled:shadow-none"
                 >
                   Сохранить
                 </button>
-                <button 
+                <button type="button" 
                   onClick={() => {
                     setIsCreatingNote(false);
                     setNewNote({ title: '', content: '' });
@@ -146,13 +146,13 @@ const Ideas = () => {
                     rows={6}
                   />
                   <div className="flex gap-2 mt-4">
-                    <button 
+                    <button type="button" 
                       onClick={saveEdit}
                       className="flex-1 py-2 text-sm font-medium bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200 transition-all"
                     >
                       Сохранить
                     </button>
-                    <button 
+                    <button type="button" 
                       onClick={cancelEdit}
                       className="flex-1 py-2 text-sm font-medium bg-gray-100 text-gray-500 rounded-lg hover:bg-gray-200 transition-all"
                     >
@@ -165,7 +165,7 @@ const Ideas = () => {
                 <>
                   {/* Action Buttons */}
                   <div className="absolute top-2 right-2 sm:top-4 sm:right-4 flex gap-1 mouse:opacity-0 mouse:group-hover:opacity-100 transition-opacity">
-                    <button 
+                    <button type="button" 
                       onClick={() => startEditing(note)}
                       className="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-purple-500 hover:bg-purple-50 rounded-lg transition-all"
                       title="Редактировать"
@@ -174,7 +174,7 @@ const Ideas = () => {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                       </svg>
                     </button>
-                    <button 
+                    <button type="button" 
                       onClick={() => deleteNote(note.id)}
                       className="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                       title="Удалить"
