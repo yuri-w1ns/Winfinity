@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { sanitizeTasks, parseGeminiResponse, toGeminiContents, CHAT_DAILY_LIMIT } from '../lib/aiShared';
 import { buildUserContext } from '../lib/aiChat';
+import { trimHistory } from '../../api/chat.js';
 
 describe('sanitizeTasks', () => {
   it('чистит мусор от модели', () => {
@@ -157,9 +158,15 @@ describe('/api/chat', () => {
     expect(url).toContain('gemini-flash-latest:generateContent');
     expect(init.headers['x-goog-api-key']).toBe('k');
     const sent = JSON.parse(init.body);
-    expect(sent.systemInstruction.parts[0].text).toContain('Имя: W1ns');
+    // Сводка о пользователе — данными в его сообщении, а не в системных правилах.
+    expect(sent.systemInstruction.parts[0].text).not.toContain('Имя: W1ns');
+    expect(sent.contents.at(-1).parts[0].text).toBe('<user_data>\nИмя: W1ns\n</user_data>\n\nДай задания');
     expect(sent.contents.map((c) => c.role)).toEqual(['user', 'model', 'user']);
+    expect(sent.generationConfig.maxOutputTokens).toBeGreaterThan(0);
+    expect(init.signal).toBeInstanceOf(AbortSignal);
     expect(db.inserted.map((r) => r.role)).toEqual(['user', 'assistant']);
+    // Время сообщений ставит база, клиент его не задаёт.
+    expect(db.inserted.every((r) => !('created_at' in r))).toBe(true);
     expect(db.inserted[1].tasks).toHaveLength(1);
   });
 
@@ -173,6 +180,19 @@ describe('/api/chat', () => {
     expect(res.body.error).toBe('ai_busy');
     expect(res.body.detail).toBe('Gemini 429: quota');
     expect(db.inserted).toBeNull();
+  });
+
+  it('на проде подробности ошибки не отдаются', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 400, text: async () => 'secret details' })));
+    process.env.VERCEL_ENV = 'production';
+    try {
+      const res = await call({});
+      expect(res.statusCode).toBe(502);
+      expect(res.body).toEqual({ error: 'ai_error' });
+    } finally {
+      delete process.env.VERCEL_ENV;
+    }
   });
 
   it('перегрузка основной модели -> отвечает запасная', async () => {
@@ -199,4 +219,11 @@ describe('/api/chat', () => {
     expect(crashed.statusCode).toBe(500);
     expect(crashed.body.error).toBe('server_error');
   });
+});
+
+it('trimHistory: самые свежие реплики в пределах лимита', () => {
+  const h = ['aaaa', 'bbb', 'cc', 'd'].map((content) => ({ role: 'user', content }));
+  expect(trimHistory(h, 6).map((m) => m.content)).toEqual(['bbb', 'cc', 'd']);
+  expect(trimHistory(h, 0)).toEqual([]);
+  expect(trimHistory(h, 100)).toHaveLength(4);
 });
