@@ -100,7 +100,7 @@ export default function MobileProfileModal({
           <div className="p-3 rounded-2xl bg-amber-50/80 border border-amber-200/60 text-center">
             <span className="text-xs text-gray-500 block mb-1">Серия дней</span>
             <span className="text-lg font-extrabold text-amber-700 flex items-center justify-center gap-1">
-              🔥 {userStats?.streakDays || 1} дн.
+              🔥 {userStats?.weekStreak ?? 0} дн.
             </span>
           </div>
         </div>

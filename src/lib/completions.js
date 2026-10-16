@@ -106,8 +106,22 @@ export function findMissedHabitPenalties(items, completions, today = localDay())
 // Как задача выглядит в списке сегодня: у привычки «выполнено» = отмечена сегодня.
 export function withTodayState(item, completions, today = localDay()) {
   if (!isHabit(item)) return item;
-  return { ...item, completed: isDoneOn(completions, item.id, today) };
+  return { ...habitSubtasksOn(item, today), completed: isDoneOn(completions, item.id, today) };
 }
+
+// Подзадачи привычки тоже «на сегодня»: галочка помнит день, когда её поставили,
+// и на следующий день привычка снова начинается с пустых подзадач.
+export function habitSubtasksOn(item, day) {
+  if (!item.subtasks?.length) return item;
+  return {
+    ...item,
+    subtasks: item.subtasks.map((s) => ({ ...s, completed: Boolean(s.completed && s.day === day) })),
+  };
+}
+
+// Все подзадачи отмечены (и они вообще есть).
+export const allSubtasksDone = (item) =>
+  Boolean(item.subtasks?.length) && item.subtasks.every((s) => s.completed);
 
 // Серия привычки: сколько её дней подряд (только дни по расписанию) выполнено.
 // Сегодняшний ещё не отмеченный день серию не рвёт — день не закончился.
