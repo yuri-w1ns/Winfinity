@@ -818,3 +818,89 @@ end;
 $$;
 revoke all on function public.consume_ai_quota() from public, anon;
 grant execute on function public.consume_ai_quota() to authenticated;
+
+-- ============================================================
+--  ЭТАП 9: ЗАЩИТА ДАННЫХ (аудит безопасности, 2026-10)
+--  Ограничения добавлены как NOT VALID: старые строки не проверяются,
+--  поэтому миграция не упадёт на уже сохранённых данных. Новые записи —
+--  проверяются. Лимиты с запасом над тем, что позволяет интерфейс.
+-- ============================================================
+
+-- ---------- Время сообщений чата ставит база ----------
+-- Раньше created_at присылал запрос, и сообщение с датой из будущего навсегда
+-- «прилипало» к концу истории. Теперь время всегда текущее; clock_timestamp()
+-- растёт от строки к строке, поэтому ответ ИИ ложится после вопроса.
+create or replace function public.chat_set_created_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.created_at := clock_timestamp();
+  return new;
+end;
+$$;
+drop trigger if exists chat_set_created_at on public.chat_messages;
+create trigger chat_set_created_at before insert on public.chat_messages
+  for each row execute function public.chat_set_created_at();
+update public.chat_messages set created_at = now() where created_at > now();
+
+-- Задания от ИИ в чате: массив, не больше 5 штук и без мегабайтов внутри.
+alter table public.chat_messages drop constraint if exists chat_tasks_valid;
+alter table public.chat_messages add constraint chat_tasks_valid check (
+  case
+    when tasks is null then true
+    when jsonb_typeof(tasks) <> 'array' then false
+    else jsonb_array_length(tasks) <= 5 and octet_length(tasks::text) <= 4000
+  end
+) not valid;
+
+-- ---------- Размеры полей ----------
+-- Аватар и фон у гостя или без Storage хранятся как data URL
+-- (до 512 КБ и 2 МБ файла, в base64 это примерно на треть больше).
+alter table public.profiles drop constraint if exists profiles_name_length;
+alter table public.profiles add constraint profiles_name_length
+  check (name is null or char_length(name) <= 100) not valid;
+alter table public.profiles drop constraint if exists profiles_avatar_length;
+alter table public.profiles add constraint profiles_avatar_length
+  check (avatar is null or octet_length(avatar) <= 1000000) not valid;
+alter table public.profiles drop constraint if exists profiles_background_length;
+alter table public.profiles add constraint profiles_background_length
+  check (background is null or octet_length(background) <= 3000000) not valid;
+
+alter table public.folders drop constraint if exists folders_name_length;
+alter table public.folders add constraint folders_name_length
+  check (char_length(name) between 1 and 500) not valid;
+alter table public.folders drop constraint if exists folders_icon_length;
+alter table public.folders add constraint folders_icon_length
+  check (icon is null or char_length(icon) <= 32) not valid;
+
+alter table public.items drop constraint if exists items_icon_length;
+alter table public.items add constraint items_icon_length
+  check (icon is null or char_length(icon) <= 32) not valid;
+alter table public.items drop constraint if exists items_subtasks_size;
+alter table public.items add constraint items_subtasks_size
+  check (jsonb_typeof(subtasks) = 'array' and octet_length(subtasks::text) <= 100000) not valid;
+
+-- ---------- Картинки в Storage ----------
+-- Бакет принимает только обычные картинки до 5 МБ (как MAX_UPLOAD_BYTES и
+-- IMAGE_TYPES в src/lib/imageUpload.js). SVG нельзя: в нём бывают скрипты,
+-- а бакет публичный. Расширение файла тоже проверяем.
+do $$
+begin
+  if exists (select 1 from information_schema.schemata where schema_name = 'storage') then
+    update storage.buckets
+      set file_size_limit = 5242880,
+          allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+      where id = 'avatars';
+    drop policy if exists "avatars_insert_own" on storage.objects;
+    create policy "avatars_insert_own" on storage.objects for insert to authenticated
+      with check (
+        bucket_id = 'avatars'
+        and (storage.foldername(name))[1] = auth.uid()::text
+        and lower(storage.extension(name)) in ('jpg', 'png', 'webp', 'gif')
+      );
+  end if;
+exception when others then
+  raise notice 'Storage не настроен: %', sqlerrm;
+end
+$$;

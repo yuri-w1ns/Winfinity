@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../context/authContext';
 import { resetUserData } from '../lib/resetData';
 import { supabase } from '../lib/supabaseClient';
-import { uploadImage, removeOwnImage, MAX_UPLOAD_BYTES } from '../lib/imageUpload';
+import { uploadImage, removeOwnImage, MAX_UPLOAD_BYTES, IMAGE_ACCEPT, isAllowedImage } from '../lib/imageUpload';
 import { DEFAULT_BACKGROUND } from '../store/useAppStore';
 
 // У аккаунта картинки уходят файлами в Storage (см. imageUpload.js).
@@ -14,8 +14,8 @@ const MAX_BACKGROUND_BYTES = 2 * 1024 * 1024;
 // Читает картинку из <input type="file"> с проверкой типа и размера.
 const readImageFile = (file, maxBytes, onLoad) => {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-        alert('Можно загрузить только изображение.');
+    if (!isAllowedImage(file)) {
+        alert('Подойдёт картинка JPG, PNG, WebP или GIF.');
         return;
     }
     if (file.size > maxBytes) {
@@ -71,8 +71,8 @@ const Settings = ({
     // Сначала пробуем Storage, при ошибке — старый способ (картинка в профиле).
     const handleImage = async (file, kind, maxInlineBytes, previous, apply) => {
         if (!file) return;
-        if (!file.type.startsWith('image/')) {
-            alert('Можно загрузить только изображение.');
+        if (!isAllowedImage(file)) {
+            alert('Подойдёт картинка JPG, PNG, WebP или GIF.');
             return;
         }
         if (canUseStorage) {
@@ -196,7 +196,7 @@ const Settings = ({
                                         </svg>
                                         <input
                                             type="file"
-                                            accept="image/*"
+                                            accept={IMAGE_ACCEPT}
                                             onChange={handleAvatarUpload}
                                             disabled={uploading}
                                             className="hidden"
@@ -257,6 +257,7 @@ const Settings = ({
                                 value={profileName}
                                 onChange={(e) => setProfileName(e.target.value)}
                                 placeholder="Твоё имя"
+                                maxLength={50}
                             />
                         </div>
                         <div>
@@ -310,7 +311,7 @@ const Settings = ({
                         <div className="relative">
                             <input
                                 type="file"
-                                accept="image/*"
+                                accept={IMAGE_ACCEPT}
                                 onChange={handleImageUpload}
                                 disabled={uploading}
                                 id="bg-upload"
