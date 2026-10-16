@@ -15,13 +15,26 @@ const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 const FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
 // «Перегружено» или «слишком много запросов» — стоит попробовать другую модель.
 const RETRYABLE = [429, 500, 503];
+// Сколько ждём одну модель. Три попытки должны уложиться в maxDuration (vercel.json).
+const GEMINI_TIMEOUT_MS = 15000;
+// Сколько символов истории отдаём модели: длинная переписка съедает квоту токенов.
+const HISTORY_MAX_CHARS = 12000;
+
+// Подробности ошибок (тексты Google, базы) нужны при отладке, но на проде
+// посторонним их видеть незачем: там они остаются только в логах Vercel.
+const showDetail = () => process.env.VERCEL_ENV !== 'production';
+function fail(res, status, error, detail, extra) {
+  const body = { error, ...extra };
+  if (detail && showDetail()) body.detail = String(detail).slice(0, 200);
+  return res.status(status).json(body);
+}
 
 export default async function handler(req, res) {
   try {
     return await handle(req, res);
   } catch (err) {
     console.error('chat handler crashed', err);
-    return res.status(500).json({ error: 'server_error', detail: String(err?.message || err).slice(0, 200) });
+    return fail(res, 500, 'server_error', err?.message || err);
   }
 }
 
@@ -62,10 +75,8 @@ async function handle(req, res) {
   // а функция списывает сообщение атомарно ДО вызова Gemini (параллельные
   // запросы не проскочат). Лимит зашит в самой функции в базе.
   const { data: left, error: quotaError } = await supabase.rpc('consume_ai_quota');
-  if (quotaError) return res.status(500).json({ error: 'db_error', detail: quotaError.message });
-  if (left < 0) {
-    return res.status(429).json({ error: 'daily_limit', limit: CHAT_DAILY_LIMIT });
-  }
+  if (quotaError) return fail(res, 500, 'db_error', quotaError.message);
+  if (left < 0) return fail(res, 429, 'daily_limit', null, { limit: CHAT_DAILY_LIMIT });
 
   // 4. Последние реплики — чтобы модель помнила, о чём шла речь.
   const { data: recent, error: historyError } = await supabase
@@ -73,19 +84,21 @@ async function handle(req, res) {
     .select('role, content')
     .order('created_at', { ascending: false })
     .limit(CHAT_HISTORY_FOR_MODEL);
-  if (historyError) return res.status(500).json({ error: 'db_error', detail: historyError.message });
-  const history = (recent || []).reverse();
+  if (historyError) return fail(res, 500, 'db_error', historyError.message);
+  const history = trimHistory((recent || []).reverse(), HISTORY_MAX_CHARS);
 
   // 5. Запрос к Gemini. Если модель перегружена (503/429/500), пробуем следующую из списка.
+  // Сводку о пользователе кладём в его сообщение как данные, а не в системные правила:
+  // в ней названия задач и заметки, которые пишет сам пользователь.
+  const lastTurn = `<user_data>\n${context || 'нет данных'}\n</user_data>\n\n${message}`;
   const requestBody = JSON.stringify({
-    systemInstruction: {
-      parts: [{ text: `${SYSTEM_PROMPT}\n\nДанные о пользователе:\n${context || 'нет данных'}` }],
-    },
-    contents: toGeminiContents([...history, { role: 'user', content: message }]),
+    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    contents: toGeminiContents([...history, { role: 'user', content: lastTurn }]),
     generationConfig: {
       responseMimeType: 'application/json',
       responseSchema: RESPONSE_SCHEMA,
       temperature: 0.8,
+      maxOutputTokens: 4096,
     },
   });
   const models = [...new Set([process.env.GEMINI_MODEL, ...FALLBACK_MODELS].filter(Boolean))];
@@ -98,11 +111,12 @@ async function handle(req, res) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: requestBody,
+        signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
       });
       if (!geminiRes.ok) {
         const text = await geminiRes.text();
         console.error('Gemini error', model, geminiRes.status, text.slice(0, 500));
-        // Текст ошибки Google отдаём клиенту: в нём нет ключа, а без него не понять, что сломалось.
+        // Текст ошибки Google (без ключа) помогает понять, что сломалось; на проде он только в логах.
         let reason = text;
         try { reason = JSON.parse(text)?.error?.message || text; } catch { /* не JSON */ }
         failure = {
@@ -121,24 +135,35 @@ async function handle(req, res) {
       failure = { error: 'ai_error', detail: String(err?.message || err).slice(0, 200) };
     }
   }
-  if (failure) return res.status(502).json(failure);
+  if (failure) return fail(res, 502, failure.error, failure.detail);
   if (!answer) {
     const why = data?.promptFeedback?.blockReason || data?.candidates?.[0]?.finishReason || 'пустой ответ';
-    return res.status(502).json({ error: 'ai_empty', detail: `Gemini: ${why}` });
+    return fail(res, 502, 'ai_empty', `Gemini: ${why}`);
   }
 
-  // 6. Сохраняем вопрос и ответ. Ответ на 1 мс позже — чтобы порядок в истории был стабильным.
-  const now = Date.now();
+  // 6. Сохраняем вопрос и ответ. Время ставит база (триггер в schema.sql): строки
+  // вставляются по порядку, так что ответ всегда окажется после вопроса.
   const { error: insertError } = await supabase.from('chat_messages').insert([
-    { user_id: user.id, role: 'user', content: message, created_at: new Date(now).toISOString() },
+    { user_id: user.id, role: 'user', content: message },
     {
       user_id: user.id, role: 'assistant', content: answer.reply,
-      tasks: answer.tasks.length ? answer.tasks : null, created_at: new Date(now + 1).toISOString(),
+      tasks: answer.tasks.length ? answer.tasks : null,
     },
   ]);
   if (insertError) console.error('chat insert failed', insertError.message);
 
   return res.status(200).json({ reply: answer.reply, tasks: answer.tasks, saved: !insertError });
+}
+
+// Оставляем самые свежие реплики, пока они влезают в лимит символов.
+export function trimHistory(history, maxChars) {
+  let total = 0;
+  let start = history.length;
+  while (start > 0 && total + history[start - 1].content.length <= maxChars) {
+    start -= 1;
+    total += history[start].content.length;
+  }
+  return history.slice(start);
 }
 
 function safeJson(text) {

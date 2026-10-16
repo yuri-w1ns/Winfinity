@@ -10,6 +10,12 @@ import { supabase } from './supabaseClient';
 const BUCKET = 'avatars';
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
+// Только обычные картинки. SVG нельзя: это документ со скриптами, а бакет публичный.
+// Тот же список задан у бакета в schema.sql (allowed_mime_types).
+const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+export const IMAGE_ACCEPT = Object.keys(IMAGE_TYPES).join(',');
+export const isAllowedImage = (file) => Boolean(file && IMAGE_TYPES[file.type]);
+
 // Путь файла внутри бакета по его публичной ссылке; null — если ссылка не наша.
 export function ownStoragePath(url, userId) {
   if (typeof url !== 'string') return null;
@@ -22,7 +28,9 @@ export function ownStoragePath(url, userId) {
 
 // Загружает картинку и возвращает публичную ссылку. Ошибку бросает наружу.
 export async function uploadImage(file, userId, kind) {
-  const ext = (file.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'png';
+  if (!isAllowedImage(file)) throw new Error('unsupported image type');
+  // Расширение берём из типа файла, а не из имени: имя пользователь может назвать как угодно.
+  const ext = IMAGE_TYPES[file.type];
   const path = `${userId}/${kind}-${Date.now()}.${ext}`;
   const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
     contentType: file.type,

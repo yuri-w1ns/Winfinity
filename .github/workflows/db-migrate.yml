@@ -13,6 +13,10 @@ on:
     paths: [supabase/schema.sql]
   workflow_dispatch:
 
+# Токену GitHub нужно только читать код.
+permissions:
+  contents: read
+
 concurrency:
   group: db-migrate
   cancel-in-progress: false
