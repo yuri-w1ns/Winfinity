@@ -205,7 +205,10 @@ export default function TaskModal({
                     min={STAT_BONUS_MIN}
                     max={STAT_BONUS_MAX}
                     value={formData.statBonus}
-                    onChange={(e) => setFormData(prev => ({ ...prev, statBonus: clampStatBonus(e.target.value) }))}
+                    // Зажимаем в диапазон при выходе из поля: если делать это на каждое
+                    // нажатие, стёртое поле сразу превращается в «1», а «25» в «100».
+                    onChange={(e) => setFormData(prev => ({ ...prev, statBonus: e.target.value }))}
+                    onBlur={() => setFormData(prev => ({ ...prev, statBonus: clampStatBonus(prev.statBonus) }))}
                     className="w-14 px-1.5 py-0.5 text-center text-xs font-bold bg-white border border-gray-300 rounded-md focus:outline-none focus:border-purple-500 text-purple-700"
                     title="Введите любое значение бонуса"
                   />
@@ -241,7 +244,8 @@ export default function TaskModal({
                     max={XP_MAX}
                     step="1"
                     value={formData.xpReward}
-                    onChange={(e) => setFormData(prev => ({ ...prev, xpReward: clampXP(e.target.value) }))}
+                    onChange={(e) => setFormData(prev => ({ ...prev, xpReward: e.target.value }))}
+                    onBlur={() => setFormData(prev => ({ ...prev, xpReward: clampXP(prev.xpReward) }))}
                     className="w-16 px-1.5 py-0.5 text-center text-xs font-bold bg-white border border-gray-300 rounded-md focus:outline-none focus:border-blue-500 text-blue-700"
                     title="Введите любое значение опыта"
                   />

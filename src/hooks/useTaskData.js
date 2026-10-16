@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore, ITEM_TYPES } from '../store/useAppStore';
 import { toggleCompletion, updateSubtasks } from '../lib/itemLogic';
-import { completionForItem, isDone } from '../lib/completions';
+import { completionForItem, isDone, habitSubtasksOn, allSubtasksDone } from '../lib/completions';
 import { isHabit, localDay } from '../lib/gameRules';
 import { createId } from '../utils/id';
 
@@ -25,6 +25,30 @@ export function useTaskData() {
     const setGoals = useCallback((v) => setItems('goals', v), [setItems]);
     const setPlans = useCallback((v) => setItems('plans', v), [setItems]);
 
+    // Правка привычки (обычно её подзадач). «Выполнено» у привычки живёт в журнале
+    // по дням, поэтому: подзадачи берём сегодняшние, а когда отмечены все —
+    // отмечаем привычку на сегодня (сняли одну — снимаем отметку).
+    const changeHabit = useCallback((key, current, change) => {
+        const today = localDay();
+        const fresh = habitSubtasksOn(current, today);
+        const { item } = change(fresh);
+        const saved = {
+            ...item,
+            completed: current.completed,
+            completedAt: current.completedAt,
+            subtasks: (item.subtasks || []).map((s) => ({ ...s, day: s.completed ? today : null })),
+        };
+        setItems(key, (prev) => prev.map((i) => (i.id === current.id ? saved : i)));
+
+        const before = allSubtasksDone(fresh);
+        const after = allSubtasksDone(saved);
+        if (before === after) return;
+        const doneToday = useAppStore.getState().completions
+            .find((c) => isDone(c) && c.itemId === current.id && c.day === today);
+        if (after && !doneToday) addCompletion(completionForItem(saved));
+        else if (!after && doneToday) removeCompletion(doneToday.id);
+    }, [setItems, addCompletion, removeCompletion]);
+
     // Найти элемент по id в любой из трёх коллекций и заменить его результатом change(item).
     // Если элемент стал выполненным — пишем строку в журнал (она же даёт опыт),
     // если перестал — убираем последнюю запись о нём (опыт возвращается).
@@ -33,14 +57,13 @@ export function useTaskData() {
         for (const key of Object.keys(ITEM_TYPES)) {
             const current = state[key].find((i) => i.id === itemId);
             if (!current) continue;
-            let { item } = change(current);
-            // У привычки «выполнено» живёт в журнале по дням, а не в самой задаче.
             if (isHabit(current)) {
-                item = { ...item, completed: current.completed, completedAt: current.completedAt };
+                changeHabit(key, current, change);
+                return;
             }
+            const { item } = change(current);
             setItems(key, (prev) => prev.map((i) => (i.id === itemId ? item : i)));
 
-            if (isHabit(current)) return;
             if (item.completed && !current.completed) {
                 addCompletion(completionForItem(item));
             } else if (!item.completed && current.completed) {
@@ -49,7 +72,7 @@ export function useTaskData() {
             }
             return;
         }
-    }, [setItems, addCompletion, removeCompletion]);
+    }, [setItems, addCompletion, removeCompletion, changeHabit]);
 
     // Привычка: отметка живёт только в журнале, на сегодняшний день.
     const toggleHabitToday = useCallback((item) => {

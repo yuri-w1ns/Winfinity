@@ -86,8 +86,10 @@ export default function FolderModal({
                 <div className="px-4 py-4 sm:px-8 sm:py-6 border-b border-gray-200/60 flex-shrink-0">
                     <div className="flex items-center justify-between">
                         {isEditingFolder ? (
-                            <div className="flex flex-col gap-3 flex-1">
-                                <div className="flex items-center gap-4">
+                            <div className="flex flex-col gap-3 flex-1 min-w-0">
+                                {/* flex-wrap: на узком экране кнопки уходят на свою строку,
+                                    а не сжимают поле названия до нуля */}
+                                <div className="flex flex-wrap items-center gap-3">
                                     <input
                                         type="text"
                                         value={editedFolderIcon}
@@ -97,7 +99,7 @@ export default function FolderModal({
                                         className="w-14 h-14 text-3xl text-center bg-purple-50 border-2 border-purple-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all cursor-pointer"
                                         title="Нажмите чтобы изменить эмодзи"
                                     />
-                                    <div className="flex-1">
+                                    <div className="flex-1 min-w-0 basis-40">
                                         <input
                                             type="text"
                                             value={editedFolderName}
@@ -112,18 +114,18 @@ export default function FolderModal({
                                             autoFocus
                                         />
                                     </div>
-                                    <div className="flex gap-2">
+                                    <div className="flex gap-2 w-full sm:w-auto">
                                         <button
                                             type="button"
                                             onClick={handleSaveFolder}
-                                            className="px-4 py-2 bg-purple-600 text-white text-sm font-semibold rounded-xl hover:bg-purple-700 transition-colors shadow-sm"
+                                            className="flex-1 sm:flex-none px-4 py-2 bg-purple-600 text-white text-sm font-semibold rounded-xl hover:bg-purple-700 transition-colors shadow-sm"
                                         >
                                             Сохранить
                                         </button>
                                         <button
                                             type="button"
                                             onClick={handleCancelEditFolder}
-                                            className="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-200 transition-colors"
+                                            className="flex-1 sm:flex-none px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-200 transition-colors"
                                         >
                                             Отмена
                                         </button>

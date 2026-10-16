@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { useDailyQuests } from './useDailyQuests';
 import { isDone } from '../lib/completions';
+import { QUEST_ALL_BONUS_ID } from '../lib/gameRules';
 import {
     calculateLevel,
     getLevelProgress,
@@ -32,7 +33,9 @@ export function useGamification(tasks, goals, plans, totalXP, userName) {
             completedToday: todayProgress.completed,
             totalToday: todayProgress.total,
             weekStreak: calculateStreak(completions),
-            totalCompleted: completions.filter((c) => isDone(c) && !c.questId).length,
+            // Квест дня — тоже дело (как в аналитике). Не считаем только бонус «все квесты»,
+            // это награда, а не отдельное дело.
+            totalCompleted: completions.filter((c) => isDone(c) && c.questId !== QUEST_ALL_BONUS_ID).length,
             health: stats.health,
             strength: stats.strength,
             mind: stats.mind,

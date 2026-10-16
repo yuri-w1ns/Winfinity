@@ -210,7 +210,8 @@ export default function MainContent({
   const activeTabLabel = TABS.find(t => t.id === activeTab)?.label || 'Задачи';
 
   return (
-    <div className="flex-1 flex flex-col relative h-full">
+    // min-w-0: без него длинное слово в названии растягивает колонку шире экрана.
+    <div className="flex-1 min-w-0 flex flex-col relative h-full">
       {/* Навигация по табам */}
       <TaskTabs
         activeTab={activeTab}

@@ -139,7 +139,8 @@ function AppShell() {
             onToggleTask={handleToggleTask}
             onAddSubtask={handleAddSubtask}
             onToggleSubtask={handleToggleSubtask}
-                onDeleteSubtask={handleDeleteSubtask}
+            onEditSubtask={handleEditSubtask}
+            onDeleteSubtask={handleDeleteSubtask}
           />
         }
       />
