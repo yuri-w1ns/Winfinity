@@ -20,7 +20,7 @@ export const QUEST_CATALOG = [
   // 🧠 Разум
   { id: 'm_read', statType: 'mind', icon: '📚', title: 'Прочитать 10 страниц' },
   { id: 'm_learn', statType: 'mind', icon: '🎓', title: '30 минут учёбы без отвлечений' },
-  { id: 'm_english', statType: 'mind', icon: '🇬🇧', title: '15 минут английского' },
+  { id: 'm_english', statType: 'mind', icon: '🗣️', title: '15 минут английского' },
   { id: 'm_journal', statType: 'mind', icon: '✍️', title: 'Записать 3 мысли за день' },
   { id: 'm_nofeed', statType: 'mind', icon: '🚫', title: 'Не открывать ленту соцсетей до обеда' },
   { id: 'm_code', statType: 'mind', icon: '💻', title: 'Разобрать один кусок кода до конца' },

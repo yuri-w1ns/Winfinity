@@ -37,14 +37,6 @@ body {
 
 @layer components {
 
-  /* macOS Window Style */
-  .mac-window {
-    @apply bg-white/40 backdrop-blur-[16px] backdrop-saturate-[150%];
-    @apply relative overflow-hidden;
-    will-change: transform;
-    contain: layout style paint;
-  }
-
   /* Cold Glass Card */
   .glass-card {
     @apply bg-white/40 backdrop-blur-[20px];
@@ -132,12 +124,12 @@ body {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
   }
 
-  /* Folder Card */
+  /* Folder Card.
+     Без backdrop-filter и без transition-all: размытие во время анимации
+     scale пересчитывается иначе, и карточка «мигала» другим цветом. */
   .folder-card {
-    @apply bg-white/40 backdrop-blur-[15px];
-    @apply border border-gray-300/30 rounded-2xl;
-    @apply p-4 transition-all duration-200;
-    @apply hover:bg-white/50;
+    @apply border border-gray-300/30 rounded-2xl p-4;
+    transition: transform 200ms ease, background-color 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
   }
 
   .folder-card:hover {

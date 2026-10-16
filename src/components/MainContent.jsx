@@ -20,9 +20,9 @@ const STAT_TYPES = [
 ];
 
 const TABS = [
-  { id: 'goals', label: 'цели' },
-  { id: 'tasks', label: 'задачи' },
-  { id: 'plans', label: 'планы' }
+  { id: 'goals', label: 'Цели' },
+  { id: 'tasks', label: 'Задачи' },
+  { id: 'plans', label: 'Планы' }
 ];
 
 export default function MainContent({
