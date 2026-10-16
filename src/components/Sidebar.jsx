@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import StatBars from './StatBars';
+import { getInitials } from '../utils/initials';
 import {
   IconHome,
   IconTimer,
@@ -48,12 +49,6 @@ const NavButtons = ({ activeView, onViewChange }) =>
       <item.Icon className="w-5 h-5 text-gray-600" />
     </NavButton>
   ));
-
-const getInitials = (name) => {
-  if (!name || typeof name !== 'string') return 'W';
-  const trimmed = name.trim();
-  return trimmed.length > 0 ? trimmed[0].toUpperCase() : 'W';
-};
 
 const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
   // На планшете (меньше 1024px) сайдбар стартует свёрнутым: иначе задачам остаётся

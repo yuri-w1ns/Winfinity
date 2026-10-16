@@ -33,12 +33,7 @@ import { DailyMoodPrompt } from './components/tasks/MoodCheckIn';
 import AwayReport from './components/AwayReport';
 import OnboardingGuide from './components/onboarding/OnboardingGuide';
 import WindowNotch, { NOTCH_BAND_HEIGHT } from './components/shell/WindowNotch';
-
-const getInitials = (name) => {
-  if (!name || typeof name !== 'string') return 'W';
-  const trimmed = name.trim();
-  return trimmed.length > 0 ? trimmed[0].toUpperCase() : 'W';
-};
+import { getInitials } from './utils/initials';
 
 // AppShell — само приложение. Монтируется ТОЛЬКО когда пользователь вошёл,
 // поэтому все хуки данных всегда выполняются в стабильном порядке.

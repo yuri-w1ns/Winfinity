@@ -2,11 +2,11 @@ import { calculateStats, calculateLevel, calculateStreak } from '../utils/statsC
 import { summarize, periodDays } from './analytics';
 import { isHabit, STAT_KEYS } from './gameRules';
 import { CHAT_CONTEXT_MAX_LENGTH } from './aiShared';
+import { STAT_NAMES } from '../data/stats';
 
 // Сводку о пользователе собирает клиент: все данные уже загружены в хранилище,
 // серверу не нужно делать лишние запросы к базе.
 
-const STAT_NAMES = { health: 'Здоровье', strength: 'Сила', mind: 'Разум', success: 'Успех' };
 
 // Короткая сводка о пользователе для модели: без лишних данных, только то,
 // что нужно, чтобы советовать по делу.

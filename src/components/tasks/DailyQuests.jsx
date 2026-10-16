@@ -2,13 +2,7 @@ import { useState } from 'react';
 import { useDailyQuests } from '../../hooks/useDailyQuests';
 import { IconCheck } from '../Icons';
 import { QUEST_ALL_BONUS_XP } from '../../lib/gameRules';
-
-const STAT_LABELS = {
-  health: '❤️ Здоровье',
-  strength: '💪 Сила',
-  mind: '🧠 Разум',
-  success: '🌟 Успех',
-};
+import { STAT_LABELS } from '../../data/stats';
 
 // Карточка «Квесты дня»: 3 задания от системы, 2 из них на самую слабую характеристику.
 export default function DailyQuests() {

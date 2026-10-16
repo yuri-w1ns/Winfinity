@@ -12,13 +12,6 @@ import { useAppStore } from '../store/useAppStore';
 import { withTodayState, habitStreak } from '../lib/completions';
 import { isHabit } from '../lib/gameRules';
 
-const STAT_TYPES = [
-  { id: 'health', label: 'Здоровье', icon: '❤️', color: 'bg-red-100 border-red-300 text-red-700' },
-  { id: 'strength', label: 'Сила', icon: '💪', color: 'bg-orange-100 border-orange-300 text-orange-700' },
-  { id: 'mind', label: 'Разум', icon: '🧠', color: 'bg-purple-100 border-purple-300 text-purple-700' },
-  { id: 'success', label: 'Успех', icon: '🌟', color: 'bg-yellow-100 border-yellow-300 text-yellow-700' },
-];
-
 const TABS = [
   { id: 'goals', label: 'Цели' },
   { id: 'tasks', label: 'Задачи' },
@@ -225,7 +218,6 @@ export default function MainContent({
 
           <TaskList
             items={filteredItems}
-            statTypes={STAT_TYPES}
             activeTab={activeTab}
             draggedItemId={draggedItemId}
             dragOverItemId={dragOverItemId}
@@ -262,7 +254,6 @@ export default function MainContent({
         onClose={() => setIsCreateOpen(false)}
         onSave={handleSaveItem}
         activeTab={activeTab}
-        statTypes={STAT_TYPES}
         folders={folders}
       />
 
@@ -274,7 +265,6 @@ export default function MainContent({
         onSave={handleSaveItem}
         initialData={editingItem}
         activeTab={activeTab}
-        statTypes={STAT_TYPES}
         folders={folders}
       />
 
