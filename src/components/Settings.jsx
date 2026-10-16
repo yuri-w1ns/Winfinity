@@ -3,7 +3,8 @@ import { useAuth } from '../context/authContext';
 import { resetUserData } from '../lib/resetData';
 import { supabase } from '../lib/supabaseClient';
 import { uploadImage, removeOwnImage, MAX_UPLOAD_BYTES, IMAGE_ACCEPT, isAllowedImage } from '../lib/imageUpload';
-import { DEFAULT_BACKGROUND } from '../store/useAppStore';
+import { DEFAULT_BACKGROUND, useAppStore } from '../store/useAppStore';
+import Mascot, { MASCOT_NAME } from './onboarding/Mascot';
 
 // У аккаунта картинки уходят файлами в Storage (см. imageUpload.js).
 // У гостя (или если Storage недоступен) — хранятся в профиле как data URL,
@@ -45,6 +46,7 @@ const Settings = ({
     setUserAvatar
 }) => {
     const { user } = useAuth();
+    const restartOnboarding = useAppStore((s) => s.restartOnboarding);
     const [profileName, setProfileName] = useState(userName || userStats?.name || '');
     const [savedNotice, setSavedNotice] = useState(false);
     // Локальный state для URL-инпута — не обновляем глобальный фон на каждую клавишу
@@ -371,6 +373,22 @@ const Settings = ({
                             onKeyDown={(e) => e.key === 'Enter' && applyBgUrl()}
                         />
                     </div>
+                </div>
+
+                {/* Гид для новичка */}
+                <div className="flex flex-wrap items-center gap-4 p-5 sm:p-6 rounded-3xl bg-white/70 border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)]">
+                    <Mascot mood="hint" className="w-14 h-14 flex-shrink-0" />
+                    <div className="flex-1 min-w-[180px]">
+                        <h3 className="text-base font-semibold text-gray-700">Гид по приложению</h3>
+                        <p className="text-sm text-gray-500 mt-0.5">{MASCOT_NAME} ещё раз покажет, что где лежит.</p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={restartOnboarding}
+                        className="px-4 py-2.5 rounded-xl text-sm font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 transition-colors"
+                    >
+                        Пройти гид
+                    </button>
                 </div>
 
                 {/* Danger Zone */}

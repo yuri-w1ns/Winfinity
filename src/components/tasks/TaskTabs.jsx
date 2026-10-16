@@ -3,7 +3,7 @@
 export default function TaskTabs({ activeTab, onTabChange, tabs, counts }) {
   return (
     <div className="flex justify-center px-3 sm:px-6 pt-3 pb-2 sm:pt-2 sm:pb-3 flex-shrink-0">
-      <div className="flex w-full sm:w-auto p-1 rounded-2xl bg-white/55 border border-white/70 shadow-[0_2px_10px_rgba(0,0,0,0.05)]">
+      <div data-guide="tabs" className="flex w-full sm:w-auto p-1 rounded-2xl bg-white/55 border border-white/70 shadow-[0_2px_10px_rgba(0,0,0,0.05)]">
         {tabs.map((tab) => {
           const count = counts?.[tab.id] ?? 0;
           const isActive = activeTab === tab.id;

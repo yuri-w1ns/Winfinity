@@ -50,6 +50,10 @@ const emptyData = {
   // null = «ещё не знаем»: пока профиль грузится, рисуем нейтральный фон,
   // а не дефолтную картинку, которая потом резко сменится на свою.
   backgroundImage: null,
+  // Гид для новичка пройден? null — ещё не знаем (идёт загрузка), false — показать гид.
+  onboarded: null,
+  // Гид показали в этой сессии: окно настроения сегодня уже не открываем, хватит окон.
+  guideShownNow: false,
 };
 
 // Кэш профиля в браузере: при следующем заходе свой фон, аватар и имя
@@ -206,6 +210,8 @@ export const useAppStore = create((set, get) => ({
         totalXP: Number(profile.total_xp) || 0,
         userAvatar: profile.avatar ?? null,
         backgroundImage: profile.background ?? DEFAULT_BACKGROUND,
+        // Гостю, у которого уже есть дела (пришёл до появления гида), гид не навязываем.
+        onboarded: Boolean(profile.onboarded_at) || safeItems.length > 0,
         loading: false,
       });
       get().applyMissedHabitPenalties();
@@ -215,7 +221,8 @@ export const useAppStore = create((set, get) => ({
     const [itemsRes, foldersRes, profileRes, completionsRes, moodsRes, eventsRes, notesRes, achievementsRes] = await Promise.all([
       fetchAll(() => supabase.from('items').select('*').order('sort_order', { ascending: true })),
       supabase.from('folders').select('*').order('created_at', { ascending: true }),
-      supabase.from('profiles').select('name, total_xp, avatar, background').eq('id', user.id).maybeSingle(),
+      // '*', а не список колонок: если фронт выкатился раньше миграции базы, запрос не упадёт.
+      supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
       fetchAll(() => supabase.from('completions').select('*').order('completed_at', { ascending: true })),
       fetchAll(() => supabase.from('moods').select('*').order('day', { ascending: true })),
       fetchAll(() => supabase.from('calendar_events').select('*').order('created_at', { ascending: true })),
@@ -244,6 +251,8 @@ export const useAppStore = create((set, get) => ({
       totalXP: profile.total_xp ?? 0,
       userAvatar: profile.avatar ?? null,
       backgroundImage: profile.background ?? DEFAULT_BACKGROUND,
+      // Нет колонки (база ещё не обновлена) или ошибка загрузки — гид не показываем.
+      onboarded: Boolean(error) || !('onboarded_at' in profile) || Boolean(profile.onboarded_at),
       loading: false,
       syncError: error ? `Не удалось загрузить данные: ${error.message}` : null,
     });
@@ -492,6 +501,13 @@ export const useAppStore = create((set, get) => ({
     get().patchProfile({ avatar });
     get().saveProfileCache();
   },
+  // Гид для новичка: пройден или пропущен — больше не показываем, в том числе на других устройствах.
+  finishOnboarding: () => {
+    set({ onboarded: true, guideShownNow: true });
+    get().patchProfile({ onboarded_at: new Date().toISOString() });
+  },
+  // «Пройти гид заново» из настроек: показываем снова, в базе отметка остаётся до конца гида.
+  restartOnboarding: () => set({ onboarded: false }),
   setBackgroundImage: (background) => {
     set({ backgroundImage: background });
     get().patchProfile({ background });

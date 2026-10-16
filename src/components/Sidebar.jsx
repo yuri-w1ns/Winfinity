@@ -123,7 +123,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
           </div>
 
           {/* Character Stats */}
-          <div className="mb-4">
+          <div className="mb-4" data-guide="stats">
             <h4 className="text-xs font-medium text-gray-500 mb-3 uppercase tracking-wider text-center">
               ⚔️ Характеристики
             </h4>
@@ -185,7 +185,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
           </div>
 
           {/* Bottom Navigation - Expanded */}
-          <div className="flex-shrink-0 grid grid-cols-4 gap-2 justify-items-center pt-4 border-t border-gray-300/30">
+          <div data-guide="nav" className="flex-shrink-0 grid grid-cols-4 gap-2 justify-items-center pt-4 border-t border-gray-300/30">
             <NavButtons activeView={activeView} onViewChange={onViewChange} />
           </div>
         </div>
@@ -195,7 +195,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
       {!isExpanded && (
         <div className="flex flex-col items-center flex-1 min-h-0 overflow-y-auto custom-scrollbar">
           {/* Mini Avatar */}
-          <div className="flex flex-col items-center mt-10 mb-4">
+          <div className="flex flex-col items-center mt-10 mb-4" data-guide="stats">
             <div className="w-12 h-12 rounded-full bg-gradient-to-br from-gray-400 to-gray-600 flex items-center justify-center border-2 border-white/40 shadow-lg overflow-hidden">
               {userAvatar ? (
                 <img
@@ -220,7 +220,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
           <div className="flex-1"></div>
 
           {/* Bottom Navigation - Collapsed (Vertical) */}
-          <div className="flex flex-col items-center gap-2 pt-4 border-t border-gray-300/30">
+          <div data-guide="nav" className="flex flex-col items-center gap-2 pt-4 border-t border-gray-300/30">
             <NavButtons activeView={activeView} onViewChange={onViewChange} />
           </div>
         </div>
