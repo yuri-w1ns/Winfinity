@@ -51,16 +51,14 @@ export const IconCalendar = ({ className, ...props }) => (
 // Semantic alias for functionality, reusing the same visual if desired or distinct
 export const IconIdeas = IconMind;
 
+// Достижения — свиток журнала героя.
 export const IconAchievements = ({ className, ...props }) => (
     <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}>
-        <g stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M8 12C8 9 10 7 12 7C14 7 16 9 16 12" />
-            <ellipse cx="12" cy="13.5" rx="8" ry="3.5" />
-            <circle cx="9" cy="13.5" r="0.5" fill="currentColor" />
-            <circle cx="12" cy="14" r="0.5" fill="currentColor" />
-            <circle cx="15" cy="13.5" r="0.5" fill="currentColor" />
-            <path d="M9 16.5L8 18" />
-            <path d="M15 16.5L16 18" />
+        <g strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M8 4h10a2 2 0 012 2v1h-4" />
+            <path d="M16 6v12a2 2 0 01-2 2H6a2 2 0 01-2-2v-1h10" />
+            <path d="M8 4a2 2 0 00-2 2v11" />
+            <path d="M9 9h4M9 12h4" />
         </g>
     </svg>
 );
