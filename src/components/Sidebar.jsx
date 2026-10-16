@@ -26,7 +26,7 @@ const NAV_ITEMS = [
 // Компонент объявлен ВНЕ Sidebar: если объявить его внутри, React на каждый
 // рендер видит «новый» компонент и пересоздаёт кнопки с нуля.
 const NavButton = ({ active, onClick, title, children }) => (
-  <button
+  <button type="button"
     className={`
       w-11 h-11 rounded-xl flex items-center justify-center
       transition-all duration-200
@@ -75,7 +75,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
       `}
     >
       {/* Arrow Toggle Button */}
-      <button
+      <button type="button"
         onClick={() => setIsExpanded(!isExpanded)}
         className={`absolute top-4 ${isExpanded ? 'right-3' : 'left-1/2 -translate-x-1/2'} w-8 h-8 flex items-center justify-center hover:bg-white/20 rounded-lg transition-all z-20`}
         title={isExpanded ? 'Свернуть' : 'Развернуть'}

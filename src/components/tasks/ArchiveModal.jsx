@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IconCheck, IconTrash } from '../Icons';
 
@@ -41,7 +41,7 @@ export default function ArchiveModal({
         {/* Header */}
         <div className="p-6 pb-4 border-b border-gray-200/60 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button
+            <button type="button"
               onClick={onClose}
               className="p-2 hover:bg-gray-100 rounded-xl transition-all text-gray-500 hover:text-purple-600 flex items-center gap-1.5"
             >
@@ -82,11 +82,11 @@ export default function ArchiveModal({
             visibleItems.map((item) => (
               <div
                 key={item.id}
-                className="group item-card p-4 rounded-2xl border border-gray-200/60 hover:shadow-sm transition-all"
+                className="group p-4 rounded-2xl border border-gray-200/60 hover:shadow-sm transition-all"
                 style={{ background: 'rgba(255, 255, 255, 0.7)' }}
               >
                 <div className="flex items-center gap-3">
-                  <button
+                  <button type="button"
                     onClick={() => onToggleTask && onToggleTask(item.id)}
                     className="w-5 h-5 rounded-full bg-purple-500 text-white flex items-center justify-center flex-shrink-0 hover:opacity-80 transition-opacity"
                     title="Вернуть в активные"
@@ -107,7 +107,7 @@ export default function ArchiveModal({
                   </span>
 
                   <div className="flex items-center gap-1 mouse:opacity-0 mouse:group-hover:opacity-100 transition-opacity">
-                    <button
+                    <button type="button"
                       onClick={() => onDeleteTask && onDeleteTask(item.id)}
                       className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                       title="Удалить навсегда"
@@ -122,7 +122,7 @@ export default function ArchiveModal({
 
           {filteredCompleted.length > displayCount && (
             <div className="pt-2 flex justify-center">
-              <button
+              <button type="button"
                 onClick={() => setDisplayCount(prev => prev + 20)}
                 className="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium text-xs rounded-xl transition-all flex items-center gap-2"
               >

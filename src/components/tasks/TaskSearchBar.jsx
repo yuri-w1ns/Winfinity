@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { IconSearch, IconPlus } from '../Icons';
 
 export default function TaskSearchBar({ searchQuery, onSearchChange, placeholder, onOpenCreate }) {
@@ -8,8 +8,8 @@ export default function TaskSearchBar({ searchQuery, onSearchChange, placeholder
     <div className="p-3 sm:p-4 border-t border-gray-300/30 flex-shrink-0">
       <div className="max-w-3xl mx-auto flex items-center gap-2.5 sm:gap-3">
         <div
-          className={`search-bar relative flex items-center flex-1 h-[48px] sm:h-[60px] px-4 sm:px-6 gap-2 sm:gap-3 rounded-full overflow-hidden transition-all duration-300 ${
-            isSearchFocused ? 'search-focused ring-2 ring-purple-300/50' : ''
+          className={`relative flex items-center flex-1 h-[48px] sm:h-[60px] px-4 sm:px-6 gap-2 sm:gap-3 rounded-full overflow-hidden transition-all duration-300 ${
+            isSearchFocused ? 'ring-2 ring-purple-300/50' : ''
           }`}
           style={{
             background: 'rgba(255, 255, 255, 0.55)',

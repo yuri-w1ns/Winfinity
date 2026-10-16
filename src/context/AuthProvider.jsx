@@ -1,17 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { AuthContext } from './authContext';
+import { readJSON } from '../lib/localStore';
 
+const DEMO_USER_KEY = 'winfinity_demo_user';
+const GUEST = { id: '00000000-0000-4000-8000-000000000001', email: 'guest@winfinity.app', isDemo: true };
+const notConfigured = () => Promise.resolve({ data: {}, error: new Error('Supabase не настроен (.env.local)') });
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null); // объект сессии Supabase или null
   // Без Supabase проверять нечего — сразу не «загрузка».
   const [loading, setLoading] = useState(isSupabaseConfigured); // пока проверяем — показываем загрузку
-  const [demoUser, setDemoUser] = useState(() => {
-    // Проверяем, был ли сохранен локальный гостевой вход
-    const saved = localStorage.getItem('winfinity_demo_user');
-    return saved ? JSON.parse(saved) : null;
-  });
+  // Гостевой вход, сохранённый в браузере. Битый JSON не роняет приложение.
+  const [demoUser, setDemoUser] = useState(() => readJSON(DEMO_USER_KEY, null));
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
@@ -36,38 +37,28 @@ export function AuthProvider({ children }) {
 
   const currentUser = session?.user ?? demoUser;
 
-  const value = {
+  // useMemo: без него каждый рендер провайдера давал новый объект,
+  // и все, кто вызывает useAuth(), перерисовывались зря.
+  const value = useMemo(() => ({
     session,
     user: currentUser,
     loading,
     isConfigured: isSupabaseConfigured,
-    // Тонкие обёртки над методами Supabase
-    signUp: (email, password) => {
-      if (!supabase) return Promise.resolve({ data: {}, error: new Error('Supabase не настроен (.env.local)') });
-      return supabase.auth.signUp({ email, password });
-    },
-    signIn: (email, password) => {
-      if (!supabase) return Promise.resolve({ data: {}, error: new Error('Supabase не настроен (.env.local)') });
-      return supabase.auth.signInWithPassword({ email, password });
-    },
+    signUp: (email, password) => (supabase ? supabase.auth.signUp({ email, password }) : notConfigured()),
+    signIn: (email, password) => (supabase ? supabase.auth.signInWithPassword({ email, password }) : notConfigured()),
     signOut: () => {
       if (demoUser) {
-        localStorage.removeItem('winfinity_demo_user');
+        localStorage.removeItem(DEMO_USER_KEY);
         setDemoUser(null);
         return Promise.resolve();
       }
       return supabase ? supabase.auth.signOut() : Promise.resolve();
     },
     enterDemoMode: () => {
-      const guest = {
-        id: '00000000-0000-4000-8000-000000000001',
-        email: 'guest@winfinity.app',
-        isDemo: true,
-      };
-      localStorage.setItem('winfinity_demo_user', JSON.stringify(guest));
-      setDemoUser(guest);
+      localStorage.setItem(DEMO_USER_KEY, JSON.stringify(GUEST));
+      setDemoUser(GUEST);
     },
-  };
+  }), [session, currentUser, loading, demoUser]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

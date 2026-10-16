@@ -89,7 +89,6 @@ function AppShell() {
     plans,
     setPlans,
     handleToggleTask,
-    handleToggleTaskInFolder,
     handleRemoveFromFolder,
     handleAddSubtask,
     handleToggleSubtask,
@@ -138,7 +137,6 @@ function AppShell() {
             setGoals={setGoals}
             plans={plans}
             setPlans={setPlans}
-            activeView={activeView}
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
             onToggleTask={handleToggleTask}
@@ -222,7 +220,7 @@ function AppShell() {
             </button>
 
             <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/60 shadow-xs border border-white/60">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#0ABAB5] shadow-[0_0_6px_rgba(10,186,181,0.9)]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-tiffany shadow-[0_0_6px_rgba(10,186,181,0.9)]" />
               <span className="text-xs font-semibold tracking-[0.15em] text-gray-700">WINFINITY</span>
             </div>
 
@@ -369,7 +367,7 @@ function AppShell() {
         handleStartEditFolder={handleStartEditFolder}
         handleDeleteFolder={handleDeleteFolder}
         handleCloseFolder={handleCloseFolder}
-        handleToggleTaskInFolder={handleToggleTaskInFolder}
+        handleToggleTaskInFolder={handleToggleTask}
         handleRemoveFromFolder={handleRemoveFromFolder}
         onToggleSubtask={handleToggleSubtask}
         onAddSubtask={handleAddSubtask}
@@ -408,7 +406,7 @@ function App() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-cyan-100 via-blue-100 to-indigo-200">
         <div className="flex items-center gap-3 px-6 py-2.5 rounded-full bg-white/60 backdrop-blur-md ring-1 ring-white/50 shadow-sm">
-          <span className="w-2 h-2 rounded-full bg-[#0ABAB5] animate-pulse" />
+          <span className="w-2 h-2 rounded-full bg-tiffany animate-pulse" />
           <span className="text-sm font-medium text-gray-600">Загрузка…</span>
         </div>
       </div>

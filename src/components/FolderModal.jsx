@@ -1,7 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { TITLE_MAX_LENGTH } from '../lib/gameRules';
 import { IconEdit, IconTrash, IconClose, IconCheck, IconPlus } from './Icons';
+import { plural } from '../lib/plural';
 
 const FOLDER_PRESET_ICONS = ['📁', '💼', '🚀', '📚', '🎯', '⭐', '💡', '🎨', '💻', '🎮', '🏠', '❤️', '🔥', '⚡'];
 
@@ -97,7 +98,7 @@ export default function FolderModal({
                                         onFocus={(e) => e.target.select()}
                                         placeholder="📁"
                                         className="w-14 h-14 text-3xl text-center bg-purple-50 border-2 border-purple-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all cursor-pointer"
-                                        title="Нажмите чтобы изменить эмодзи"
+                                        title="Нажми, чтобы сменить эмодзи"
                                     />
                                     <div className="flex-1 min-w-0 basis-40">
                                         <input
@@ -159,7 +160,7 @@ export default function FolderModal({
                                     <div>
                                         <h3 className="text-xl font-bold text-gray-800">{openedFolder.name}</h3>
                                         <p className="text-xs text-gray-500 mt-0.5">
-                                            {folderTasks.length} {folderTasks.length === 1 ? 'задача' : folderTasks.length < 5 ? 'задачи' : 'задач'}
+                                            {folderTasks.length} {plural(folderTasks.length, 'задача', 'задачи', 'задач')}
                                         </p>
                                     </div>
                                 </div>

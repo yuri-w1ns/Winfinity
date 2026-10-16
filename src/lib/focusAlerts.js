@@ -39,7 +39,7 @@ export function notify(title, body) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
   if (!document.hidden) return;
   try {
-    new Notification(title, { body, icon: '/favicon.svg', tag: 'winfinity-pomodoro' });
+    new Notification(title, { body, icon: '/icon/logo-wins.png', tag: 'winfinity-pomodoro' });
   } catch {
     // на некоторых мобильных браузерах конструктор запрещён
   }
