@@ -2,7 +2,6 @@ import TaskItem from './TaskItem';
 
 export default function TaskList({
   items = [],
-  statTypes = [],
   activeTab = 'tasks',
   draggedItemId,
   dragOverItemId,
@@ -54,7 +53,6 @@ export default function TaskList({
         <TaskItem
           key={item.id}
           item={item}
-          statTypes={statTypes}
           onToggle={onToggleTask}
           onDelete={onDeleteTask}
           onStartEdit={onStartEdit}
@@ -87,7 +85,6 @@ export default function TaskList({
             <TaskItem
               key={item.id}
               item={item}
-              statTypes={statTypes}
               onToggle={onToggleTask}
               onDelete={onDeleteTask}
               onStartEdit={onStartEdit}

@@ -7,8 +7,8 @@ import { formatTimer, askNotificationPermission } from '../lib/focusAlerts';
 import { isFocus, withTodayState } from '../lib/completions';
 import { localDay, focusXP, FOCUS_STAT_BONUS, FOCUS_DEFAULT_STAT, FOCUS_DAILY_CAP_MINUTES } from '../lib/gameRules';
 import { plural } from '../lib/plural';
+import { STAT_LABELS } from '../data/stats';
 
-const STAT_LABELS = { health: '❤️ Здоровье', strength: '💪 Сила', mind: '🧠 Разум', success: '🌟 Успех' };
 
 const RADIUS = 110;
 const CIRCLE = 2 * Math.PI * RADIUS;
