@@ -904,3 +904,25 @@ exception when others then
   raise notice 'Storage не настроен: %', sqlerrm;
 end
 $$;
+
+-- ============================================================
+--  ЭТАП 10: ГИД ДЛЯ НОВИЧКА
+--  onboarded_at — когда пользователь прошёл или пропустил гид. Храним в базе,
+--  чтобы гид не всплывал снова на другом устройстве.
+-- ============================================================
+do $$
+begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'profiles' and column_name = 'onboarded_at'
+  ) then
+    alter table public.profiles add column onboarded_at timestamptz;
+    -- Кто уже пользовался приложением до гида, тому его не показываем
+    -- (пройти можно в настройках). Делаем один раз, при добавлении колонки.
+    update public.profiles p set onboarded_at = now()
+      where exists (select 1 from public.items i where i.user_id = p.id)
+         or exists (select 1 from public.completions c where c.user_id = p.id);
+  end if;
+end
+$$;
+grant update (name, avatar, background, onboarded_at) on public.profiles to authenticated;
