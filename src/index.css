@@ -413,3 +413,19 @@ body {
     border-radius: 8px;
   }
 }
+/* Телефоны. iOS Safari увеличивает страницу при фокусе в поле со шрифтом
+   меньше 16px, и после этого появляется прокрутка вбок. !important нужен,
+   чтобы перебить text-sm на конкретных полях. */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+
+  /* Пока открыта экранная клавиатура (фокус в поле), нижнее меню прячем:
+     иначе оно встаёт над клавиатурой и закрывает кнопки «Сохранить». */
+  body:has(:is(input:not([type='checkbox']):not([type='radio']), textarea):focus) .mobile-nav {
+    display: none;
+  }
+}

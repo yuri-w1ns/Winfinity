@@ -45,5 +45,10 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // mouse: — только там, где есть мышь. На телефонах и iPad наведения нет,
+    // поэтому кнопки «по наведению» там должны быть видны всегда:
+    // opacity-100 mouse:opacity-0 mouse:group-hover:opacity-100
+    ({ addVariant }) => addVariant('mouse', '@media (hover: hover) and (pointer: fine)'),
+  ],
 }

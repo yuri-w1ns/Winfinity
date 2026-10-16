@@ -180,7 +180,7 @@ const Settings = ({
                                     </div>
                                     {/* Hover overlay */}
                                     <label
-                                        className="absolute top-0 left-0 w-full h-full bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                                        className="absolute top-0 left-0 w-full h-full rounded-full flex items-center justify-center bg-black/25 mouse:bg-black/50 mouse:opacity-0 mouse:group-hover:opacity-100 transition-opacity cursor-pointer"
                                         style={{ width: '112px', height: '112px' }}
                                     >
                                         <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">

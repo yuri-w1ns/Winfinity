@@ -75,6 +75,7 @@ export default function MainContent({
 
   // Журнал выполнений: у привычки «выполнено» = отмечена сегодня, плюс её серия.
   const completions = useAppStore((s) => s.completions);
+  const folders = useAppStore((s) => s.folders);
   const viewItems = useMemo(
     () => currentCollection.items.map((item) => {
       if (!isHabit(item)) return item;
@@ -138,7 +139,7 @@ export default function MainContent({
         title: itemData.title,
         completed: false,
         icon: itemData.icon || '📝',
-        folder: null,
+        folder: itemData.folder ?? null,
         // Новый элемент — наверх списка: порядок меньше всех существующих.
         order: Math.min(0, ...currentCollection.items.map(i => i.order || 0)) - 1,
         type: currentCollection.type,
@@ -276,6 +277,7 @@ export default function MainContent({
         onSave={handleSaveItem}
         activeTab={activeTab}
         statTypes={STAT_TYPES}
+        folders={folders}
       />
 
       {/* Модальное окно редактирования */}
@@ -287,6 +289,7 @@ export default function MainContent({
         initialData={editingItem}
         activeTab={activeTab}
         statTypes={STAT_TYPES}
+        folders={folders}
       />
 
       {/* Модальное окно архива */}

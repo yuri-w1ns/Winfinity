@@ -33,6 +33,7 @@ export default function TaskModal({
   initialData = null,
   activeTab = 'tasks',
   statTypes = [],
+  folders = [],
 }) {
   const isEditing = Boolean(initialData?.id);
   const defaultIcon = activeTab === 'goals' ? '🎯' : activeTab === 'tasks' ? '✅' : '📋';
@@ -45,6 +46,7 @@ export default function TaskModal({
     statType: initialData?.statType || 'strength',
     size: sizeForXP(initialData?.xpReward ?? 20).id,
     repeatDays: initialData?.repeatDays ?? [],
+    folder: initialData?.folder ?? '',
   }));
 
   if (!isOpen) return null;
@@ -79,6 +81,8 @@ export default function TaskModal({
       xpReward: size.xp,
       statBonus: size.statBonus,
       repeatDays: formData.repeatDays.length ? formData.repeatDays : null,
+      // Папка из формы: на телефоне перетащить задачу в папку нельзя.
+      folder: folders.some((f) => f.id === formData.folder) ? formData.folder : null,
     });
     onClose();
   };
@@ -92,13 +96,12 @@ export default function TaskModal({
       style={{ animation: 'modalFadeIn 0.25s ease-out' }}
     >
       <div
-        className="w-full max-w-lg max-h-[90vh] overflow-y-auto custom-scrollbar"
+        className="w-full max-w-lg max-h-[90dvh] overflow-y-auto custom-scrollbar px-5 pt-5 sm:px-7 sm:pt-7"
         style={{
           background: 'rgba(255, 255, 255, 0.97)',
           borderRadius: '24px',
           border: '1px solid rgba(255, 255, 255, 0.95)',
           boxShadow: '0 25px 70px rgba(0, 0, 0, 0.3)',
-          padding: '28px',
           animation: 'modalSlideIn 0.25s ease-out',
         }}
         onClick={(e) => e.stopPropagation()}
@@ -110,7 +113,8 @@ export default function TaskModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors"
+            aria-label="Закрыть"
+            className="w-10 h-10 -mr-2 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors"
           >
             <IconClose className="w-5 h-5" />
           </button>
@@ -134,13 +138,13 @@ export default function TaskModal({
                 <p className="text-[10px] text-gray-400 text-center mt-1">Своя</p>
               </div>
 
-              <div className="flex-1 grid grid-cols-7 gap-1.5">
+              <div className="flex-1 min-w-0 grid grid-cols-7 gap-1 sm:gap-1.5">
                 {DEFAULT_ICONS.map((icon, i) => (
                   <button
                     key={i}
                     type="button"
                     onClick={() => setFormData(prev => ({ ...prev, icon }))}
-                    className={`w-10 h-10 flex items-center justify-center text-xl rounded-lg transition-all ${
+                    className={`w-full aspect-square max-w-10 flex items-center justify-center text-lg sm:text-xl rounded-lg transition-all ${
                       formData.icon === icon
                         ? 'bg-purple-100 border-2 border-purple-400 scale-105 shadow-sm'
                         : 'bg-gray-100 hover:bg-gray-200 border border-transparent'
@@ -209,13 +213,13 @@ export default function TaskModal({
                     aria-checked={isSelected}
                     disabled={rewardLocked}
                     onClick={() => setFormData(prev => ({ ...prev, size: size.id }))}
-                    className={`p-2.5 rounded-xl border-2 text-left transition-all disabled:cursor-not-allowed ${
+                    className={`p-2 sm:p-2.5 min-w-0 rounded-xl border-2 text-left transition-all disabled:cursor-not-allowed ${
                       isSelected
                         ? 'bg-purple-50 border-purple-400 shadow-sm'
                         : 'bg-gray-50 border-gray-200 hover:bg-gray-100 disabled:opacity-50'
                     }`}
                   >
-                    <span className="block text-sm font-semibold text-gray-800">{size.label}</span>
+                    <span className="block text-xs min-[400px]:text-[13px] sm:text-sm font-semibold text-gray-800 truncate">{size.label}</span>
                     <span className="block text-[11px] text-gray-500">{size.hint}</span>
                     <span className="block mt-1 text-xs font-bold text-blue-600">
                       {size.xp} XP <span className="text-purple-600">· +{size.statBonus}</span>
@@ -228,6 +232,24 @@ export default function TaskModal({
               <p className="text-[11px] text-gray-400 mt-1.5">Задача уже выполнена: награду не меняем.</p>
             )}
           </div>
+
+          {/* Папка */}
+          {folders.length > 0 && (
+            <div>
+              <label htmlFor="task-folder" className="text-sm font-medium text-gray-600 block mb-2">Папка</label>
+              <select
+                id="task-folder"
+                value={formData.folder}
+                onChange={(e) => setFormData(prev => ({ ...prev, folder: e.target.value }))}
+                className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-400 focus:bg-white transition-all"
+              >
+                <option value="">Без папки</option>
+                {folders.map((f) => (
+                  <option key={f.id} value={f.id}>{f.icon} {f.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* Повтор: превращает задачу в привычку (только для задач) */}
           {activeTab === 'tasks' && (
@@ -277,8 +299,8 @@ export default function TaskModal({
             </div>
           )}
 
-          {/* Кнопки сохранения */}
-          <div className="flex items-center gap-3 pt-3 border-t border-gray-100">
+          {/* Кнопки сохранения: прилипают к низу, чтобы на телефоне не листать до них */}
+          <div className="sticky bottom-0 -mx-5 sm:-mx-7 px-5 sm:px-7 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-7 bg-white/95 flex items-center gap-3 border-t border-gray-100">
             <button
               type="button"
               onClick={onClose}
