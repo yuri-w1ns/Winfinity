@@ -29,7 +29,7 @@ export default function MobileProfileModal({
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-md bg-white/95 backdrop-blur-2xl rounded-t-[32px] sm:rounded-3xl p-6 shadow-2xl border border-white/60 max-h-[88vh] overflow-y-auto custom-scrollbar animate-slide-up"
+        className="w-full sm:max-w-md bg-white/95 backdrop-blur-2xl rounded-t-[32px] sm:rounded-3xl p-6 shadow-2xl border border-white/60 max-h-[88dvh] overflow-y-auto custom-scrollbar animate-slide-up"
         onClick={(e) => e.stopPropagation()}
         style={{
           paddingBottom: 'max(24px, env(safe-area-inset-bottom))',

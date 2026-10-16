@@ -28,7 +28,7 @@ export default function ArchiveModal({
       style={{ animation: 'modalFadeIn 0.25s ease-out' }}
     >
       <div
-        className="w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden"
+        className="w-full max-w-2xl max-h-[85dvh] flex flex-col overflow-hidden"
         style={{
           background: 'rgba(255, 255, 255, 0.96)',
           borderRadius: '24px',
@@ -106,7 +106,7 @@ export default function ArchiveModal({
                     {item.completedAt ? new Date(item.completedAt).toLocaleDateString() : ''}
                   </span>
 
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex items-center gap-1 mouse:opacity-0 mouse:group-hover:opacity-100 transition-opacity">
                     <button
                       onClick={() => onDeleteTask && onDeleteTask(item.id)}
                       className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"

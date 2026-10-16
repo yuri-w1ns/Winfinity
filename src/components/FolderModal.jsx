@@ -72,7 +72,7 @@ export default function FolderModal({
             style={{ animation: 'modalFadeIn 0.25s ease-out' }}
         >
             <div
-                className="w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden"
+                className="w-full max-w-2xl max-h-[85dvh] flex flex-col overflow-hidden"
                 style={{
                     background: 'rgba(255, 255, 255, 0.97)',
                     borderRadius: '24px',
@@ -312,7 +312,7 @@ export default function FolderModal({
                                                             <button
                                                                 type="button"
                                                                 onClick={() => onDeleteSubtask(task.id, sub.id)}
-                                                                className="opacity-0 group-hover/sub:opacity-100 text-gray-400 hover:text-red-500 transition-opacity p-0.5"
+                                                                className="mouse:opacity-0 mouse:group-hover/sub:opacity-100 text-gray-400 hover:text-red-500 transition-opacity p-0.5"
                                                                 title="Удалить подзадачу"
                                                             >
                                                                 <IconClose className="w-3 h-3" />
@@ -367,7 +367,10 @@ export default function FolderModal({
                         <div className="flex flex-col items-center justify-center py-16 text-center">
                             <div className="text-6xl mb-4 opacity-30">{openedFolder.icon}</div>
                             <p className="text-gray-500 font-semibold text-base">Папка пуста</p>
-                            <p className="text-gray-400 text-xs mt-1">Перетащите задачи в эту папку</p>
+                            <p className="text-gray-400 text-xs mt-1">
+                                <span className="mouse:hidden">Открой задачу и выбери папку в поле «Папка»</span>
+                                <span className="hidden mouse:inline">Перетащи задачу на папку или выбери папку в форме задачи</span>
+                            </p>
                         </div>
                     )}
                 </div>

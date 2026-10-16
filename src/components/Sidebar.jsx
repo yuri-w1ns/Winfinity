@@ -56,7 +56,11 @@ const getInitials = (name) => {
 };
 
 const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
-  const [isExpanded, setIsExpanded] = useState(true);
+  // На планшете (меньше 1024px) сайдбар стартует свёрнутым: иначе задачам остаётся
+  // меньше половины экрана.
+  const [isExpanded, setIsExpanded] = useState(
+    () => typeof window === 'undefined' || !window.matchMedia || window.matchMedia('(min-width: 1024px)').matches
+  );
 
   // RPG статы персонажа - берём из userStats (динамически)
 
