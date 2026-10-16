@@ -15,56 +15,56 @@ export const ACHIEVEMENTS = [
     {
         id: 'first_blood',
         title: 'Первый шаг',
-        description: 'Выполните свою первую задачу',
+        description: 'Выполни первое дело',
         icon: Icons.flag,
         condition: (stats) => stats.totalCompleted >= 1
     },
     {
         id: 'warming_up',
         title: 'Разогрев',
-        description: 'Выполните 10 задач',
+        description: 'Выполни 10 дел',
         icon: Icons.run,
         condition: (stats) => stats.totalCompleted >= 10
     },
     {
         id: 'level_5',
         title: 'Пятилетка',
-        description: 'Достигните 5 уровня',
+        description: 'Достигни 5 уровня',
         icon: Icons.star,
         condition: (stats) => stats.level >= 5
     },
     {
         id: 'level_10',
         title: 'Серьезный уровень',
-        description: 'Достигните 10 уровня',
+        description: 'Достигни 10 уровня',
         icon: Icons.medal,
         condition: (stats) => stats.level >= 10
     },
     {
         id: 'high_productivity',
         title: 'Монстр продуктивности',
-        description: 'Выполните 10 задач за один день',
+        description: 'Выполни 10 дел за один день',
         icon: Icons.fire,
         condition: (stats) => stats.completedToday >= 10
     },
     {
         id: 'streak_3',
         title: 'Постоянство',
-        description: 'Держите серию 3 дня подряд',
+        description: 'Держи серию 3 дня подряд',
         icon: Icons.calendar,
         condition: (stats) => stats.weekStreak >= 3 // weekStreak в данном случае это дни
     },
     {
         id: 'streak_7',
         title: 'Недельный марафон',
-        description: 'Держите серию 7 дней подряд',
+        description: 'Держи серию 7 дней подряд',
         icon: Icons.calendarCheck,
         condition: (stats) => stats.weekStreak >= 7
     },
     {
         id: 'mind_master',
         title: 'Мыслитель',
-        description: 'Наберите 50 очков Разума',
+        description: 'Набери 50 очков Разума',
         icon: Icons.brain,
         condition: (stats) => stats.mind.current >= 50
     }
