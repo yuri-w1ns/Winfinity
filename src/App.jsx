@@ -31,6 +31,7 @@ import SyncErrorBanner from './components/SyncErrorBanner';
 import AppBackground from './components/shell/AppBackground';
 import { DailyMoodPrompt } from './components/tasks/MoodCheckIn';
 import AwayReport from './components/AwayReport';
+import OnboardingGuide from './components/onboarding/OnboardingGuide';
 import WindowNotch, { NOTCH_BAND_HEIGHT } from './components/shell/WindowNotch';
 
 const getInitials = (name) => {
@@ -204,6 +205,7 @@ function AppShell() {
             <button
               type="button"
               onClick={() => setIsMobileProfileOpen(true)}
+              data-guide="stats"
               className="flex items-center gap-1.5 p-1 rounded-full bg-white/60 hover:bg-white/80 border border-white/70 shadow-xs transition-transform active:scale-95"
               title="Профиль и характеристики"
             >
@@ -378,6 +380,7 @@ function AppShell() {
       {/* Сначала честный отчёт о штрафах за пропуски, потом вопрос про настроение */}
       <AwayReport />
       <DailyMoodPrompt />
+      <OnboardingGuide />
 
       {/* Ошибка сохранения в базу — показываем, а не теряем данные молча */}
       <SyncErrorBanner />

@@ -23,6 +23,7 @@ export default function DailyQuests() {
       <button
         type="button"
         onClick={() => setExpanded(true)}
+        data-guide="quests"
         className="mb-4 w-full flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-green-50/80 hover:bg-green-50 border border-green-200/70 text-sm text-left transition-colors"
         aria-label="Квесты дня выполнены, показать"
       >
@@ -38,6 +39,7 @@ export default function DailyQuests() {
 
   return (
     <section
+      data-guide="quests"
       className="mb-5 p-4 rounded-2xl border border-white/80 shadow-[0_4px_16px_rgba(0,0,0,0.05)]"
       style={{ background: 'rgba(255, 255, 255, 0.7)' }}
       aria-label="Квесты дня"

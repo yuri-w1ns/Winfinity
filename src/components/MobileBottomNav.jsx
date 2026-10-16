@@ -68,6 +68,7 @@ export default function MobileBottomNav({ activeView, onViewChange }) {
   return (
     <>
       <nav
+        data-guide="nav"
         aria-label="Мобильная навигация"
         className="mobile-nav md:hidden flex items-center justify-around px-1 pt-1.5 bg-white/70 border-t border-white/60 shadow-[0_-4px_24px_rgba(0,0,0,0.07)] relative z-40 flex-shrink-0"
         style={{ paddingBottom: 'max(6px, env(safe-area-inset-bottom))' }}

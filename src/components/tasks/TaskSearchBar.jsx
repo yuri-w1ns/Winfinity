@@ -43,6 +43,8 @@ export default function TaskSearchBar({ searchQuery, onSearchChange, placeholder
         <button
           type="button"
           onClick={onOpenCreate}
+          data-guide="add"
+          aria-label="Создать"
           className="relative w-[48px] h-[48px] sm:w-[60px] sm:h-[60px] rounded-full flex items-center justify-center text-gray-700 hover:text-purple-600 hover:scale-105 active:scale-95 transition-all duration-200 overflow-hidden flex-shrink-0 group"
           style={{
             background: 'rgba(255, 255, 255, 0.55)',
