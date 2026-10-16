@@ -17,23 +17,24 @@ const rememberPromptDay = (userId, day) => {
 };
 
 function useTodayMood() {
-  const { moods, setMood, userId, loading } = useAppStore(useShallow((s) => ({
-    moods: s.moods, setMood: s.setMood, userId: s.user?.id, loading: s.loading,
+  const { moods, setMood, userId, loading, awayReport } = useAppStore(useShallow((s) => ({
+    moods: s.moods, setMood: s.setMood, userId: s.user?.id, loading: s.loading, awayReport: s.awayReport,
   })));
   const today = localDay();
   const todayMood = moods.find((m) => m.day === today) ?? null;
   const save = ({ mood, energy, note }) => setMood({ day: today, mood, energy, note });
-  return { today, todayMood, save, userId, loading };
+  return { today, todayMood, save, userId, loading, awayReport };
 }
 
 // Окно раз в день: всплывает при первом заходе, если настроение ещё не отмечено.
 // Монтируется один раз в AppShell, поэтому работает на любой странице.
 export function DailyMoodPrompt() {
-  const { today, todayMood, save, userId, loading } = useTodayMood();
+  const { today, todayMood, save, userId, loading, awayReport } = useTodayMood();
   // Закрыли в этой вкладке — помним даже без localStorage.
   const [closedDay, setClosedDay] = useState(null);
 
-  const shouldShow = !loading && userId && !todayMood && closedDay !== today && readPromptDay(userId) !== today;
+  // Пока открыт отчёт «пока тебя не было», окно настроения ждёт.
+  const shouldShow = !loading && !awayReport && userId && !todayMood && closedDay !== today && readPromptDay(userId) !== today;
   if (!shouldShow) return null;
 
   const close = () => {

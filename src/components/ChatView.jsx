@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabaseClient';
 import { buildUserContext } from '../lib/aiChat';
 import { CHAT_MESSAGE_MAX_LENGTH, CHAT_DAILY_LIMIT, sanitizeTasks } from '../lib/aiShared';
 import { createId } from '../utils/id';
-import { clampXP } from '../lib/gameRules';
+import { sizeForXP } from '../lib/gameRules';
 
 const QUICK_PROMPTS = ['Дай задания на сегодня', 'Что у меня проседает?', 'Разбери мою неделю'];
 
@@ -117,8 +117,9 @@ export default function ChatView() {
         createdAt: new Date().toISOString(),
         completedAt: null,
         statType: task.statType,
-        statBonus: 3,
-        xpReward: clampXP(task.xp),
+        // Задание от ИИ тоже получает обычный размер, а не произвольный XP.
+        statBonus: sizeForXP(task.xp).statBonus,
+        xpReward: sizeForXP(task.xp).xp,
         repeatDays: null,
         subtasks: [],
       },

@@ -115,17 +115,19 @@ on conflict (id) do nothing;
 
 -- 1) Приводим старые строки к допустимым границам (до создания триггера,
 --    чтобы это не изменило уже накопленный опыт).
-update public.items set xp_reward = least(greatest(xp_reward, 1), 100)
-  where xp_reward not between 1 and 100;
-update public.items set stat_bonus = least(greatest(stat_bonus, 1), 10)
-  where stat_bonus is not null and stat_bonus not between 1 and 10;
+--    Этап 8: награда задачи — размер (10 / 20 / 40 XP, +1 / +2 / +4), поэтому
+--    потолок 40 XP и +5. Опыт за уже выполненное это не меняет: он в журнале.
+update public.items set xp_reward = least(greatest(xp_reward, 1), 40)
+  where xp_reward not between 1 and 40;
+update public.items set stat_bonus = least(greatest(stat_bonus, 1), 5)
+  where stat_bonus is not null and stat_bonus not between 1 and 5;
 
 alter table public.items drop constraint if exists items_xp_reward_range;
 alter table public.items add constraint items_xp_reward_range
-  check (xp_reward between 1 and 100);
+  check (xp_reward between 1 and 40);
 alter table public.items drop constraint if exists items_stat_bonus_range;
 alter table public.items add constraint items_stat_bonus_range
-  check (stat_bonus is null or stat_bonus between 1 and 10);
+  check (stat_bonus is null or stat_bonus between 1 and 5);
 alter table public.items drop constraint if exists items_stat_type_valid;
 alter table public.items add constraint items_stat_type_valid
   check (stat_type is null or stat_type in ('health', 'strength', 'mind', 'success'));
@@ -664,3 +666,155 @@ begin
     where id = auth.uid();
 end;
 $$;
+
+-- ============================================================
+--  ЭТАП 8: ЧЕСТНАЯ ЭКОНОМИКА ОПЫТА (по итогам аудита)
+--  Раньше клиент сам присылал xp в журнал: можно было создать задачу,
+--  «выполнить» её на 100 XP, удалить и повторить. Теперь:
+--  * награду за задачу и квест берёт база, а не клиент;
+--  * разовую задачу нельзя выполнить второй раз;
+--  * за день не больше DAILY_XP_CAP опыта (src/lib/gameRules.js), сверх — 0;
+--  * проверки одного пользователя идут по очереди (advisory lock),
+--    поэтому параллельные запросы не обходят лимиты.
+-- ============================================================
+
+create or replace function public.check_completion()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  it public.items%rowtype;
+  daily_cap constant int := 400;   -- DAILY_XP_CAP
+  quest_xp constant int := 15;     -- xp квеста (src/data/quests.js)
+  quest_bonus constant int := 3;   -- statBonus квеста
+  all_quests_xp constant int := 25; -- QUEST_ALL_BONUS_XP
+  earned int;
+begin
+  -- Все вставки одного пользователя — строго по очереди до конца транзакции.
+  perform pg_advisory_xact_lock(hashtext('completions:' || new.user_id::text));
+
+  if new.kind = 'focus' then
+    if new.quest_id is not null then
+      raise exception 'focus session cannot reference a quest';
+    end if;
+  elsif (new.item_id is null) = (new.quest_id is null) then
+    raise exception 'completion needs exactly one of item_id or quest_id';
+  end if;
+
+  if new.item_id is not null then
+    select * into it from public.items i where i.id = new.item_id and i.user_id = new.user_id;
+    if not found then
+      raise exception 'item % does not belong to this user', new.item_id;
+    end if;
+  end if;
+
+  if new.kind = 'penalty' then
+    if it.id is null or it.repeat_days is null then
+      raise exception 'penalty is only for habits';
+    end if;
+    if new.day not between current_date - 8 and current_date
+       or new.day < (it.created_at at time zone 'utc')::date - 1
+       or not (extract(dow from new.day)::smallint = any (it.repeat_days)) then
+      raise exception 'penalty day % is not a missed habit day', new.day;
+    end if;
+    if new.xp <> -ceil(it.xp_reward / 2.0)::int or new.stat_bonus is not null then
+      raise exception 'penalty must be half of the habit reward';
+    end if;
+    return new;
+  end if;
+
+  if new.day not between current_date - 1 and current_date + 1 then
+    raise exception 'completion day % is out of range', new.day;
+  end if;
+
+  if new.kind = 'focus' then
+    if new.xp <> new.minutes / 5 or new.stat_bonus is distinct from 1 or new.stat_type is null then
+      raise exception 'focus reward must be 1 XP per 5 minutes and +1 stat';
+    end if;
+    if coalesce((
+      select sum(c.minutes) from public.completions c
+      where c.user_id = new.user_id and c.day = new.day and c.kind = 'focus'
+    ), 0) + new.minutes > 600 then
+      raise exception 'daily focus limit reached';
+    end if;
+  elsif new.item_id is not null then
+    -- Задача или привычка: награда, характеристика и название — из самой задачи.
+    new.xp := it.xp_reward;
+    new.stat_type := it.stat_type;
+    new.stat_bonus := it.stat_bonus;
+    new.title := it.title;
+    if it.repeat_days is null and exists (
+      select 1 from public.completions c where c.item_id = it.id and c.kind = 'done'
+    ) then
+      raise exception 'one-off task already completed';
+    end if;
+  elsif new.quest_id = 'daily_bonus' then
+    -- Бонус «все квесты дня»: только после трёх квестов за этот день.
+    if (select count(*) from public.completions c
+        where c.user_id = new.user_id and c.day = new.day
+          and c.quest_id is not null and c.quest_id <> 'daily_bonus') < 3 then
+      raise exception 'all-quests bonus needs three quests first';
+    end if;
+    new.xp := all_quests_xp;
+    new.stat_type := null;
+    new.stat_bonus := null;
+  else
+    -- Квест дня: фиксированная награда, не больше трёх в день.
+    if (select count(*) from public.completions c
+        where c.user_id = new.user_id and c.day = new.day
+          and c.quest_id is not null and c.quest_id <> 'daily_bonus') >= 3 then
+      raise exception 'daily quest limit reached';
+    end if;
+    new.xp := quest_xp;
+    new.stat_bonus := quest_bonus;
+  end if;
+
+  -- Дневной потолок опыта: сверх него запись сохраняется, но даёт 0 XP.
+  select coalesce(sum(c.xp), 0) into earned from public.completions c
+    where c.user_id = new.user_id and c.day = new.day and c.xp > 0;
+  new.xp := greatest(0, least(new.xp, daily_cap - earned));
+  return new;
+end;
+$$;
+
+-- ---------- Лимит ИИ-чата, который нельзя сбросить ----------
+-- Раньше лимит считали по chat_messages, а их пользователь может удалить
+-- (кнопка «Очистить»). Теперь отдельный счётчик: клиент его только читает,
+-- а списывает функция ниже — атомарно и ДО запроса к Gemini.
+create table if not exists public.ai_usage (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  day     date not null default current_date,
+  used    int  not null default 0,
+  primary key (user_id, day)
+);
+alter table public.ai_usage enable row level security;
+drop policy if exists "ai_usage_select" on public.ai_usage;
+create policy "ai_usage_select" on public.ai_usage
+  for select to authenticated using (auth.uid() = user_id);
+revoke insert, update, delete on public.ai_usage from anon, authenticated;
+
+-- Списать одно сообщение. Возвращает, сколько осталось; -1 — лимит исчерпан.
+-- Лимит зашит здесь (CHAT_DAILY_LIMIT), чтобы его нельзя было передать с клиента.
+create or replace function public.consume_ai_quota()
+returns int
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  daily_limit constant int := 40;
+  used_now int;
+begin
+  if auth.uid() is null then
+    raise exception 'not authenticated';
+  end if;
+  insert into public.ai_usage as u (user_id, day, used)
+    values (auth.uid(), current_date, 1)
+  on conflict (user_id, day) do update set used = u.used + 1
+    where u.used < daily_limit
+  returning u.used into used_now;
+  return case when used_now is null then -1 else daily_limit - used_now end;
+end;
+$$;
+revoke all on function public.consume_ai_quota() from public, anon;
+grant execute on function public.consume_ai_quota() to authenticated;

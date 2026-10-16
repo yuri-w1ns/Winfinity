@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { createId } from '../utils/id';
-import { clampXP, clampStatBonus } from '../lib/gameRules';
+import { clampXP, clampStatBonus, DEFAULT_TASK_SIZE } from '../lib/gameRules';
 import TaskTabs from './tasks/TaskTabs';
 import TaskList from './tasks/TaskList';
 import TaskModal from './tasks/TaskModal';
@@ -145,8 +145,8 @@ export default function MainContent({
         createdAt: new Date().toISOString(),
         completedAt: null,
         statType: itemData.statType || 'strength',
-        statBonus: clampStatBonus(itemData.statBonus ?? 3),
-        xpReward: clampXP(itemData.xpReward ?? 15),
+        statBonus: clampStatBonus(itemData.statBonus ?? DEFAULT_TASK_SIZE.statBonus),
+        xpReward: clampXP(itemData.xpReward ?? DEFAULT_TASK_SIZE.xp),
         repeatDays: itemData.repeatDays ?? null,
         subtasks: []
       };
