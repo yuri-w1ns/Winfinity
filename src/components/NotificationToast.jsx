@@ -11,8 +11,8 @@ const NotificationToast = ({ achievement, onClose }) => {
     if (!achievement) return null;
 
     return (
-        <div className="fixed bottom-8 right-8 z-50 animate-slide-in-right">
-            <div className="relative overflow-hidden rounded-2xl bg-white/20 backdrop-blur-xl border border-white/40 shadow-2xl p-4 flex items-center gap-4 min-w-[320px]">
+        <div className="fixed z-[10001] left-3 right-3 top-[calc(env(safe-area-inset-top)+64px)] md:left-auto md:top-auto md:right-8 md:bottom-8 animate-slide-in-right">
+            <div className="relative overflow-hidden rounded-2xl bg-gray-900/85 backdrop-blur-xl border border-white/20 shadow-2xl p-4 flex items-center gap-4 w-full md:w-auto md:min-w-[320px] md:max-w-sm">
 
                 {/* Shine effect */}
                 <div className="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent pointer-events-none" />

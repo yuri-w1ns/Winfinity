@@ -11,7 +11,7 @@ export default function SyncErrorBanner() {
   return (
     <div
       role="alert"
-      className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[10000] w-[calc(100%-2rem)] max-w-md flex items-start gap-3 px-4 py-3 rounded-2xl bg-red-50/95 backdrop-blur-md border border-red-200 shadow-lg animate-fade-in"
+      className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 -translate-x-1/2 z-[10000] w-[calc(100%-2rem)] max-w-md flex items-start gap-3 px-4 py-3 rounded-2xl bg-red-50/95 backdrop-blur-md border border-red-200 shadow-lg animate-fade-in"
     >
       <span className="text-lg leading-none">⚠️</span>
       <div className="flex-1 min-w-0">

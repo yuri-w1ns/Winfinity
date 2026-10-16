@@ -38,11 +38,6 @@ const Calendar = () => {
     0
   ).getDate();
 
-  const monthNames = [
-    'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
-    'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'
-  ];
-
   const monthNamesRu = [
     'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
     'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
@@ -63,7 +58,8 @@ const Calendar = () => {
   };
 
 
-  const startDay = firstDayOfMonth === 0 ? 0 : firstDayOfMonth;
+  // Неделя с понедельника: сколько клеток прошлого месяца перед 1-м числом.
+  const startDay = (firstDayOfMonth + 6) % 7;
 
   const isToday = (day) => {
     const today = new Date();
@@ -152,9 +148,9 @@ const Calendar = () => {
             <div className="overflow-hidden">
               <h2 
                 key={`month-${monthKey}`}
-                className="text-xl font-semibold text-gray-700 tracking-widest month-animation"
+                className="text-xl font-semibold text-gray-700 tracking-wide month-animation"
               >
-                {monthNames[currentDate.getMonth()]}
+                {monthNamesRu[currentDate.getMonth()]}
               </h2>
             </div>
             
@@ -169,12 +165,12 @@ const Calendar = () => {
           </div>
 
           {/* Day Headers */}
-          <div className="grid grid-cols-7 gap-2 mb-4 flex-shrink-0">
-            {['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'].map((day, index) => (
+          <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-2 sm:mb-4 flex-shrink-0">
+            {['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map((day, index) => (
               <div 
                 key={day} 
                 className={`text-center text-xs font-medium py-2 tracking-wider ${
-                  index === 0 || index === 6 ? 'text-pink-300' : 'text-gray-400'
+                  index >= 5 ? 'text-pink-300' : 'text-gray-400'
                 }`}
               >
                 {day}
@@ -186,7 +182,7 @@ const Calendar = () => {
           <div className="flex-1 overflow-hidden">
             <div 
               key={`grid-${monthKey}`}
-              className="grid grid-cols-7 gap-2 h-full calendar-grid-animation"
+              className="grid grid-cols-7 gap-1 sm:gap-2 h-full calendar-grid-animation"
             >
               {/* Previous month days */}
               {Array.from({ length: startDay }).map((_, i) => (
@@ -202,7 +198,7 @@ const Calendar = () => {
               {Array.from({ length: daysInMonth }).map((_, i) => {
                 const day = i + 1;
                 const dayIndex = (startDay + i) % 7;
-                const isWeekendDay = dayIndex === 0 || dayIndex === 6;
+                const isWeekendDay = dayIndex >= 5;
                 const isTodayDate = isToday(day);
                 const isSelected = selectedDate === day;
                 const dayEvents = events[getDateKey(day)] || [];
@@ -241,7 +237,7 @@ const Calendar = () => {
                 <div 
                   key={`next-${i}`} 
                   className={`aspect-square flex items-center justify-center text-sm ${
-                    (startDay + daysInMonth + i) % 7 === 0 || (startDay + daysInMonth + i) % 7 === 6
+                    (startDay + daysInMonth + i) % 7 >= 5
                       ? 'text-pink-200'
                       : 'text-gray-300'
                   }`}
@@ -265,7 +261,7 @@ const Calendar = () => {
 
         {/* Events Panel */}
         <div 
-          className="w-full lg:w-80 flex flex-col p-4 sm:p-8 rounded-3xl flex-shrink-0 min-h-[360px] lg:min-h-0"
+          className="w-full lg:w-80 flex flex-col p-4 sm:p-8 rounded-3xl flex-shrink-0 lg:min-h-0"
           style={{
             background: 'rgba(255, 255, 255, 0.85)',
             border: '1px solid rgba(255, 255, 255, 0.9)',
@@ -274,12 +270,12 @@ const Calendar = () => {
           }}
         >
           {/* Selected Date Header */}
-          <div className="text-center mb-6 pb-6 border-b border-gray-100 flex-shrink-0 overflow-hidden">
+          <div className="text-center mb-4 pb-4 sm:mb-6 sm:pb-6 border-b border-gray-100 flex-shrink-0 overflow-hidden">
             <div 
               key={`date-${selectedDate}`}
               className="date-animation"
             >
-              <div className="text-5xl font-light text-gray-700 mb-2">
+              <div className="text-4xl sm:text-5xl font-light text-gray-700 mb-1 sm:mb-2">
                 {selectedDate}
               </div>
               <div className="text-sm text-gray-400">
@@ -294,8 +290,8 @@ const Calendar = () => {
           </h3>
 
           {/* Events List Wrapper */}
-          <div className="flex-1 mb-4 overflow-hidden">
-            <div className="h-full overflow-y-auto pr-1 custom-scrollbar">
+          <div className="flex-1 mb-4 lg:overflow-hidden">
+            <div className="lg:h-full lg:overflow-y-auto pr-1 custom-scrollbar">
               <div 
                 key={`events-${selectedDate}`}
                 className="events-container"
@@ -371,7 +367,7 @@ const Calendar = () => {
                             </span>
                             
                             {/* Actions */}
-                            <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div className="flex gap-0.5 mouse:opacity-0 mouse:group-hover:opacity-100 transition-opacity">
                               <button 
                                 onClick={() => startEditing(event)}
                                 className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-purple-500 hover:bg-purple-50 rounded-lg transition-all"

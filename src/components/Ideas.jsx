@@ -9,6 +9,7 @@ const Ideas = () => {
   const [editingNote, setEditingNote] = useState(null);
   const [isCreatingNote, setIsCreatingNote] = useState(false);
   const [newNote, setNewNote] = useState({ title: '', content: '' });
+  const [expandedId, setExpandedId] = useState(null);
 
 
   const addNote = () => {
@@ -58,60 +59,28 @@ const Ideas = () => {
         </div>
 
         {/* Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3 sm:gap-6">
           
           {/* Add Note Card - ПЕРВАЯ КАРТОЧКА */}
           {!isCreatingNote ? (
-            <div 
+            <button
+              type="button"
               key="add-card"
-              className="card-animation"
-              style={{
-                background: 'rgba(255, 255, 255, 0.75)',
-                borderRadius: '24px',
-                border: '1px solid rgba(255, 255, 255, 0.8)',
-                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.08)',
-                padding: '32px',
-                minHeight: '320px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                transition: 'all 0.3s ease',
-              }}
+              className="card-animation w-full flex sm:flex-col items-center sm:justify-center gap-3 p-4 sm:p-6 min-h-14 sm:min-h-[220px] text-left sm:text-center bg-white/75 border border-white/80 rounded-2xl sm:rounded-3xl shadow-[0_8px_32px_rgba(0,0,0,0.08)] transition-[transform,box-shadow] duration-300 mouse:hover:-translate-y-1 mouse:hover:shadow-[0_12px_48px_rgba(0,0,0,0.12)]"
               onClick={() => setIsCreatingNote(true)}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'translateY(-4px)';
-                e.currentTarget.style.boxShadow = '0 12px 48px rgba(0, 0, 0, 0.12)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'translateY(0)';
-                e.currentTarget.style.boxShadow = '0 8px 32px rgba(0, 0, 0, 0.08)';
-              }}
             >
-              <div className="text-center">
-                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-purple-100 flex items-center justify-center">
-                  <svg className="w-8 h-8 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <span className="w-10 h-10 sm:w-16 sm:h-16 flex-shrink-0 rounded-full bg-purple-100 flex items-center justify-center">
+                  <svg className="w-5 h-5 sm:w-8 sm:h-8 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                   </svg>
-                </div>
-                <p className="text-gray-600 font-medium">Добавить заметку</p>
-              </div>
-            </div>
+                </span>
+                <span className="text-gray-600 font-medium">Добавить заметку</span>
+            </button>
           ) : (
             /* Creating Note Card */
-            <div 
+            <div
               key="creating-card"
-              className="card-animation"
-              style={{
-                background: 'rgba(255, 255, 255, 0.85)',
-                borderRadius: '24px',
-                border: '1px solid rgba(255, 255, 255, 0.9)',
-                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.08)',
-                padding: '32px',
-                minHeight: '320px',
-                display: 'flex',
-                flexDirection: 'column',
-              }}
+              className="card-animation flex flex-col p-4 sm:p-6 sm:min-h-[220px] bg-white/85 border border-white/90 rounded-2xl sm:rounded-3xl shadow-[0_8px_32px_rgba(0,0,0,0.08)]"
             >
               <input
                 type="text"
@@ -153,30 +122,10 @@ const Ideas = () => {
 
           {/* Notes Cards */}
           {notes.map((note, index) => (
-            <div 
+            <div
               key={note.id}
-              className="card-animation group"
-              style={{
-                background: 'rgba(255, 255, 255, 0.85)',
-                borderRadius: '24px',
-                border: '1px solid rgba(255, 255, 255, 0.9)',
-                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.08)',
-                padding: '32px',
-                minHeight: '320px',
-                display: 'flex',
-                flexDirection: 'column',
-                position: 'relative',
-                transition: 'all 0.3s ease',
-                animationDelay: `${(index + 1) * 0.1}s`
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'translateY(-4px)';
-                e.currentTarget.style.boxShadow = '0 12px 48px rgba(0, 0, 0, 0.12)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'translateY(0)';
-                e.currentTarget.style.boxShadow = '0 8px 32px rgba(0, 0, 0, 0.08)';
-              }}
+              className="card-animation group relative flex flex-col p-4 sm:p-6 sm:min-h-[220px] bg-white/85 border border-white/90 rounded-2xl sm:rounded-3xl shadow-[0_8px_32px_rgba(0,0,0,0.08)] transition-[transform,box-shadow] duration-300 mouse:hover:-translate-y-1 mouse:hover:shadow-[0_12px_48px_rgba(0,0,0,0.12)]"
+              style={{ animationDelay: `${(index + 1) * 0.1}s` }}
             >
               {editingNote?.id === note.id ? (
                 /* Editing Mode */
@@ -215,10 +164,10 @@ const Ideas = () => {
                 /* View Mode */
                 <>
                   {/* Action Buttons */}
-                  <div className="absolute top-4 right-4 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="absolute top-2 right-2 sm:top-4 sm:right-4 flex gap-1 mouse:opacity-0 mouse:group-hover:opacity-100 transition-opacity">
                     <button 
                       onClick={() => startEditing(note)}
-                      className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-purple-500 hover:bg-purple-50 rounded-lg transition-all"
+                      className="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-purple-500 hover:bg-purple-50 rounded-lg transition-all"
                       title="Редактировать"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -227,7 +176,7 @@ const Ideas = () => {
                     </button>
                     <button 
                       onClick={() => deleteNote(note.id)}
-                      className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                      className="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                       title="Удалить"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -238,16 +187,22 @@ const Ideas = () => {
 
                   {/* Content */}
                   <div className="flex-1 flex flex-col">
-                    <h3 className="text-xl font-semibold text-gray-700 mb-4 pr-16 leading-tight">
+                    <h3 className="text-lg sm:text-xl font-semibold text-gray-700 mb-2 sm:mb-4 pr-20 leading-tight [overflow-wrap:anywhere]">
                       {note.title}
                     </h3>
-                    <p className="text-sm text-gray-600 leading-relaxed flex-1">
+                    {/* Длинную заметку показываем первыми строками, по тапу целиком */}
+                    <p
+                      onClick={() => setExpandedId(expandedId === note.id ? null : note.id)}
+                      className={`text-sm text-gray-600 leading-relaxed flex-1 whitespace-pre-wrap [overflow-wrap:anywhere] cursor-pointer ${
+                        expandedId === note.id ? '' : 'line-clamp-6'
+                      }`}
+                    >
                       {note.content}
                     </p>
                   </div>
 
                   {/* Date */}
-                  <div className="mt-4 pt-4 border-t border-gray-100">
+                  <div className="mt-3 pt-3 sm:mt-4 sm:pt-4 border-t border-gray-100">
                     <div className="flex items-center gap-2 text-xs text-gray-400">
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />

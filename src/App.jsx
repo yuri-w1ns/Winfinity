@@ -44,6 +44,10 @@ const getInitials = (name) => {
 function AppShell() {
   // Нужна кнопка выхода и информация о пользователе
   const { signOut, user } = useAuth();
+  // Выход с одного случайного тапа раздражает: сначала спрашиваем.
+  const confirmSignOut = () => {
+    if (window.confirm('Выйти из аккаунта?')) signOut();
+  };
   const [isMobileProfileOpen, setIsMobileProfileOpen] = useState(false);
   const [isMobileFoldersOpen, setIsMobileFoldersOpen] = useState(false);
 
@@ -183,7 +187,7 @@ function AppShell() {
   );
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center overflow-hidden">
+    <div className="min-h-[100dvh] relative flex items-center justify-center overflow-hidden">
       <AppBackground image={backgroundImage} />
 
       {/* Overlay */}
@@ -196,13 +200,13 @@ function AppShell() {
           сайдбар и контент поверх него только чуть подкрашены. Раньше у каждой
           части был свой blur, и фон «преломлялся» тремя разными полосами. */}
       <div className="relative z-10 w-full h-[100dvh] md:w-[94vw] md:h-[90vh] lg:w-[90vw] lg:h-[85vh] md:max-w-[1400px] md:rounded-[32px] md:shadow-2xl flex flex-col overflow-hidden bg-white/25 backdrop-blur-[24px] backdrop-saturate-[160%] md:border md:border-white/30">
-        <WindowNotch onSignOut={signOut} />
+        <WindowNotch onSignOut={confirmSignOut} />
         <div className="h-full flex flex-col overflow-hidden">
           {/* Место под полосу шапки; сама «чёлка» нарисована поверх (WindowNotch) */}
           <div className="hidden md:block flex-shrink-0" style={{ height: NOTCH_BAND_HEIGHT }} />
 
           {/* Mobile Header */}
-          <div className="md:hidden relative flex items-center justify-between h-14 px-4 border-b border-gray-300/30 bg-white/40 flex-shrink-0 z-20">
+          <div className="md:hidden relative flex items-center justify-between min-h-14 pt-[env(safe-area-inset-top)] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] border-b border-gray-300/30 bg-white/40 flex-shrink-0 z-20">
             <button
               type="button"
               onClick={() => setIsMobileProfileOpen(true)}
@@ -216,7 +220,7 @@ function AppShell() {
                   getInitials(userName)
                 )}
               </div>
-              <span className="text-[11px] font-bold text-purple-700 pr-1">
+              <span className="text-xs font-bold text-purple-700 pr-1">
                 {userStats?.level || 1} LVL
               </span>
             </button>
@@ -230,27 +234,20 @@ function AppShell() {
               <button
                 type="button"
                 onClick={() => setIsMobileFoldersOpen(true)}
-                className="relative flex items-center justify-center w-9 h-9 rounded-full bg-white/60 hover:bg-white/80 border border-white/70 text-gray-700 active:scale-95 transition-transform"
+                className="relative flex items-center justify-center w-11 h-11 rounded-full bg-white/60 hover:bg-white/80 border border-white/70 text-gray-700 active:scale-95 transition-transform"
                 title="Папки"
               >
                 <span className="text-base">📁</span>
                 {folders && folders.length > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-purple-600 text-[9px] font-bold text-white flex items-center justify-center shadow-xs">
+                  <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-purple-600 text-[10px] font-bold text-white flex items-center justify-center shadow-xs">
                     {folders.length}
                   </span>
                 )}
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={signOut}
-                className="flex items-center justify-center w-9 h-9 rounded-full bg-white/60 hover:bg-red-50 hover:text-red-600 border border-white/70 text-gray-500 active:scale-95 transition-all"
-                title="Выйти"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                </svg>
-              </button>
+              // Выход — в профиле по аватару, с подтверждением. Здесь только место,
+              // чтобы логотип оставался по центру.
+              <div className="w-11 h-11" aria-hidden="true" />
             )}
           </div>
 
@@ -286,7 +283,7 @@ function AppShell() {
                       ${isRightPanelVisible ? 'opacity-0 pointer-events-none' : 'opacity-100'}
                     `}
                   >
-                    <div className="flex items-center bg-white/40 rounded-l-xl py-4 px-1 border border-r-0 border-gray-300/30 shadow-lg hover:bg-white/40 transition-all cursor-pointer">
+                    <div onClick={handleRightPanelEnter} className="flex items-center bg-white/40 rounded-l-xl py-6 px-1.5 border border-r-0 border-gray-300/30 shadow-lg hover:bg-white/40 transition-all cursor-pointer">
                       <svg
                         className="w-4 h-4 text-gray-400"
                         fill="none"
@@ -357,7 +354,7 @@ function AppShell() {
         userStats={userStats}
         userAvatar={userAvatar}
         onOpenSettings={() => handleViewChange('settings')}
-        onSignOut={signOut}
+        onSignOut={confirmSignOut}
       />
 
       {/* Модалка открытой папки */}
