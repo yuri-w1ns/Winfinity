@@ -4,14 +4,45 @@ import { IconCheck } from '../Icons';
 import { QUEST_ALL_BONUS_XP } from '../../lib/gameRules';
 import { STAT_LABELS } from '../../data/stats';
 
+// Свёрнуты или нет — помним между заходами.
+const OPEN_KEY = 'winfinity_quests_open';
+const readOpen = () => {
+  try { return localStorage.getItem(OPEN_KEY) === '1'; } catch { return false; }
+};
+const saveOpen = (open) => {
+  try { localStorage.setItem(OPEN_KEY, open ? '1' : '0'); } catch { /* приватный режим — не страшно */ }
+};
+
 // Карточка «Квесты дня»: 3 задания от системы, 2 из них на самую слабую характеристику.
+// По умолчанию свёрнута в одну строку, чтобы главная не пугала новичка.
 export default function DailyQuests() {
   const { quests, doneIds, allDone, toggleQuest } = useDailyQuests();
   const doneCount = quests.filter((q) => doneIds.has(q.id)).length;
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpandedState] = useState(readOpen);
+  const setExpanded = (open) => {
+    setExpandedState(open);
+    saveOpen(open);
+  };
 
-  // Все три выполнены — сворачиваем в одну строку, чтобы не занимали место над задачами.
-  // По клику можно развернуть и, например, снять отметку.
+  if (!expanded && !allDone) {
+    return (
+      <button
+        type="button"
+        onClick={() => setExpanded(true)}
+        data-guide="quests"
+        className="mb-4 w-full flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/70 hover:bg-white border border-white/80 shadow-[0_2px_8px_rgba(0,0,0,0.04)] text-sm text-left transition-colors"
+        aria-label="Показать квесты дня"
+      >
+        <span className="text-base leading-none">⚔️</span>
+        <span className="flex-1 min-w-0 truncate font-medium text-gray-700">Квесты дня</span>
+        <span className="text-xs font-semibold text-gray-500 tabular-nums">{doneCount}/{quests.length}</span>
+        <span className="text-xs font-semibold text-purple-600">бонус +{QUEST_ALL_BONUS_XP} XP</span>
+        <span className="text-gray-400" aria-hidden="true">▾</span>
+      </button>
+    );
+  }
+
+  // Все три выполнены — тоже одна строка. По клику можно развернуть и снять отметку.
   if (allDone && !expanded) {
     return (
       <button
@@ -40,11 +71,9 @@ export default function DailyQuests() {
     >
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-semibold text-gray-700">⚔️ Квесты дня</h3>
-        {allDone && (
-          <button type="button" onClick={() => setExpanded(false)} className="ml-auto mr-2 text-xs text-gray-500 hover:text-gray-700">
-            свернуть
-          </button>
-        )}
+        <button type="button" onClick={() => setExpanded(false)} className="ml-auto mr-2 text-xs text-gray-500 hover:text-gray-700">
+          свернуть
+        </button>
         <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
           allDone ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'
         }`}>
