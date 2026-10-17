@@ -9,11 +9,10 @@ import { createId } from '../utils/id';
 // Задачи, цели и планы + действия над ними.
 // Данные и сохранение живут в useAppStore, здесь — только бизнес-действия.
 export function useTaskData() {
-    const { tasks, goals, plans, setItems, updateAllItems, addCompletion, removeCompletion } = useAppStore(
+    const { tasks, goals, setItems, updateAllItems, addCompletion, removeCompletion } = useAppStore(
         useShallow((s) => ({
             tasks: s.tasks,
             goals: s.goals,
-            plans: s.plans,
             setItems: s.setItems,
             updateAllItems: s.updateAllItems,
             addCompletion: s.addCompletion,
@@ -23,7 +22,6 @@ export function useTaskData() {
 
     const setTasks = useCallback((v) => setItems('tasks', v), [setItems]);
     const setGoals = useCallback((v) => setItems('goals', v), [setItems]);
-    const setPlans = useCallback((v) => setItems('plans', v), [setItems]);
 
     // Правка привычки (обычно её подзадач). «Выполнено» у привычки живёт в журнале
     // по дням, поэтому: подзадачи берём сегодняшние, а когда отмечены все —
@@ -131,8 +129,6 @@ export function useTaskData() {
         setTasks,
         goals,
         setGoals,
-        plans,
-        setPlans,
         handleToggleTask,
         handleRemoveFromFolder,
         handleAddSubtask,

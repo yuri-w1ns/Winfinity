@@ -6,13 +6,12 @@ import { evaluateAchievements, TIERS } from '../lib/achievements';
 // Достижения считаются из данных. В хранилище лежат id уже показанных ступеней,
 // чтобы тост «получено» всплывал один раз.
 export function useAchievements() {
-  const { completions, moods, tasks, goals, plans, unlockedIds, unlockAchievements, loading } = useAppStore(
+  const { completions, moods, tasks, goals, unlockedIds, unlockAchievements, loading } = useAppStore(
     useShallow((s) => ({
       completions: s.completions,
       moods: s.moods,
       tasks: s.tasks,
       goals: s.goals,
-      plans: s.plans,
       unlockedIds: s.achievements,
       unlockAchievements: s.unlockAchievements,
       loading: s.loading,
@@ -21,8 +20,8 @@ export function useAchievements() {
   const [newlyUnlocked, setNewlyUnlocked] = useState(null);
 
   const states = useMemo(
-    () => evaluateAchievements({ completions, moods, items: [...tasks, ...goals, ...plans] }),
-    [completions, moods, tasks, goals, plans]
+    () => evaluateAchievements({ completions, moods, items: [...tasks, ...goals] }),
+    [completions, moods, tasks, goals]
   );
 
   const clearNotification = useCallback(() => setNewlyUnlocked(null), []);

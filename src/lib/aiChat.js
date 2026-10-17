@@ -24,7 +24,6 @@ export function buildUserContext({ name, totalXP, items, completions, moods, now
     `За 14 дней: сделано дел ${s.done}, фокус ${s.focusMinutes} мин, активных дней ${s.activeDays}, штрафы ${s.penaltyXP} XP.`,
     `Цели: ${listTitles(open.filter((i) => i.type === 'goal'))}.`,
     `Открытые задачи: ${listTitles(open.filter((i) => i.type === 'task'))}.`,
-    `Планы: ${listTitles(open.filter((i) => i.type === 'plan'))}.`,
     `Привычки: ${listTitles(habits)}.`,
     `Настроение за неделю: ${lastMoods.length ? lastMoods.join('; ') : 'не отмечалось'}.`,
     `Сегодня: ${now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}.`,

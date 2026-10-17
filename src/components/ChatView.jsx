@@ -25,10 +25,10 @@ const errorText = (code) => ERROR_TEXT[code] || 'Не получилось по�
 const cardStyle = { background: 'rgba(255, 255, 255, 0.7)' };
 
 export default function ChatView() {
-  const { isLocal, user, userName, totalXP, tasks, goals, plans, completions, moods, setItems } = useAppStore(
+  const { isLocal, user, userName, totalXP, tasks, goals, completions, moods, setItems } = useAppStore(
     useShallow((s) => ({
       isLocal: s.isLocal, user: s.user, userName: s.userName, totalXP: s.totalXP,
-      tasks: s.tasks, goals: s.goals, plans: s.plans, completions: s.completions, moods: s.moods,
+      tasks: s.tasks, goals: s.goals, completions: s.completions, moods: s.moods,
       setItems: s.setItems,
     })),
   );
@@ -78,7 +78,7 @@ export default function ChatView() {
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData?.session?.access_token;
       const context = buildUserContext({
-        name: userName, totalXP, items: [...tasks, ...goals, ...plans], completions, moods,
+        name: userName, totalXP, items: [...tasks, ...goals], completions, moods,
       });
       const res = await fetch('/api/chat', {
         method: 'POST',
