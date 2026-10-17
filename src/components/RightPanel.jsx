@@ -22,13 +22,12 @@ const extractSingleEmoji = (text) => {
 
 const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }) => {
   // Данные берём прямо из хранилища, а не через 8 пропсов из App.
-  const { folders, setFolders, tasks, goals, plans, updateAllItems } = useAppStore(
+  const { folders, setFolders, tasks, goals, updateAllItems } = useAppStore(
     useShallow((s) => ({
       folders: s.folders,
       setFolders: s.setFolders,
       tasks: s.tasks,
       goals: s.goals,
-      plans: s.plans,
       updateAllItems: s.updateAllItems,
     }))
   );
@@ -158,13 +157,13 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
   // Подсчёт задач в папке (мемоизировано)
   const folderItemCounts = useMemo(() => {
     const counts = {};
-    [...tasks, ...goals, ...plans].forEach(item => {
+    [...tasks, ...goals].forEach(item => {
       if (item.folder) {
         counts[item.folder] = (counts[item.folder] || 0) + 1;
       }
     });
     return counts;
-  }, [tasks, goals, plans]);
+  }, [tasks, goals]);
 
   return (
     <div className="w-full md:w-48 border-l border-gray-300/30 flex flex-col p-4 bg-white/30 md:bg-white/10 overflow-hidden h-full">

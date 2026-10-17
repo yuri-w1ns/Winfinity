@@ -48,13 +48,13 @@ function Tile({ label, value, hint }) {
 // Экран «Аналитика»: что сделано, где (характеристики), когда (дни и часы), почему (настроение).
 export default function AnalyticsView() {
   const [period, setPeriod] = useState(30);
-  const { tasks, goals, plans, completions, moods } = useAppStore(useShallow((s) => ({
-    tasks: s.tasks, goals: s.goals, plans: s.plans, completions: s.completions, moods: s.moods,
+  const { tasks, goals, completions, moods } = useAppStore(useShallow((s) => ({
+    tasks: s.tasks, goals: s.goals, completions: s.completions, moods: s.moods,
   })));
 
   const data = useMemo(() => {
     const days = periodDays(period);
-    const items = [...tasks, ...goals, ...plans];
+    const items = [...tasks, ...goals];
     return {
       days,
       series: dailySeries(completions, days),
@@ -67,7 +67,7 @@ export default function AnalyticsView() {
       insights: buildInsights({ completions, moods, items, days }),
       moodsByDay: new Map(moods.map((m) => [m.day, m])),
     };
-  }, [period, tasks, goals, plans, completions, moods]);
+  }, [period, tasks, goals, completions, moods]);
 
   const { summary, impact } = data;
   const empty = summary.done === 0 && summary.focusMinutes === 0 && summary.moodDays === 0;

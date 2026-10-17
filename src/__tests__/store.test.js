@@ -26,6 +26,17 @@ describe('хранилище в гостевом режиме', () => {
     expect(useAppStore.getState().tasks).toEqual([{ id: 't1', title: 'Отжимания', type: 'task' }]);
   });
 
+  it('старые планы загружаются как обычные задачи', async () => {
+    localStorage.setItem(GUEST_KEYS.items, JSON.stringify([
+      { id: 'p1', title: 'Купить синтезатор', type: 'plan' },
+      { id: 'g1', title: 'Выпустить альбом', type: 'goal' },
+    ]));
+    await useAppStore.getState().load(guest);
+    const { tasks, goals } = useAppStore.getState();
+    expect(tasks).toEqual([{ id: 'p1', title: 'Купить синтезатор', type: 'task' }]);
+    expect(goals.map((g) => g.id)).toEqual(['g1']);
+  });
+
   it('опыт не уходит ниже нуля и сохраняется', async () => {
     await useAppStore.getState().load(guest);
     useAppStore.getState().addXP(30);
