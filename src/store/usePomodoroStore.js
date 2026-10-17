@@ -23,6 +23,7 @@ const initial = {
   status: 'idle',
   endsAt: null,       // мс, когда закончится текущая фаза (если running)
   remainingMs: null,  // сколько оставалось в момент паузы (если paused)
+  startedAt: null,    // мс, когда нажали «Старт»/«Продолжить» (раньше этого экран не считает)
   workMinutes: 25,
   breakMinutes: 5,
   itemId: null,       // задача, над которой идёт фокус (необязательно)
@@ -47,7 +48,7 @@ export const usePomodoroStore = create(
         const s = get();
         if (s.status === 'running') return;
         const left = s.status === 'paused' ? s.remainingMs : phaseMs(s);
-        set({ status: 'running', endsAt: now + left, remainingMs: null });
+        set({ status: 'running', endsAt: now + left, remainingMs: null, startedAt: now });
       },
 
       pause: (now = Date.now()) => {
@@ -66,7 +67,7 @@ export const usePomodoroStore = create(
       finishPhase: (endedAt) => {
         const s = get();
         if (s.phase === 'work') {
-          set({ phase: 'break', status: 'running', endsAt: endedAt + phaseMs(s, 'break'), remainingMs: null });
+          set({ phase: 'break', status: 'running', endsAt: endedAt + phaseMs(s, 'break'), remainingMs: null, startedAt: endedAt });
         } else {
           set({ phase: 'work', status: 'idle', endsAt: null, remainingMs: null });
         }
@@ -86,8 +87,8 @@ export const usePomodoroStore = create(
     {
       name: 'winfinity_pomodoro',
       // Сохраняем только данные, не функции.
-      partialize: ({ phase, status, endsAt, remainingMs, workMinutes, breakMinutes, itemId }) =>
-        ({ phase, status, endsAt, remainingMs, workMinutes, breakMinutes, itemId }),
+      partialize: ({ phase, status, endsAt, remainingMs, startedAt, workMinutes, breakMinutes, itemId }) =>
+        ({ phase, status, endsAt, remainingMs, startedAt, workMinutes, breakMinutes, itemId }),
     },
   ),
 );

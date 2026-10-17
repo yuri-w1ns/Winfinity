@@ -1,11 +1,14 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { usePomodoroStore, WORK_PRESETS, BREAK_PRESETS } from '../store/usePomodoroStore';
 import { useAppStore } from '../store/useAppStore';
 import { useNow } from '../hooks/useNow';
 import { formatTimer, askNotificationPermission } from '../lib/focusAlerts';
 import { isFocus, withTodayState } from '../lib/completions';
-import { localDay, focusXP, FOCUS_STAT_BONUS, FOCUS_DEFAULT_STAT, FOCUS_DAILY_CAP_MINUTES } from '../lib/gameRules';
+import {
+  localDay, focusXP, FOCUS_STAT_BONUS, FOCUS_DEFAULT_STAT, FOCUS_DAILY_CAP_MINUTES, FOCUS_MIN_MINUTES, FOCUS_MAX_MINUTES,
+} from '../lib/gameRules';
+import Modal from './ui/Modal';
 import { plural } from '../lib/plural';
 import { STAT_LABELS } from '../data/stats';
 
@@ -35,11 +38,91 @@ function PresetButtons({ values, current, disabled, onPick, suffix }) {
   );
 }
 
+// Шаг изменения длительности по нажатию на время.
+const STEP_MINUTES = 5;
+
+const IconPlay = ({ className }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" /></svg>
+);
+const IconPause = ({ className }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2" /><rect x="14" y="5" width="4" height="14" rx="1.2" /></svg>
+);
+const IconReset = ({ className }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
+);
+const IconSkip = ({ className }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 6.2v11.6a1 1 0 0 0 1.55.83L14 13.6v4.2a1 1 0 0 0 1.55.83l7-5.8a1 1 0 0 0 0-1.66l-7-5.8A1 1 0 0 0 14 6.2v4.2L6.55 5.37A1 1 0 0 0 5 6.2z" transform="scale(0.92) translate(-1 1)" /></svg>
+);
+const IconDots = ({ className }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
+);
+
+// Настройки: длительности и задача, над которой идёт фокус.
+function SettingsPanel({ timer, actions, idle, openItems, selected }) {
+  return (
+    <div className="space-y-4">
+      <div className="space-y-1.5">
+        <span className="block text-xs font-medium text-gray-500">Фокус</span>
+        <PresetButtons values={WORK_PRESETS} current={timer.workMinutes} disabled={!idle} onPick={actions.setWorkMinutes} suffix="мин" />
+      </div>
+      <div className="space-y-1.5">
+        <span className="block text-xs font-medium text-gray-500">Перерыв</span>
+        <PresetButtons values={BREAK_PRESETS} current={timer.breakMinutes} disabled={!idle} onPick={actions.setBreakMinutes} suffix="мин" />
+      </div>
+      <label className="block space-y-1.5">
+        <span className="block text-xs font-medium text-gray-500">Над чем работаю</span>
+        <select
+          value={selected?.id ?? ''}
+          onChange={(e) => actions.setItemId(e.target.value || null)}
+          className="w-full px-3 py-2 rounded-xl bg-white/80 border border-gray-200 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-300"
+        >
+          <option value="">Без задачи (качает 🧠 Разум)</option>
+          {openItems.map((i) => (
+            <option key={i.id} value={i.id}>{i.icon ? `${i.icon} ` : ''}{i.title}</option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
+
+// Сессии за сегодня.
+function TodayPanel({ sessions, minutes }) {
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="text-sm font-semibold text-gray-700">Сегодня</h3>
+        <span className="text-xs text-gray-500">
+          {sessions.length} {plural(sessions.length, 'сессия', 'сессии', 'сессий')} · {minutes} мин
+          {minutes >= FOCUS_DAILY_CAP_MINUTES && ' · дневной лимит XP'}
+        </span>
+      </div>
+      {sessions.length === 0 ? (
+        <p className="text-sm text-gray-400">Пока ни одной сессии. Один помидор — и день уже не пустой.</p>
+      ) : (
+        <ul className="space-y-1.5">
+          {sessions.map((c) => (
+            <li key={c.id} className="flex items-center gap-3 text-sm bg-white/60 rounded-xl px-3 py-2">
+              <span className="text-gray-400 tabular-nums">
+                {new Date(c.completedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+              </span>
+              <span className="flex-1 min-w-0 truncate text-gray-700">{c.title || 'Без задачи'}</span>
+              <span className="text-gray-500">{c.minutes} мин</span>
+              <span className="text-[11px] font-bold text-blue-600">+{c.xp} XP</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 // Экран «Фокус»: таймер помодоро. Сам отсчёт и награду ведёт usePomodoroTicker
 // (работает на любой странице), здесь только отображение и кнопки.
+// На телефоне на экране только таймер, а настройки и история — в меню «⋯».
 export default function FocusView() {
   const timer = usePomodoroStore(useShallow((s) => ({
-    phase: s.phase, status: s.status, endsAt: s.endsAt, remainingMs: s.remainingMs,
+    phase: s.phase, status: s.status, endsAt: s.endsAt, remainingMs: s.remainingMs, startedAt: s.startedAt,
     workMinutes: s.workMinutes, breakMinutes: s.breakMinutes, itemId: s.itemId,
   })));
   const actions = usePomodoroStore(useShallow((s) => ({
@@ -50,13 +133,19 @@ export default function FocusView() {
   const { tasks, goals, completions } = useAppStore(useShallow((s) => ({
     tasks: s.tasks, goals: s.goals, completions: s.completions,
   })));
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [editingTime, setEditingTime] = useState(false);
 
-  const now = useNow(1000, timer.status === 'running');
+  // Часто обновляем, чтобы секунды не «перескакивали». И не верим часам старше
+  // момента старта: иначе сразу после «Старт» таймер на секунду показывал 25:05.
+  const tick = useNow(250, timer.status === 'running');
+  const now = Math.max(tick, timer.startedAt ?? 0);
   const remaining = actions.remaining(now);
   const total = (timer.phase === 'work' ? timer.workMinutes : timer.breakMinutes) * 60 * 1000;
   const progress = total ? 1 - remaining / total : 0;
   const isWork = timer.phase === 'work';
   const idle = timer.status === 'idle';
+  const canEditTime = idle && isWork;
 
   // К чему можно привязать фокус: всё, что ещё не выполнено (привычки — на сегодня).
   const openItems = useMemo(
@@ -76,125 +165,143 @@ export default function FocusView() {
 
   const handleStart = () => {
     askNotificationPermission();
+    setEditingTime(false);
     actions.start();
   };
 
   const statType = selected?.statType ?? FOCUS_DEFAULT_STAT;
   const ringColor = isWork ? '#9333ea' : '#10b981';
+  const changeMinutes = (delta) => actions.setWorkMinutes(timer.workMinutes + delta);
+
+  const panels = (
+    <>
+      <SettingsPanel timer={timer} actions={actions} idle={idle} openItems={openItems} selected={selected} />
+      <div className="border-t border-gray-200/70 pt-4">
+        <TodayPanel sessions={todaySessions} minutes={todayMinutes} />
+      </div>
+    </>
+  );
 
   return (
     // Две карточки, как в календаре: слева таймер, справа настройки и сессии за день.
     <div className="flex-1 h-full overflow-y-auto p-3 sm:p-6 custom-scrollbar">
       <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 w-full max-w-5xl mx-auto min-h-full">
-        <section className="flex-1 p-4 sm:p-8 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)] flex flex-col items-center justify-center" style={cardStyle}>
+        <section className="relative flex-1 p-4 sm:p-8 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)] flex flex-col items-center justify-center" style={cardStyle}>
+          {/* Телефон: настройки и история спрятаны в «⋯» */}
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            className="lg:hidden absolute top-3 right-3 w-10 h-10 rounded-full flex items-center justify-center text-gray-500 hover:bg-white/80 active:scale-95 transition"
+            aria-label="Настройки и история фокуса"
+          >
+            <IconDots className="w-5 h-5" />
+          </button>
+
           {/* Фаза */}
           <div className="flex gap-2 mb-4 text-sm font-semibold">
             <span className={`px-3 py-1 rounded-full ${isWork ? 'bg-purple-100 text-purple-700' : 'text-gray-400'}`}>Фокус</span>
             <span className={`px-3 py-1 rounded-full ${!isWork ? 'bg-emerald-100 text-emerald-700' : 'text-gray-400'}`}>Перерыв</span>
           </div>
 
-          {/* Круговой таймер */}
+          {/* Круговой таймер. Пока не запущен, по нажатию на время его можно поменять. */}
           <div className="relative w-60 h-60 sm:w-64 sm:h-64">
             <svg viewBox="0 0 260 260" className="w-full h-full -rotate-90">
               <circle cx="130" cy="130" r={RADIUS} fill="none" stroke="rgba(0,0,0,0.07)" strokeWidth="14" />
               <circle
                 cx="130" cy="130" r={RADIUS} fill="none" stroke={ringColor} strokeWidth="14" strokeLinecap="round"
                 strokeDasharray={CIRCLE} strokeDashoffset={CIRCLE * (1 - progress)}
-                style={{ transition: 'stroke-dashoffset 1s linear' }}
+                style={{ transition: idle ? 'stroke-dashoffset 0.3s ease' : 'stroke-dashoffset 0.25s linear' }}
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-5xl sm:text-6xl font-bold text-gray-800 tabular-nums" aria-live="polite">{formatTimer(remaining)}</span>
+              {canEditTime ? (
+                <button
+                  type="button"
+                  onClick={() => setEditingTime((v) => !v)}
+                  className="text-5xl sm:text-6xl font-bold text-gray-800 tabular-nums rounded-2xl px-2 hover:bg-white/60 transition"
+                  aria-label="Изменить длительность фокуса"
+                >
+                  {formatTimer(remaining)}
+                </button>
+              ) : (
+                <span className="text-5xl sm:text-6xl font-bold text-gray-800 tabular-nums" aria-live="polite">{formatTimer(remaining)}</span>
+              )}
               <span className="text-xs text-gray-500 mt-1">
-                {timer.status === 'paused' ? 'на паузе' : isWork ? 'фокус' : 'отдых'}
+                {timer.status === 'paused' ? 'на паузе' : !isWork ? 'отдых' : canEditTime ? 'нажми, чтобы изменить' : 'фокус'}
               </span>
             </div>
           </div>
 
-          {/* Кнопки */}
-          <div className="flex items-center gap-3 mt-5">
-            {timer.status === 'running' ? (
-              <button type="button" onClick={() => actions.pause()} className="px-8 py-3 rounded-2xl bg-gray-800 text-white font-semibold shadow-lg hover:bg-gray-700 active:scale-95 transition-all">
-                Пауза
-              </button>
-            ) : (
-              <button type="button" onClick={handleStart} className={`px-8 py-3 rounded-2xl text-white font-semibold shadow-lg active:scale-95 transition-all ${isWork ? 'bg-purple-600 hover:bg-purple-700' : 'bg-emerald-500 hover:bg-emerald-600'}`}>
-                {timer.status === 'paused' ? 'Продолжить' : 'Старт'}
-              </button>
-            )}
-            {!idle && (
-              <button type="button" onClick={actions.reset} className="px-4 py-3 rounded-2xl bg-white/80 text-gray-600 font-medium hover:bg-white transition-all" title="Начать фазу заново">
-                Сброс
-              </button>
-            )}
-            <button type="button" onClick={actions.skip} className="px-4 py-3 rounded-2xl bg-white/80 text-gray-600 font-medium hover:bg-white transition-all" title={isWork ? 'Перейти к перерыву без награды' : 'Пропустить перерыв'}>
-              {isWork ? 'К перерыву' : 'Пропустить'}
+          {/* Длительность: больше минут — больше опыта */}
+          {canEditTime && editingTime && (
+            <div className="flex items-center gap-3 mt-4 animate-fade-in">
+              <button type="button" onClick={() => changeMinutes(-STEP_MINUTES)} disabled={timer.workMinutes <= FOCUS_MIN_MINUTES} className="w-11 h-11 rounded-full bg-white/80 text-xl font-bold text-gray-700 disabled:opacity-40 active:scale-95" aria-label="Меньше на 5 минут">−</button>
+              <div className="text-center min-w-[96px]">
+                <div className="text-lg font-bold text-gray-800">{timer.workMinutes} мин</div>
+                <div className="text-xs font-semibold text-blue-600">+{focusXP(timer.workMinutes)} XP</div>
+              </div>
+              <button type="button" onClick={() => changeMinutes(STEP_MINUTES)} disabled={timer.workMinutes >= FOCUS_MAX_MINUTES} className="w-11 h-11 rounded-full bg-white/80 text-xl font-bold text-gray-700 disabled:opacity-40 active:scale-95" aria-label="Больше на 5 минут">+</button>
+            </div>
+          )}
+
+          {/* Кнопки: одна главная и две круглые по бокам — в одну строку на любом экране */}
+          <div className="flex items-center justify-center gap-4 mt-5">
+            <button
+              type="button"
+              onClick={actions.reset}
+              disabled={idle}
+              className="w-12 h-12 rounded-full bg-white/80 text-gray-600 flex items-center justify-center hover:bg-white active:scale-95 transition disabled:opacity-0 disabled:pointer-events-none"
+              aria-label="Начать заново"
+              title="Начать заново (без награды)"
+            >
+              <IconReset className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={timer.status === 'running' ? () => actions.pause() : handleStart}
+              className={`w-36 h-14 rounded-2xl text-white font-semibold shadow-lg active:scale-95 transition flex items-center justify-center gap-2 ${
+                timer.status === 'running' ? 'bg-gray-800 hover:bg-gray-700' : isWork ? 'bg-purple-600 hover:bg-purple-700' : 'bg-emerald-500 hover:bg-emerald-600'
+              }`}
+            >
+              {timer.status === 'running' ? <IconPause className="w-5 h-5" /> : <IconPlay className="w-5 h-5" />}
+              {timer.status === 'running' ? 'Пауза' : timer.status === 'paused' ? 'Дальше' : 'Старт'}
+            </button>
+            <button
+              type="button"
+              onClick={actions.skip}
+              className="w-12 h-12 rounded-full bg-white/80 text-gray-600 flex items-center justify-center hover:bg-white active:scale-95 transition"
+              aria-label={isWork ? 'Сразу к перерыву' : 'Пропустить перерыв'}
+              title={isWork ? 'Сразу к перерыву (без награды)' : 'Пропустить перерыв'}
+            >
+              <IconSkip className="w-5 h-5" />
             </button>
           </div>
 
           {isWork && (
             <p className="text-xs text-gray-500 mt-3 text-center">
               Награда: <b className="text-blue-600">+{focusXP(timer.workMinutes)} XP</b> и {STAT_LABELS[statType]} +{FOCUS_STAT_BONUS}.
-              {' '}Сброс или переход к перерыву — без награды.
             </p>
           )}
         </section>
 
-        <aside className="w-full lg:w-[360px] flex-shrink-0 flex flex-col gap-4">
-          {/* Настройки */}
-          <section className="p-4 sm:p-6 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)] space-y-4" style={cardStyle}>
+        {/* Десктоп: настройки и история справа */}
+        <aside className="hidden lg:flex w-[360px] flex-shrink-0 flex-col gap-4">
+          <section className="p-6 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)] space-y-4" style={cardStyle}>
             <h3 className="text-sm font-semibold text-gray-700">Настройки</h3>
-            <div className="space-y-1.5">
-              <span className="block text-xs font-medium text-gray-500">Фокус</span>
-              <PresetButtons values={WORK_PRESETS} current={timer.workMinutes} disabled={!idle} onPick={actions.setWorkMinutes} suffix="мин" />
-            </div>
-            <div className="space-y-1.5">
-              <span className="block text-xs font-medium text-gray-500">Перерыв</span>
-              <PresetButtons values={BREAK_PRESETS} current={timer.breakMinutes} disabled={!idle} onPick={actions.setBreakMinutes} suffix="мин" />
-            </div>
-            <label className="block space-y-1.5">
-              <span className="block text-xs font-medium text-gray-500">Над чем работаю</span>
-              <select
-                value={selected?.id ?? ''}
-                onChange={(e) => actions.setItemId(e.target.value || null)}
-                className="w-full px-3 py-2 rounded-xl bg-white/80 border border-gray-200 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-300"
-              >
-                <option value="">Без задачи (качает 🧠 Разум)</option>
-                {openItems.map((i) => (
-                  <option key={i.id} value={i.id}>{i.icon ? `${i.icon} ` : ''}{i.title}</option>
-                ))}
-              </select>
-            </label>
+            <SettingsPanel timer={timer} actions={actions} idle={idle} openItems={openItems} selected={selected} />
           </section>
-
-          {/* Сегодня */}
-          <section className="flex-1 p-4 sm:p-6 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)]" style={cardStyle}>
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-semibold text-gray-700">Сегодня</h3>
-              <span className="text-xs text-gray-500">
-                {todaySessions.length} {plural(todaySessions.length, 'сессия', 'сессии', 'сессий')} · {todayMinutes} мин
-                {todayMinutes >= FOCUS_DAILY_CAP_MINUTES && ' · дневной лимит XP'}
-              </span>
-            </div>
-            {todaySessions.length === 0 ? (
-              <p className="text-sm text-gray-400">Пока ни одной сессии. Один помидор — и день уже не пустой.</p>
-            ) : (
-              <ul className="space-y-1.5">
-                {todaySessions.map((c) => (
-                  <li key={c.id} className="flex items-center gap-3 text-sm bg-white/60 rounded-xl px-3 py-2">
-                    <span className="text-gray-400 tabular-nums">
-                      {new Date(c.completedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                    <span className="flex-1 min-w-0 truncate text-gray-700">{c.title || 'Без задачи'}</span>
-                    <span className="text-gray-500">{c.minutes} мин</span>
-                    <span className="text-[11px] font-bold text-blue-600">+{c.xp} XP</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+          <section className="flex-1 p-6 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)]" style={cardStyle}>
+            <TodayPanel sessions={todaySessions} minutes={todayMinutes} />
           </section>
         </aside>
       </div>
+
+      {menuOpen && (
+        <Modal onClose={() => setMenuOpen(false)} label="Настройки фокуса" align="bottom" className="w-full sm:max-w-md max-h-[85dvh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-[max(20px,env(safe-area-inset-bottom))] space-y-4 animate-slide-up">
+          <div className="mx-auto -mt-2 mb-1 h-1 w-10 rounded-full bg-gray-300" />
+          {panels}
+        </Modal>
+      )}
     </div>
   );
 }
