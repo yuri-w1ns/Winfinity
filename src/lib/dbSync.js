@@ -22,6 +22,7 @@ export const itemToRow = (item, userId, type) => ({
   xp_reward: clampXP(item.xpReward ?? 10),
   subtasks: item.subtasks ?? [],
   repeat_days: item.repeatDays?.length ? item.repeatDays : null,
+  due_date: item.dueDate || null,
   created_at: item.createdAt ?? new Date().toISOString(),
   completed_at: item.completedAt ?? null,
 });
@@ -40,6 +41,7 @@ export const rowToItem = (r) => ({
   xpReward: r.xp_reward,
   subtasks: r.subtasks ?? [],
   repeatDays: r.repeat_days ?? null,
+  dueDate: r.due_date ?? null,
   createdAt: r.created_at,
   completedAt: r.completed_at,
 });
@@ -135,14 +137,6 @@ export async function syncCollection(table, prev, next, toRow) {
 }
 
 // Событие календаря: код <-> база. day — 'YYYY-MM-DD'.
-export const eventToRow = (e, userId) => ({
-  id: e.id,
-  user_id: userId,
-  day: e.day,
-  text: e.text,
-  completed: !!e.completed,
-  created_at: e.createdAt ?? new Date().toISOString(),
-});
 export const rowToEvent = (r) => ({
   id: r.id, day: r.day, text: r.text, completed: r.completed, createdAt: r.created_at,
 });

@@ -934,3 +934,23 @@ grant update (name, avatar, background, onboarded_at) on public.profiles to auth
 --  оставлен, чтобы старое приложение в открытой вкладке не ловило ошибку.
 -- ============================================================
 update public.items set type = 'task' where type = 'plan';
+
+-- ============================================================
+--  ЭТАП 12: СОБЫТИЯ КАЛЕНДАРЯ СТАЛИ ЗАДАЧАМИ С ДАТОЙ
+--  due_date — день, на который запланирована задача; по нему её показывает календарь.
+--  Старые события переезжают в items и удаляются из calendar_events в одной
+--  команде: повторный запуск ничего не дублирует (событий уже нет).
+--  Таблица calendar_events остаётся пустой, чтобы старая вкладка не ловила ошибку.
+-- ============================================================
+alter table public.items add column if not exists due_date date;
+create index if not exists items_user_due_idx on public.items (user_id, due_date) where due_date is not null;
+
+with moved as (
+  delete from public.calendar_events returning *
+)
+insert into public.items (id, user_id, type, title, icon, completed, sort_order,
+                          stat_type, stat_bonus, xp_reward, created_at, completed_at, due_date)
+select id, user_id, 'task', text, '📅', completed, 0,
+       'success', 1, 10, created_at, case when completed then created_at end, day
+from moved
+on conflict (id) do nothing;

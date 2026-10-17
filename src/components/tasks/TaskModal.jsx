@@ -36,7 +36,7 @@ export default function TaskModal({
   folders = [],
 }) {
   const isEditing = Boolean(initialData?.id);
-  const defaultIcon = activeTab === 'goals' ? '🎯' : activeTab === 'tasks' ? '✅' : '📋';
+  const defaultIcon = activeTab === 'goals' ? '🎯' : '✅';
 
   // Форма заполняется один раз при открытии. Модалка монтируется заново
   // на каждое открытие (см. key в MainContent), поэтому useEffect для сброса не нужен.
@@ -47,6 +47,7 @@ export default function TaskModal({
     size: sizeForXP(initialData?.xpReward ?? 20).id,
     repeatDays: initialData?.repeatDays ?? [],
     folder: initialData?.folder ?? '',
+    dueDate: initialData?.dueDate ?? '',
   }));
 
   if (!isOpen) return null;
@@ -81,13 +82,15 @@ export default function TaskModal({
       xpReward: size.xp,
       statBonus: size.statBonus,
       repeatDays: formData.repeatDays.length ? formData.repeatDays : null,
+      // У привычки своё расписание по дням недели, дата ей не нужна.
+      dueDate: formData.repeatDays.length ? null : formData.dueDate || null,
       // Папка из формы: на телефоне перетащить задачу в папку нельзя.
       folder: folders.some((f) => f.id === formData.folder) ? formData.folder : null,
     });
     onClose();
   };
 
-  const entityTitle = activeTab === 'goals' ? 'цель' : activeTab === 'tasks' ? 'задачу' : 'план';
+  const entityTitle = activeTab === 'goals' ? 'цель' : 'задачу';
 
   return (
     <Modal onClose={onClose} label="Задача" className="w-full max-w-lg max-h-[90dvh] overflow-y-auto custom-scrollbar px-5 pt-5 sm:px-7 sm:pt-7 bg-white/[0.97] rounded-3xl border border-white/95 shadow-[0_25px_70px_rgba(0,0,0,0.3)]">
@@ -237,6 +240,23 @@ export default function TaskModal({
         )}
 
         {/* Повтор: превращает задачу в привычку (только для задач) */}
+        {activeTab === 'tasks' && formData.repeatDays.length === 0 && (
+          <label className="flex items-center justify-between gap-3 p-3 bg-gray-50 rounded-xl border border-gray-200">
+            <span className="text-xs font-medium text-gray-600">
+              📅 Дата
+              <span className="block text-[11px] font-normal text-gray-400">
+                Необязательно. Задача появится в календаре на этот день.
+              </span>
+            </span>
+            <input
+              type="date"
+              value={formData.dueDate}
+              onChange={(e) => setFormData(prev => ({ ...prev, dueDate: e.target.value }))}
+              className="text-sm text-gray-700 bg-white border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-purple-300"
+            />
+          </label>
+        )}
+
         {activeTab === 'tasks' && (
           <div className="p-3 bg-gray-50 rounded-xl border border-gray-200">
             <label className="flex items-center justify-between gap-3 cursor-pointer">

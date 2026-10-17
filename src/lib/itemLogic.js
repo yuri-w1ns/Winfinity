@@ -1,7 +1,7 @@
 // Чистые функции бизнес-логики задач: на вход объект, на выход новый объект.
 // Ничего не сохраняют и не трогают React — поэтому их легко тестировать.
 
-import { clampXP, clampStatBonus, DEFAULT_TASK_SIZE } from './gameRules';
+import { clampXP, clampStatBonus, DEFAULT_TASK_SIZE, localDay, addDays, parseDay } from './gameRules';
 import { createId } from '../utils/id';
 
 // Сколько опыта даёт элемент (то же значение использует триггер в базе).
@@ -61,6 +61,8 @@ export function createItem(data, { type, items = [], now = new Date() }) {
     statBonus: clampStatBonus(data.statBonus ?? DEFAULT_TASK_SIZE.statBonus),
     xpReward: clampXP(data.xpReward ?? DEFAULT_TASK_SIZE.xp),
     repeatDays: data.repeatDays ?? null,
+    // День, на который задача запланирована ('YYYY-MM-DD'), — по нему её показывает календарь.
+    dueDate: data.dueDate || null,
     subtasks: [],
   };
 }
@@ -73,4 +75,40 @@ export function applyItemEdit(item, changes) {
   return item.completed
     ? { ...merged, xpReward: item.xpReward, statBonus: item.statBonus, statType: item.statType }
     : merged;
+}
+
+// Старое событие календаря { id, day, text, completed } -> задача на этот день.
+// Календарь теперь показывает задачи с датой, а отдельных событий больше нет.
+// Маленький размер: событие обычно короткое дело («позвонить», «зал»).
+export function eventToTask(event) {
+  return {
+    id: event.id,
+    title: String(event.text ?? '').trim().slice(0, 500),
+    completed: Boolean(event.completed),
+    icon: '📅',
+    folder: null,
+    order: 0,
+    type: 'task',
+    createdAt: event.createdAt ?? new Date().toISOString(),
+    completedAt: event.completed ? (event.createdAt ?? null) : null,
+    statType: 'success',
+    statBonus: 1,
+    xpReward: 10,
+    repeatDays: null,
+    dueDate: event.day,
+    subtasks: [],
+  };
+}
+
+// Подпись даты задачи для списка: «сегодня», «завтра», «вчера» или «17 окт».
+// overdue — дата прошла, а задача не сделана (бейдж красный).
+export function dueDateLabel(item, today = localDay()) {
+  if (!item.dueDate) return null;
+  const overdue = !item.completed && item.dueDate < today;
+  let text;
+  if (item.dueDate === today) text = 'сегодня';
+  else if (item.dueDate === addDays(today, 1)) text = 'завтра';
+  else if (item.dueDate === addDays(today, -1)) text = 'вчера';
+  else text = parseDay(item.dueDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
+  return { text, overdue };
 }

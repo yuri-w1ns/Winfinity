@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toggleCompletion, updateSubtasks, createItem, applyItemEdit } from '../lib/itemLogic';
+import { toggleCompletion, updateSubtasks, createItem, applyItemEdit, eventToTask, dueDateLabel } from '../lib/itemLogic';
 
 const now = new Date('2026-10-09T12:00:00Z');
 const task = (extra = {}) => ({ id: '1', title: 'Бег', completed: false, xpReward: 20, subtasks: [], ...extra });
@@ -83,5 +83,21 @@ describe('applyItemEdit', () => {
   it('у выполненной задачи награда не меняется (нельзя нафармить XP)', () => {
     const edited = applyItemEdit({ ...base, completed: true }, { title: 'New', xpReward: 40, statBonus: 3, statType: 'health' });
     expect(edited).toMatchObject({ title: 'New', xpReward: 10, statBonus: 1, statType: 'mind' });
+  });
+});
+
+describe('события календаря и даты задач', () => {
+  it('событие становится маленькой задачей на свой день', () => {
+    const t = eventToTask({ id: 'e1', day: '2026-10-20', text: ' Зал ', completed: true, createdAt: '2026-10-01T00:00:00Z' });
+    expect(t).toMatchObject({ id: 'e1', title: 'Зал', type: 'task', dueDate: '2026-10-20', completed: true, xpReward: 10, completedAt: '2026-10-01T00:00:00Z' });
+  });
+
+  it('подпись даты: сегодня, завтра, просрочено', () => {
+    const today = '2026-10-17';
+    expect(dueDateLabel({ dueDate: '2026-10-17' }, today)).toEqual({ text: 'сегодня', overdue: false });
+    expect(dueDateLabel({ dueDate: '2026-10-18' }, today)).toEqual({ text: 'завтра', overdue: false });
+    expect(dueDateLabel({ dueDate: '2026-10-10' }, today).overdue).toBe(true);
+    expect(dueDateLabel({ dueDate: '2026-10-10', completed: true }, today).overdue).toBe(false);
+    expect(dueDateLabel({ dueDate: null }, today)).toBeNull();
   });
 });
