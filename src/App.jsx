@@ -186,14 +186,15 @@ function AppShell() {
           {/* Место под полосу шапки; сама «чёлка» нарисована поверх (WindowNotch) */}
           <div className="hidden md:block flex-shrink-0" style={{ height: NOTCH_BAND_HEIGHT }} />
 
-          {/* Mobile Header */}
-          <div className="md:hidden relative flex items-center justify-between min-h-14 pt-[env(safe-area-inset-top)] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] border-b border-gray-300/30 bg-white/40 flex-shrink-0 z-20">
+          {/* Mobile Header: три колонки, крайние одинаковой ширины (1fr), поэтому
+              логотип стоит ровно по центру, даже если плашка уровня шире кнопки папок */}
+          <div className="md:hidden relative grid grid-cols-[1fr_auto_1fr] items-center gap-2 min-h-14 pt-[env(safe-area-inset-top)] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] border-b border-gray-300/30 bg-white/40 flex-shrink-0 z-20">
             <button
               type="button"
               onClick={() => setIsMobileProfileOpen(true)}
               data-guide="stats"
               data-guide-hint="mobile"
-              className="flex items-center gap-1.5 p-1 rounded-full bg-white/60 hover:bg-white/80 border border-white/70 shadow-xs transition-transform active:scale-95"
+              className="justify-self-start flex items-center gap-1.5 p-1 rounded-full bg-white/60 hover:bg-white/80 border border-white/70 shadow-xs transition-transform active:scale-95"
               title="Профиль и характеристики"
             >
               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center overflow-hidden text-xs font-bold text-white shadow-xs">
@@ -217,7 +218,7 @@ function AppShell() {
               <button
                 type="button"
                 onClick={() => setIsMobileFoldersOpen(true)}
-                className="relative flex items-center justify-center w-11 h-11 rounded-full bg-white/60 hover:bg-white/80 border border-white/70 text-gray-700 active:scale-95 transition-transform"
+                className="justify-self-end relative flex items-center justify-center w-11 h-11 rounded-full bg-white/60 hover:bg-white/80 border border-white/70 text-gray-700 active:scale-95 transition-transform"
                 title="Папки"
               >
                 <span className="text-base">📁</span>
@@ -228,9 +229,9 @@ function AppShell() {
                 )}
               </button>
             ) : (
-              // Выход — в профиле по аватару, с подтверждением. Здесь только место,
-              // чтобы логотип оставался по центру.
-              <div className="w-11 h-11" aria-hidden="true" />
+              // Выход — в профиле по аватару, с подтверждением. Колонка остаётся
+              // пустой, логотип по центру держит сетка.
+              <div aria-hidden="true" />
             )}
           </div>
 
