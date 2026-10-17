@@ -1,24 +1,33 @@
 import { useMemo, useState } from 'react';
-import { createId } from '../utils/id';
+import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store/useAppStore';
+import { useTaskData } from '../hooks/useTaskData';
+import { createItem } from '../lib/itemLogic';
+import { TITLE_MAX_LENGTH } from '../lib/gameRules';
 
-// События живут в общем хранилище плоским списком { id, day: 'YYYY-MM-DD', text, completed }:
-// у гостя — в браузере, у аккаунта — в базе.
+// Календарь показывает обычные задачи, у которых есть дата (dueDate 'YYYY-MM-DD').
+// Отдельных «событий» больше нет: дело в календаре — та же задача, она даёт опыт
+// и видна во вкладке «Задачи». Внутри компонента задача выглядит как событие
+// { id, day, text, completed }, чтобы не переписывать разметку.
 const Calendar = () => {
-  const eventList = useAppStore((s) => s.events);
-  const setEventList = useAppStore((s) => s.setEvents);
+  const { tasks, setItems } = useAppStore(useShallow((s) => ({ tasks: s.tasks, setItems: s.setItems })));
+  const { handleToggleTask } = useTaskData();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date().getDate());
   const [editingEvent, setEditingEvent] = useState(null);
   const [newEventText, setNewEventText] = useState('');
 
-  // Для отрисовки удобнее словарь «день -> события».
+  // Для отрисовки удобнее словарь «день -> задачи этого дня».
   const events = useMemo(() => {
     const byDay = {};
-    for (const e of eventList) (byDay[e.day] ||= []).push(e);
+    for (const t of tasks) {
+      if (!t.dueDate) continue;
+      (byDay[t.dueDate] ||= []).push({ id: t.id, day: t.dueDate, text: t.title, completed: Boolean(t.completed) });
+    }
     return byDay;
-  }, [eventList]);
+  }, [tasks]);
 
+  const setTasks = (fn) => setItems('tasks', fn);
 
   const daysInMonth = new Date(
     currentDate.getFullYear(),
@@ -71,30 +80,26 @@ const Calendar = () => {
   const getDateKey = (day) =>
     `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
+  // Новая задача на выбранный день: маленькая (10 XP), качает Успех.
   const addEvent = () => {
-    if (newEventText.trim()) {
-      const key = getDateKey(selectedDate);
-      const newEvent = {
-        id: createId(),
-        day: key,
-        text: newEventText.trim().slice(0, 500),
-        completed: false,
-        createdAt: new Date().toISOString()
-      };
-      setEventList(prev => [...prev, newEvent]);
-      setNewEventText('');
-    }
+    const title = newEventText.trim().slice(0, TITLE_MAX_LENGTH);
+    if (!title) return;
+    setTasks(prev => [
+      createItem(
+        { title, icon: '📅', dueDate: getDateKey(selectedDate), statType: 'success', xpReward: 10, statBonus: 1 },
+        { type: 'task', items: prev },
+      ),
+      ...prev,
+    ]);
+    setNewEventText('');
   };
 
   const deleteEvent = (eventId) => {
-    setEventList(prev => prev.filter(e => e.id !== eventId));
+    setTasks(prev => prev.filter(t => t.id !== eventId));
   };
 
-  const toggleEvent = (eventId) => {
-    setEventList(prev => prev.map(e =>
-      e.id === eventId ? { ...e, completed: !e.completed } : e
-    ));
-  };
+  // Отметка — как во вкладке «Задачи»: с опытом и записью в журнал.
+  const toggleEvent = (eventId) => handleToggleTask(eventId);
 
   const startEditing = (event) => {
     setEditingEvent({ ...event });
@@ -102,8 +107,8 @@ const Calendar = () => {
 
   const saveEdit = () => {
     if (editingEvent && editingEvent.text.trim()) {
-      setEventList(prev => prev.map(e =>
-        e.id === editingEvent.id ? { ...e, text: editingEvent.text.trim().slice(0, 500) } : e
+      setTasks(prev => prev.map(t =>
+        t.id === editingEvent.id ? { ...t, title: editingEvent.text.trim().slice(0, TITLE_MAX_LENGTH) } : t
       ));
       setEditingEvent(null);
     }
@@ -286,7 +291,7 @@ const Calendar = () => {
 
           {/* Events Section Title */}
           <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-4 flex-shrink-0">
-            События
+            Задачи на день
           </h3>
 
           {/* Events List Wrapper */}
@@ -394,7 +399,7 @@ const Calendar = () => {
                   </div>
                 ) : (
                   <div className="flex items-center justify-center h-full text-gray-300 text-sm empty-state">
-                    Нет событий
+                    Нет задач на этот день
                   </div>
                 )}
               </div>
@@ -409,15 +414,18 @@ const Calendar = () => {
               maxLength={500}
               onChange={(e) => setNewEventText(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && addEvent()}
-              placeholder="Новое событие..."
+              placeholder="Новая задача на этот день..."
               className="w-full px-4 py-3 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-300 focus:bg-white transition-all placeholder:text-gray-400"
             />
-            <button type="button" 
+            <button type="button"
+              // Не забираем фокус у поля: иначе на телефоне при нажатии поле теряет фокус,
+              // снова появляется нижнее меню, кнопка съезжает, и нажатие не срабатывает.
+              onMouseDown={(e) => e.preventDefault()}
               onClick={addEvent}
               disabled={!newEventText.trim()}
               className="w-full py-3 bg-gradient-to-r from-purple-200 to-purple-300 hover:from-purple-300 hover:to-purple-400 disabled:from-gray-100 disabled:to-gray-100 disabled:text-gray-300 text-purple-700 font-medium text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md disabled:shadow-none"
             >
-              Добавить событие
+              Добавить задачу
             </button>
           </div>
         </div>

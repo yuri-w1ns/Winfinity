@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import {
   itemToRow, rowToItem, folderToRow, rowToFolder, syncCollection,
   completionToRow, rowToCompletion, moodToRow, rowToMood,
-  eventToRow, rowToEvent, noteToRow, rowToNote,
+  rowToEvent, noteToRow, rowToNote,
 } from '../lib/dbSync';
 import {
   legacyKeys, legacyEventsToList, legacyNotesToList, legacyAchievementsToList, mergeById,
@@ -11,6 +11,7 @@ import {
 import { completionForItem, findMissedHabitPenalties } from '../lib/completions';
 import { readJSON, writeJSON, GUEST_KEYS } from '../lib/localStore';
 import { capXP } from '../lib/gameRules';
+import { eventToTask } from '../lib/itemLogic';
 
 // ============================================================
 //  Единое хранилище данных приложения (Zustand).
@@ -37,7 +38,6 @@ const emptyData = {
   folders: [],
   completions: [], // журнал выполнений (основа привычек, характеристик и аналитики)
   moods: [], // настроение по дням: { day, mood 1..5, energy 1..5, note }
-  events: [], // календарь: { id, day 'YYYY-MM-DD', text, completed, createdAt }
   notes: [], // идеи: { id, title, content, createdAt }
   achievements: [], // id открытых достижений
   // Отчёт «пока тебя не было»: штрафы за пропущенные привычки, начисленные при входе.
@@ -198,10 +198,17 @@ export const useAppStore = create((set, get) => ({
         writeJSON(key, converted);
         return converted;
       };
+      // Старые события календаря становятся задачами с датой (один раз).
+      const oldEvents = guestList(GUEST_KEYS.events, legacy.events, legacyEventsToList);
+      let allItems = safeItems;
+      if (oldEvents.length) {
+        allItems = mergeById(safeItems, oldEvents.map(eventToTask));
+        writeJSON(GUEST_KEYS.items, allItems);
+        writeJSON(GUEST_KEYS.events, []);
+      }
       set({
-        ...applyItems(safeItems),
+        ...applyItems(allItems),
         completions,
-        events: guestList(GUEST_KEYS.events, legacy.events, legacyEventsToList),
         notes: guestList(GUEST_KEYS.notes, legacy.notes, legacyNotesToList),
         achievements: guestList(GUEST_KEYS.achievements, legacy.achievements, legacyAchievementsToList),
         moods: Array.isArray(moods) ? moods : [],
@@ -240,7 +247,6 @@ export const useAppStore = create((set, get) => ({
       ...applyItems((itemsRes.data || []).map(rowToItem)),
       completions: (completionsRes.data || []).map(rowToCompletion),
       moods: (moodsRes.data || []).map(rowToMood),
-      events: (eventsRes.data || []).map(rowToEvent),
       notes: (notesRes.data || []).map(rowToNote),
       achievements: (achievementsRes.data || []).map((r) => r.achievement_id),
       folders: sortBySavedOrder(
@@ -261,7 +267,25 @@ export const useAppStore = create((set, get) => ({
       get().saveProfileCache();
       get().applyMissedHabitPenalties();
       get().importLegacyLocalData();
+      // События, которые база ещё не перенесла (или создала старая вкладка), — в задачи.
+      if (eventsRes.data?.length) get().moveEventsToTasks(eventsRes.data.map(rowToEvent));
     }
+  },
+
+  // События календаря -> задачи с датой: добавляем задачи и удаляем события из базы.
+  moveEventsToTasks: (events) => {
+    const { user, runSync } = get();
+    const known = new Set([...get().tasks, ...get().goals].map((i) => i.id));
+    const fresh = events.map(eventToTask).filter((t) => t.title && !known.has(t.id));
+    if (fresh.length) set({ tasks: [...fresh, ...get().tasks] });
+    runSync(async () => {
+      if (fresh.length) {
+        const { error } = await supabase.from('items').upsert(fresh.map((t) => itemToRow(t, user.id, 'task')));
+        if (error) throw new Error(`Перенос событий: ${error.message}`);
+      }
+      const { error } = await supabase.from('calendar_events').delete().in('id', events.map((e) => e.id));
+      if (error) throw new Error(`Перенос событий: ${error.message}`);
+    });
   },
 
   // Разовый перенос календаря, идей и достижений из localStorage в базу.
@@ -277,14 +301,13 @@ export const useAppStore = create((set, get) => ({
       removeKeys([...keys.events, ...keys.notes, ...keys.achievements]);
       return;
     }
+    if (events.length) get().moveEventsToTasks(events);
     set({
-      events: mergeById(get().events, events),
       notes: mergeById(get().notes, notes),
       achievements: [...get().achievements, ...achievements],
     });
     runSync(async () => {
       const writes = [
-        events.length && supabase.from('calendar_events').upsert(events.map((e) => eventToRow(e, user.id))),
         notes.length && supabase.from('notes').upsert(notes.map((n) => noteToRow(n, user.id))),
         achievements.length && supabase.from('achievements').upsert(
           achievements.map((id) => ({ user_id: user.id, achievement_id: id })),
@@ -415,9 +438,8 @@ export const useAppStore = create((set, get) => ({
     );
   },
 
-  // ---------- Календарь и идеи ----------
+  // ---------- Идеи ----------
   // Работают как setState: значение или функция (prev) => next. В базу уходит только разница.
-  setEvents: (valueOrFn) => get().setSimpleCollection('events', 'calendar_events', eventToRow, valueOrFn),
   setNotes: (valueOrFn) => get().setSimpleCollection('notes', 'notes', noteToRow, valueOrFn),
 
   setSimpleCollection: (key, table, toRow, valueOrFn) => {

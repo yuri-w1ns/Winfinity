@@ -12,6 +12,7 @@ vi.mock('../lib/supabaseClient', () => {
       then: (resolve) => resolve({ data: [{ achievement_id: 'first_task' }], error: null }),
       upsert: (rows, opts) => { writes.push({ table, rows, opts }); return Promise.resolve({ error: null }); },
       insert: (rows) => { writes.push({ table, rows }); return Promise.resolve({ error: null }); },
+      delete: () => ({ in: (col, ids) => { writes.push({ table, deleted: ids }); return Promise.resolve({ error: null }); } }),
     };
     return q;
   };
@@ -30,12 +31,13 @@ it('аккаунт: старые данные из браузера один р�
 
   const s = useAppStore.getState();
   expect(s.notes.map((n) => n.title)).toEqual(['Бит']);
-  expect(s.events.map((e) => e.day)).toEqual(['2026-10-13']);
+  expect(s.tasks.map((t) => [t.title, t.dueDate])).toEqual([['Зал', '2026-10-13']]);
   expect(s.achievements).toEqual(['first_task', 'streak_3']);
 
-  const byTable = Object.fromEntries(writes.map((w) => [w.table, w]));
+  const byTable = Object.fromEntries(writes.filter((w) => w.rows).map((w) => [w.table, w]));
   expect(byTable.notes.rows[0]).toMatchObject({ user_id: 'u1', title: 'Бит' });
-  expect(byTable.calendar_events.rows[0]).toMatchObject({ user_id: 'u1', day: '2026-10-13', text: 'Зал' });
+  // Старое событие уехало в базу задачей с датой.
+  expect(byTable.items.rows[0]).toMatchObject({ user_id: 'u1', type: 'task', due_date: '2026-10-13', title: 'Зал' });
   // first_task уже был в базе — отправляем только новое.
   expect(byTable.achievements.rows).toEqual([{ user_id: 'u1', achievement_id: 'streak_3' }]);
   expect(s.syncError).toBeNull();
@@ -44,16 +46,12 @@ it('аккаунт: старые данные из браузера один р�
 });
 
 describe('правки после входа', () => {
-  it('удаление события уходит в базу как delete', async () => {
-    const deleted = [];
-    const { supabase } = await import('../lib/supabaseClient');
-    const orig = supabase.from;
-    supabase.from = (table) => ({ ...orig(table), delete: () => ({ in: (col, ids) => { deleted.push({ table, ids }); return Promise.resolve({ error: null }); } }) });
-    const id = useAppStore.getState().events[0].id;
-    useAppStore.getState().setEvents((prev) => prev.filter((e) => e.id !== id));
+  it('удаление задачи из календаря уходит в базу как delete', async () => {
+    writes.length = 0;
+    const id = useAppStore.getState().tasks[0].id;
+    useAppStore.getState().setItems('tasks', (prev) => prev.filter((t) => t.id !== id));
     await useAppStore.getState().runSync(() => {});
-    expect(deleted).toEqual([{ table: 'calendar_events', ids: [id] }]);
-    supabase.from = orig;
+    expect(writes).toEqual([{ table: 'items', deleted: [id] }]);
   });
 });
 
