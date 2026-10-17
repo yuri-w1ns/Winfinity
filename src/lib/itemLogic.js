@@ -1,7 +1,8 @@
 // Чистые функции бизнес-логики задач: на вход объект, на выход новый объект.
 // Ничего не сохраняют и не трогают React — поэтому их легко тестировать.
 
-import { clampXP } from './gameRules';
+import { clampXP, clampStatBonus, DEFAULT_TASK_SIZE } from './gameRules';
+import { createId } from '../utils/id';
 
 // Сколько опыта даёт элемент (то же значение использует триггер в базе).
 // Старые задачи могли иметь до 100 XP — режем до текущего потолка, как база.
@@ -41,4 +42,35 @@ export function updateSubtasks(item, updateSubs, now = new Date()) {
     },
     xpDelta,
   };
+}
+
+// Новый элемент списка. Один шаблон для окна создания и для заданий ИИ,
+// чтобы у всех задач были одинаковые поля. Встаёт наверх: order меньше всех в списке.
+export function createItem(data, { type, items = [], now = new Date() }) {
+  return {
+    id: createId(),
+    title: data.title,
+    completed: false,
+    icon: data.icon || '📝',
+    folder: data.folder ?? null,
+    order: Math.min(0, ...items.map((i) => i.order || 0)) - 1,
+    type,
+    createdAt: now.toISOString(),
+    completedAt: null,
+    statType: data.statType || 'strength',
+    statBonus: clampStatBonus(data.statBonus ?? DEFAULT_TASK_SIZE.statBonus),
+    xpReward: clampXP(data.xpReward ?? DEFAULT_TASK_SIZE.xp),
+    repeatDays: data.repeatDays ?? null,
+    subtasks: [],
+  };
+}
+
+// Применить правку из окна редактирования. У выполненной задачи награду не меняем:
+// иначе можно «выполнить» за 1 XP, поднять награду до максимума, снять отметку
+// (или наоборот) и нафармить опыт.
+export function applyItemEdit(item, changes) {
+  const merged = { ...item, ...changes, id: item.id };
+  return item.completed
+    ? { ...merged, xpReward: item.xpReward, statBonus: item.statBonus, statType: item.statType }
+    : merged;
 }

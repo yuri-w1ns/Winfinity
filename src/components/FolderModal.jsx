@@ -3,6 +3,8 @@ import { TITLE_MAX_LENGTH } from '../lib/gameRules';
 import { IconEdit, IconTrash, IconClose, IconCheck, IconPlus } from './Icons';
 import { plural } from '../lib/plural';
 import Modal from './ui/Modal';
+import { useShallow } from 'zustand/react/shallow';
+import { useAppStore } from '../store/useAppStore';
 
 const FOLDER_PRESET_ICONS = ['📁', '💼', '🚀', '📚', '🎯', '⭐', '💡', '🎨', '💻', '🎮', '🏠', '❤️', '🔥', '⚡'];
 
@@ -19,43 +21,63 @@ const extractSingleEmoji = (text) => {
 };
 
 export default function FolderModal({
-    openedFolder,
+    folder,
+    onClose,
     tasks,
     goals,
     plans,
-    isEditingFolder,
-    editedFolderName,
-    editedFolderIcon,
-    setEditedFolderName,
-    setEditedFolderIcon,
-    handleSaveFolder,
-    handleCancelEditFolder,
-    handleStartEditFolder,
-    handleDeleteFolder,
-    handleCloseFolder,
-    handleToggleTaskInFolder,
-    handleRemoveFromFolder,
+    onToggleTask,
+    onRemoveFromFolder,
     onToggleSubtask,
     onAddSubtask,
     onDeleteSubtask
 }) {
+    const { setFolders, updateAllItems } = useAppStore(
+        useShallow((s) => ({ setFolders: s.setFolders, updateAllItems: s.updateAllItems }))
+    );
     const [addingSubtaskId, setAddingSubtaskId] = useState(null);
     const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
+    // Черновик переименования. Окно получает key={folder.id}, поэтому
+    // при открытии другой папки черновик начинается заново.
+    const [isEditing, setIsEditing] = useState(false);
+    const [draftName, setDraftName] = useState(folder?.name ?? '');
+    const [draftIcon, setDraftIcon] = useState(folder?.icon ?? '');
 
     // Получаем задачи из открытой папки (все типы)
     const folderTasks = useMemo(() => {
-        if (!openedFolder) return [];
+        if (!folder) return [];
         return [
-            ...tasks.filter(task => task.folder === openedFolder.id),
-            ...goals.filter(goal => goal.folder === openedFolder.id),
-            ...plans.filter(plan => plan.folder === openedFolder.id)
+            ...tasks.filter(task => task.folder === folder.id),
+            ...goals.filter(goal => goal.folder === folder.id),
+            ...plans.filter(plan => plan.folder === folder.id)
         ];
-    }, [openedFolder, tasks, goals, plans]);
+    }, [folder, tasks, goals, plans]);
 
-    if (!openedFolder) return null;
+    if (!folder) return null;
 
-    const handleNameChange = (e) => {
-        setEditedFolderName(e.target.value);
+    const startEdit = () => {
+        setDraftName(folder.name);
+        setDraftIcon(folder.icon);
+        setIsEditing(true);
+    };
+
+    const cancelEdit = () => setIsEditing(false);
+
+    const saveEdit = () => {
+        const name = draftName.trim();
+        if (!name) {
+            alert('Введи название папки');
+            return;
+        }
+        setFolders(prev => prev.map(f => (f.id === folder.id ? { ...f, name, icon: draftIcon || '📁' } : f)));
+        setIsEditing(false);
+    };
+
+    const deleteFolder = () => {
+        if (!window.confirm(`Удалить папку "${folder.name}"?\n\nЗадачи из папки не будут удалены, они станут без папки.`)) return;
+        updateAllItems(item => (item.folder === folder.id ? { ...item, folder: null } : item));
+        setFolders(prev => prev.filter(f => f.id !== folder.id));
+        onClose();
     };
 
     const handleCreateSubtask = (taskId) => {
@@ -67,19 +89,19 @@ export default function FolderModal({
     };
 
     return (
-        <Modal onClose={handleCloseFolder} label="Папка" className="w-full max-w-2xl max-h-[85dvh] flex flex-col overflow-hidden bg-white/[0.97] rounded-3xl border border-white/95 shadow-[0_25px_70px_rgba(0,0,0,0.3)]">
+        <Modal onClose={onClose} label="Папка" className="w-full max-w-2xl max-h-[85dvh] flex flex-col overflow-hidden bg-white/[0.97] rounded-3xl border border-white/95 shadow-[0_25px_70px_rgba(0,0,0,0.3)]">
             {/* Заголовок */}
             <div className="px-4 py-4 sm:px-8 sm:py-6 border-b border-gray-200/60 flex-shrink-0">
                 <div className="flex items-center justify-between">
-                    {isEditingFolder ? (
+                    {isEditing ? (
                         <div className="flex flex-col gap-3 flex-1 min-w-0">
                             {/* flex-wrap: на узком экране кнопки уходят на свою строку,
                                 а не сжимают поле названия до нуля */}
                             <div className="flex flex-wrap items-center gap-3">
                                 <input
                                     type="text"
-                                    value={editedFolderIcon}
-                                    onChange={(e) => setEditedFolderIcon(extractSingleEmoji(e.target.value) || '📁')}
+                                    value={draftIcon}
+                                    onChange={(e) => setDraftIcon(extractSingleEmoji(e.target.value) || '📁')}
                                     onFocus={(e) => e.target.select()}
                                     placeholder="📁"
                                     className="w-14 h-14 text-3xl text-center bg-purple-50 border-2 border-purple-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all cursor-pointer"
@@ -88,14 +110,14 @@ export default function FolderModal({
                                 <div className="flex-1 min-w-0 basis-40">
                                     <input
                                         type="text"
-                                        value={editedFolderName}
-                                        onChange={handleNameChange}
+                                        value={draftName}
+                                        onChange={(e) => setDraftName(e.target.value)}
                                         maxLength={TITLE_MAX_LENGTH}
                                         onKeyDown={(e) => {
-                                            if (e.key === 'Enter') handleSaveFolder();
+                                            if (e.key === 'Enter') saveEdit();
                                             if (e.key === 'Escape') {
                                                 e.preventDefault();
-                                                handleCancelEditFolder();
+                                                cancelEdit();
                                             }
                                         }}
                                         className="w-full text-xl font-bold text-gray-800 border-b-2 border-purple-300 focus:outline-none focus:border-purple-500 bg-transparent px-2 py-1"
@@ -106,14 +128,14 @@ export default function FolderModal({
                                 <div className="flex gap-2 w-full sm:w-auto">
                                     <button
                                         type="button"
-                                        onClick={handleSaveFolder}
+                                        onClick={saveEdit}
                                         className="flex-1 sm:flex-none px-4 py-2 bg-purple-600 text-white text-sm font-semibold rounded-xl hover:bg-purple-700 transition-colors shadow-sm"
                                     >
                                         Сохранить
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={handleCancelEditFolder}
+                                        onClick={cancelEdit}
                                         className="flex-1 sm:flex-none px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-200 transition-colors"
                                     >
                                         Отмена
@@ -127,9 +149,9 @@ export default function FolderModal({
                                     <button
                                         key={i}
                                         type="button"
-                                        onClick={() => setEditedFolderIcon(icon)}
+                                        onClick={() => setDraftIcon(icon)}
                                         className={`w-8 h-8 rounded-lg flex items-center justify-center text-lg transition-all ${
-                                            editedFolderIcon === icon
+                                            draftIcon === icon
                                                 ? 'bg-purple-100 border-2 border-purple-500 scale-105'
                                                 : 'bg-gray-100 hover:bg-gray-200 border border-transparent'
                                         }`}
@@ -143,10 +165,10 @@ export default function FolderModal({
                         <>
                             <div className="flex items-center gap-4">
                                 <div className="w-14 h-14 rounded-2xl bg-purple-100 flex items-center justify-center text-3xl border border-purple-200 shadow-sm">
-                                    {openedFolder.icon}
+                                    {folder.icon}
                                 </div>
                                 <div>
-                                    <h3 className="text-xl font-bold text-gray-800">{openedFolder.name}</h3>
+                                    <h3 className="text-xl font-bold text-gray-800">{folder.name}</h3>
                                     <p className="text-xs text-gray-500 mt-0.5">
                                         {folderTasks.length} {plural(folderTasks.length, 'задача', 'задачи', 'задач')}
                                     </p>
@@ -156,7 +178,7 @@ export default function FolderModal({
                             <div className="flex items-center gap-2">
                                 <button
                                     type="button"
-                                    onClick={handleStartEditFolder}
+                                    onClick={startEdit}
                                     className="w-9 h-9 rounded-xl hover:bg-purple-100 flex items-center justify-center transition-colors group text-gray-500 hover:text-purple-600"
                                     title="Редактировать папку"
                                 >
@@ -165,7 +187,7 @@ export default function FolderModal({
 
                                 <button
                                     type="button"
-                                    onClick={handleDeleteFolder}
+                                    onClick={deleteFolder}
                                     className="w-9 h-9 rounded-xl hover:bg-red-100 flex items-center justify-center transition-colors group text-gray-500 hover:text-red-600"
                                     title="Удалить папку"
                                 >
@@ -174,7 +196,7 @@ export default function FolderModal({
 
                                 <button
                                     type="button"
-                                    onClick={handleCloseFolder}
+                                    onClick={onClose}
                                     className="w-9 h-9 rounded-xl hover:bg-gray-100 flex items-center justify-center transition-colors text-gray-500"
                                     title="Закрыть"
                                 >
@@ -207,7 +229,7 @@ export default function FolderModal({
                                     <div className="flex items-center gap-3">
                                         <button
                                             type="button"
-                                            onClick={() => handleToggleTaskInFolder(task.id)}
+                                            onClick={() => onToggleTask(task.id)}
                                             className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all ${
                                                 task.completed
                                                     ? 'bg-purple-600 border-purple-600 text-white'
@@ -248,7 +270,7 @@ export default function FolderModal({
                                         {/* Кнопка извлечения из папки */}
                                         <button
                                             type="button"
-                                            onClick={() => handleRemoveFromFolder(task.id)}
+                                            onClick={() => onRemoveFromFolder(task.id)}
                                             className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                                             title="Убрать из папки"
                                         >
@@ -355,7 +377,7 @@ export default function FolderModal({
                     </div>
                 ) : (
                     <div className="flex flex-col items-center justify-center py-16 text-center">
-                        <div className="text-6xl mb-4 opacity-30">{openedFolder.icon}</div>
+                        <div className="text-6xl mb-4 opacity-30">{folder.icon}</div>
                         <p className="text-gray-500 font-semibold text-base">Папка пуста</p>
                         <p className="text-gray-400 text-xs mt-1">
                             <span className="mouse:hidden">Открой задачу и выбери папку в поле «Папка»</span>
