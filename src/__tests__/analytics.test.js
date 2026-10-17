@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  periodDays, dailySeries, summarize, byWeekday, byHour, statTotals, habitStats, moodImpact, buildInsights,
+  periodDays, dailySeries, summarize, byWeekday, byHour, statTotals, habitStats, moodImpact, buildInsights, dayDetails,
 } from '../lib/analytics';
 
 const today = '2026-10-09'; // пятница
@@ -64,5 +64,32 @@ describe('аналитика', () => {
 
   it('без данных выводов нет', () => {
     expect(buildInsights({ completions: [], moods: [], items: [], days: periodDays(7, today), today })).toEqual([]);
+  });
+});
+
+describe('разбор дня', () => {
+  it('собирает сделанное, опыт, рост характеристик и пропуски', () => {
+    const day = '2026-10-16';
+    const today = '2026-10-17';
+    const habit = { id: 'h', title: 'Зарядка', icon: '🏃', repeatDays: [0, 1, 2, 3, 4, 5, 6], createdAt: '2026-10-01T08:00:00' };
+    const task = { id: 't', title: 'Бит', icon: '🎵', dueDate: day, completed: false };
+    const completions = [
+      { id: 'c1', kind: 'done', day, itemId: 'x', title: 'Код', xp: 15, statType: 'mind', statBonus: 3 },
+      { id: 'c2', kind: 'focus', day, itemId: null, xp: 5, statType: 'mind', statBonus: 1, minutes: 25 },
+      { id: 'c3', kind: 'penalty', day, itemId: 'h', xp: -10 },
+      { id: 'c4', kind: 'done', day: today, itemId: 'x', xp: 15 },
+    ];
+    const moods = [{ day, mood: 4, energy: 2, note: '' }];
+    const d = dayDetails({ day, completions, items: [habit, task], moods, today });
+    expect(d.xp).toBe(10);
+    expect(d.done.map((c) => c.title)).toEqual(['Код']);
+    expect(d.focusMinutes).toBe(25);
+    expect(d.stats.mind).toBe(4);
+    expect(d.mood.mood).toBe(4);
+    expect(d.missed.map((m) => [m.title, m.pending])).toEqual([['Зарядка', undefined], ['Бит', false]]);
+
+    // Сегодня не отмеченная привычка — «ещё не сделано», а не пропуск.
+    const t = dayDetails({ day: today, completions, items: [habit], moods, today });
+    expect(t.missed).toEqual([expect.objectContaining({ title: 'Зарядка', pending: true })]);
   });
 });

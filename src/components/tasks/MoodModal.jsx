@@ -27,14 +27,14 @@ function Scale({ levels, value, onPick, label, big }) {
 
 // Окно «Как ты сегодня?»: настроение обязательно, энергия и комментарий — по желанию.
 // initial — уже сохранённая запись за сегодня (если открыли, чтобы изменить).
-export default function MoodModal({ initial, onSave, onClose }) {
+export default function MoodModal({ initial, onSave, onClose, title }) {
   const [mood, setMood] = useState(initial?.mood ?? null);
   const [energy, setEnergy] = useState(initial?.energy ?? null);
   const [note, setNote] = useState(initial?.note ?? '');
 
   return (
     <Modal onClose={onClose} label="Настроение" className="w-full max-w-md p-5 sm:p-6 rounded-3xl bg-white/95 shadow-2xl border border-white">
-      <h3 className="text-lg font-bold text-gray-800">{initial ? 'Настроение сегодня' : 'Как ты сегодня?'}</h3>
+      <h3 className="text-lg font-bold text-gray-800">{title ?? (initial ? 'Настроение сегодня' : 'Как ты сегодня?')}</h3>
       <p className="text-sm text-gray-500 mt-0.5 mb-4">Займёт 5 секунд. По отметкам аналитика покажет, что тебе помогает.</p>
 
       <Scale levels={MOOD_LEVELS} value={mood} onPick={setMood} label="Настроение" big />

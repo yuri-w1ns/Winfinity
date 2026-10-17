@@ -2,11 +2,14 @@ import { useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store/useAppStore';
 import BarChart from './analytics/BarChart';
+import MoodChart from './analytics/MoodChart';
+import DayCard from './analytics/DayCard';
+import MoodModal from './tasks/MoodModal';
 import {
-  periodDays, dailySeries, summarize, byWeekday, byHour, statTotals, habitStats, moodImpact, buildInsights,
+  periodDays, dailySeries, summarize, byWeekday, byHour, statTotals, habitStats, moodImpact, buildInsights, dayDetails,
   WEEKDAY_SHORT,
 } from '../lib/analytics';
-import { parseDay } from '../lib/gameRules';
+import { parseDay, localDay } from '../lib/gameRules';
 import { moodEmoji } from '../data/moods';
 import { STATS } from '../data/stats';
 
@@ -24,22 +27,26 @@ const shortDate = (day) => {
   const d = parseDay(day);
   return `${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
 };
+const WEEKDAY_SHORT_OF = (day) => WEEKDAY_SHORT[parseDay(day).getDay()];
 const one = (x) => x.toFixed(1).replace('.', ',');
 
 function Card({ title, children, className = '' }) {
   return (
-    <section className={`${cardClass} ${className}`} style={cardStyle}>
+    <section className={`${cardClass} ${className}`} style={className.includes('bg-') ? undefined : cardStyle}>
       {title && <h3 className="text-sm font-semibold text-gray-700 mb-3">{title}</h3>}
       {children}
     </section>
   );
 }
 
-function Tile({ label, value, hint }) {
+function Tile({ icon, tone, label, value, hint }) {
   return (
-    <div className={cardClass} style={cardStyle}>
-      <div className="text-xs text-gray-500">{label}</div>
-      <div className="text-xl sm:text-2xl font-bold text-gray-800 mt-1 tabular-nums">{value}</div>
+    <div className={`${cardClass} flex flex-col`} style={cardStyle}>
+      <div className="flex items-center gap-2">
+        <span className={`w-8 h-8 rounded-xl bg-gradient-to-br ${tone} text-white flex items-center justify-center text-sm shadow-sm`}>{icon}</span>
+        <span className="text-xs font-medium text-gray-500">{label}</span>
+      </div>
+      <div className="text-xl sm:text-2xl font-bold text-gray-800 mt-2 tabular-nums">{value}</div>
       {hint && <div className="text-[11px] text-gray-400 mt-0.5">{hint}</div>}
     </div>
   );
@@ -48,8 +55,11 @@ function Tile({ label, value, hint }) {
 // Экран «Аналитика»: что сделано, где (характеристики), когда (дни и часы), почему (настроение).
 export default function AnalyticsView() {
   const [period, setPeriod] = useState(30);
-  const { tasks, goals, completions, moods } = useAppStore(useShallow((s) => ({
-    tasks: s.tasks, goals: s.goals, completions: s.completions, moods: s.moods,
+  const today = localDay();
+  const [selectedDay, setSelectedDay] = useState(today);
+  const [editingMood, setEditingMood] = useState(false);
+  const { tasks, goals, completions, moods, setMood } = useAppStore(useShallow((s) => ({
+    tasks: s.tasks, goals: s.goals, completions: s.completions, moods: s.moods, setMood: s.setMood,
   })));
 
   const data = useMemo(() => {
@@ -69,8 +79,16 @@ export default function AnalyticsView() {
     };
   }, [period, tasks, goals, completions, moods]);
 
+  // На графике настроения — не больше 30 дней, иначе точки не нажать пальцем.
+  const moodDays = data.days.slice(-Math.min(period, 30));
+  const day = moodDays.includes(selectedDay) ? selectedDay : today;
+  const details = useMemo(
+    () => dayDetails({ day, completions, items: [...tasks, ...goals], moods, today }),
+    [day, completions, tasks, goals, moods, today],
+  );
+
   const { summary, impact } = data;
-  const empty = summary.done === 0 && summary.focusMinutes === 0 && summary.moodDays === 0;
+  const empty = summary.done === 0 && summary.focusMinutes === 0;
   const statMax = Math.max(1, ...Object.values(data.stats));
   const dayLabelEvery = period <= 7 ? 1 : period <= 30 ? 5 : 15;
 
@@ -82,7 +100,7 @@ export default function AnalyticsView() {
             <span className="text-2xl sm:text-3xl">📊</span>
             Аналитика
           </h2>
-          <div className="flex gap-1 p-1 rounded-xl bg-white/60" role="tablist" aria-label="Период">
+          <div className="flex gap-1 p-1 rounded-2xl bg-white/70 border border-white/80 shadow-sm" role="tablist" aria-label="Период">
             {PERIODS.map((p) => (
               <button
                 key={p.days}
@@ -90,8 +108,8 @@ export default function AnalyticsView() {
                 role="tab"
                 aria-selected={period === p.days}
                 onClick={() => setPeriod(p.days)}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
-                  period === p.days ? 'bg-purple-600 text-white shadow' : 'text-gray-600 hover:bg-white'
+                className={`px-3 py-1.5 rounded-xl text-sm font-medium transition-all ${
+                  period === p.days ? 'bg-gradient-to-r from-purple-500 to-fuchsia-500 text-white shadow' : 'text-gray-600 hover:bg-white'
                 }`}
               >
                 {p.label}
@@ -100,20 +118,50 @@ export default function AnalyticsView() {
           </div>
         </div>
 
+        {/* Настроение: график по дням, по нажатию — разбор дня */}
+        <Card>
+          <div className="flex items-baseline justify-between mb-3">
+            <h3 className="text-sm font-semibold text-gray-700">💭 Настроение</h3>
+            <span className="text-[11px] text-gray-400">нажми на день</span>
+          </div>
+          <MoodChart
+            days={moodDays}
+            moodsByDay={data.moodsByDay}
+            selected={day}
+            onSelect={setSelectedDay}
+            labelEvery={moodDays.length <= 7 ? 1 : 5}
+            formatLabel={(d) => (moodDays.length <= 7 ? WEEKDAY_SHORT_OF(d) : shortDate(d))}
+          />
+          <div className="border-t border-gray-200/70 mt-4 pt-4">
+            <DayCard details={details} isToday={day === today} onEditMood={() => setEditingMood(true)} />
+          </div>
+        </Card>
+
+        {editingMood && (
+          <MoodModal
+            initial={details.mood}
+            title={day === today ? undefined : 'Настроение в этот день'}
+            onClose={() => setEditingMood(false)}
+            onSave={({ mood, energy, note }) => { setMood({ day, mood, energy, note }); setEditingMood(false); }}
+          />
+        )}
+
         {empty ? (
           <Card>
             <p className="text-sm text-gray-500">
-              За этот период пока пусто. Выполни пару задач, проведи фокус-сессию и отметь настроение — здесь появятся графики и выводы.
+              Дел за этот период пока нет. Выполни пару задач или проведи фокус-сессию — здесь появятся графики и выводы.
             </p>
           </Card>
         ) : (
           <>
             {/* Ключевые цифры */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <Tile label="Опыт" value={`${summary.xp >= 0 ? '+' : ''}${summary.xp} XP`} hint={summary.penalties ? `штрафы: ${summary.penaltyXP} XP` : 'без штрафов'} />
-              <Tile label="Сделано дел" value={summary.done} hint={`активных дней: ${summary.activeDays} из ${period}`} />
-              <Tile label="Фокус" value={formatMinutes(summary.focusMinutes)} hint={summary.activeDays ? `в среднем ${Math.round(summary.focusMinutes / period)} мин/день` : null} />
+              <Tile icon="⭐" tone="from-purple-400 to-fuchsia-500" label="Опыт" value={`${summary.xp >= 0 ? '+' : ''}${summary.xp} XP`} hint={summary.penalties ? `штрафы: ${summary.penaltyXP} XP` : 'без штрафов'} />
+              <Tile icon="✓" tone="from-emerald-400 to-teal-500" label="Сделано дел" value={summary.done} hint={`активных дней: ${summary.activeDays} из ${period}`} />
+              <Tile icon="⏱" tone="from-sky-400 to-blue-500" label="Фокус" value={formatMinutes(summary.focusMinutes)} hint={summary.activeDays ? `в среднем ${Math.round(summary.focusMinutes / period)} мин/день` : null} />
               <Tile
+                icon="💭"
+                tone="from-pink-400 to-rose-500"
                 label="Настроение"
                 value={summary.avgMood == null ? '—' : `${moodEmoji(Math.round(summary.avgMood))} ${one(summary.avgMood)}`}
                 hint={`отмечено дней: ${summary.moodDays}`}
@@ -122,7 +170,7 @@ export default function AnalyticsView() {
 
             {/* Почему: выводы */}
             {data.insights.length > 0 && (
-              <Card title="💡 Выводы">
+              <Card title="💡 Выводы" className="bg-gradient-to-br from-amber-50/80 to-white/70">
                 <ul className="space-y-2">
                   {data.insights.map((ins) => (
                     <li key={ins.text} className="flex gap-2 text-sm text-gray-700">
@@ -209,16 +257,6 @@ export default function AnalyticsView() {
 
               {/* Почему: настроение */}
               <Card title="Настроение и продуктивность">
-                <div className="flex flex-wrap gap-1 mb-3" aria-label="Настроение по дням">
-                  {data.days.slice(-Math.min(period, 30)).map((day) => {
-                    const m = data.moodsByDay.get(day);
-                    return (
-                      <span key={day} title={`${shortDate(day)} (${WEEKDAY_SHORT[parseDay(day).getDay()]})${m ? `: ${m.note || ''}` : ': не отмечено'}`} className={`text-base ${m ? '' : 'opacity-20'}`}>
-                        {m ? moodEmoji(m.mood) : '·'}
-                      </span>
-                    );
-                  })}
-                </div>
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-xs text-gray-400">
