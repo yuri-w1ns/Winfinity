@@ -172,3 +172,45 @@ export function buildInsights({ completions, moods, items, days, today = localDa
   }
   return out;
 }
+
+// Разбор одного дня для экрана настроения: что сделано, сколько опыта,
+// какие характеристики выросли и что осталось несделанным.
+export function dayDetails({ day, completions, items, moods, today = localDay() }) {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const titleOf = (c) => c.title || byId.get(c.itemId)?.title || 'Без названия';
+  const iconOf = (c) => byId.get(c.itemId)?.icon ?? null;
+  const dayCompletions = completions.filter((c) => c.day === day);
+
+  const done = dayCompletions
+    .filter(isDone)
+    .map((c) => ({ id: c.id, title: titleOf(c), icon: iconOf(c), xp: c.xp || 0, quest: !!c.questId }));
+  const focus = dayCompletions.filter(isFocus);
+  const stats = Object.fromEntries(STAT_KEYS.map((k) => [k, 0]));
+  for (const c of dayCompletions) if (c.statType in stats && c.statBonus) stats[c.statType] += c.statBonus;
+
+  // Несделанное: штрафы за пропущенные привычки, задачи с датой на этот день,
+  // а сегодня — ещё и привычки, которые пока не отмечены.
+  const missed = dayCompletions
+    .filter((c) => c.kind === 'penalty')
+    .map((c) => ({ id: c.id, title: titleOf(c), icon: iconOf(c), xp: c.xp || 0 }));
+  const doneIds = new Set(dayCompletions.filter(isDone).map((c) => c.itemId));
+  const missedIds = new Set(dayCompletions.filter((c) => c.kind === 'penalty').map((c) => c.itemId));
+  for (const item of items) {
+    if (doneIds.has(item.id) || missedIds.has(item.id)) continue;
+    const habitDueToday = day === today && isHabit(item) && isDueOn(item, day)
+      && (!item.createdAt || localDay(item.createdAt) <= day);
+    const taskDue = !isHabit(item) && !item.completed && item.dueDate === day;
+    if (habitDueToday || taskDue) missed.push({ id: item.id, title: item.title, icon: item.icon ?? null, xp: 0, pending: day >= today });
+  }
+
+  return {
+    day,
+    mood: moods.find((m) => m.day === day) ?? null,
+    xp: dayCompletions.reduce((s, c) => s + (c.xp || 0), 0),
+    done,
+    focusMinutes: focus.reduce((s, c) => s + (c.minutes || 0), 0),
+    focusSessions: focus.length,
+    stats,
+    missed,
+  };
+}
