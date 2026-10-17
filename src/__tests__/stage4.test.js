@@ -72,6 +72,10 @@ describe('таймер помодоро', () => {
     expect(usePomodoroStore.getState().remaining(t0 + 60 * MIN)).toBe(20 * MIN);
     usePomodoroStore.getState().start(t0 + 60 * MIN);
     expect(usePomodoroStore.getState().endsAt).toBe(t0 + 80 * MIN);
+    // Момент продолжения запоминается: экран не считает по часам старше него,
+    // поэтому после «Дальше» сразу видно 20:00, а не больше.
+    expect(usePomodoroStore.getState().startedAt).toBe(t0 + 60 * MIN);
+    expect(usePomodoroStore.getState().remaining(t0 + 60 * MIN)).toBe(20 * MIN);
   });
 
   it('после фокуса сам стартует перерыв, после перерыва ждёт старта', () => {
