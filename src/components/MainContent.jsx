@@ -6,7 +6,6 @@ import TaskModal from './tasks/TaskModal';
 import ArchiveModal from './tasks/ArchiveModal';
 import TaskSearchBar from './tasks/TaskSearchBar';
 import DailyQuests from './tasks/DailyQuests';
-import MoodCheckIn from './tasks/MoodCheckIn';
 import { useAppStore } from '../store/useAppStore';
 import { withTodayState, habitStreak } from '../lib/completions';
 import { isHabit } from '../lib/gameRules';
@@ -173,13 +172,8 @@ export default function MainContent({
           // key пересоздаёт список при смене вкладки, animate-fade-in — плавное появление
           className="max-w-3xl mx-auto animate-fade-in"
         >
-          {/* Настроение и квесты дня — только на вкладке задач и не во время поиска */}
-          {activeTab === 'tasks' && !searchQuery.trim() && (
-            <>
-              <MoodCheckIn />
-              <DailyQuests />
-            </>
-          )}
+          {/* Квесты дня — только на вкладке задач и не во время поиска */}
+          {activeTab === 'tasks' && !searchQuery.trim() && <DailyQuests />}
 
           <TaskList
             items={filteredItems}
