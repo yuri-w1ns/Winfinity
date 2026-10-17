@@ -197,3 +197,28 @@
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background-color: rgba(156, 163, 175, 0.6);
 }
+
+/* Помощник Гир: машет при приветствии и подпрыгивает от радости */
+@keyframes mascot-wave {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-10deg); }
+  40% { transform: rotate(8deg); }
+  60% { transform: rotate(-6deg); }
+  80% { transform: rotate(4deg); }
+}
+.animate-mascot-wave {
+  animation: mascot-wave 1.2s ease-in-out 2;
+  transform-origin: 50% 90%;
+}
+@keyframes mascot-hop {
+  0%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-8px); }
+  50% { transform: translateY(0); }
+  65% { transform: translateY(-4px); }
+}
+.animate-mascot-hop {
+  animation: mascot-hop 0.9s ease-out 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-mascot-wave, .animate-mascot-hop { animation: none; }
+}

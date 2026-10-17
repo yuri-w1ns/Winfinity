@@ -1,6 +1,5 @@
 import { useState, useMemo } from 'react';
-import { createId } from '../utils/id';
-import { clampXP, clampStatBonus, DEFAULT_TASK_SIZE } from '../lib/gameRules';
+import { createItem, applyItemEdit } from '../lib/itemLogic';
 import TaskTabs from './tasks/TaskTabs';
 import TaskList from './tasks/TaskList';
 import TaskModal from './tasks/TaskModal';
@@ -99,39 +98,10 @@ export default function MainContent({
   // Сохранение задачи (создание или редактирование)
   const handleSaveItem = (itemData) => {
     if (itemData.id) {
-      // Редактирование
-      // У выполненной задачи награду не меняем: иначе можно «выполнить» за 1 XP,
-      // поднять награду до максимума и снять отметку (или наоборот) и нафармить опыт.
-      currentCollection.setItems(prev =>
-        prev.map(i => {
-          if (i.id !== itemData.id) return i;
-          const merged = { ...i, ...itemData };
-          return i.completed
-            ? { ...merged, xpReward: i.xpReward, statBonus: i.statBonus, statType: i.statType }
-            : merged;
-        })
-      );
+      currentCollection.setItems(prev => prev.map(i => (i.id === itemData.id ? applyItemEdit(i, itemData) : i)));
       setEditingItem(null);
     } else {
-      // Создание
-      const newItem = {
-        id: createId(),
-        title: itemData.title,
-        completed: false,
-        icon: itemData.icon || '📝',
-        folder: itemData.folder ?? null,
-        // Новый элемент — наверх списка: порядок меньше всех существующих.
-        order: Math.min(0, ...currentCollection.items.map(i => i.order || 0)) - 1,
-        type: currentCollection.type,
-        createdAt: new Date().toISOString(),
-        completedAt: null,
-        statType: itemData.statType || 'strength',
-        statBonus: clampStatBonus(itemData.statBonus ?? DEFAULT_TASK_SIZE.statBonus),
-        xpReward: clampXP(itemData.xpReward ?? DEFAULT_TASK_SIZE.xp),
-        repeatDays: itemData.repeatDays ?? null,
-        subtasks: []
-      };
-      currentCollection.setItems(prev => [newItem, ...prev]);
+      currentCollection.setItems(prev => [createItem(itemData, { type: currentCollection.type, items: prev }), ...prev]);
       setIsCreateOpen(false);
     }
   };

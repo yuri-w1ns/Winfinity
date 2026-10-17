@@ -95,18 +95,9 @@ function AppShell() {
   const {
     folders,
     openedFolder,
-    isEditingFolder,
-    editedFolderName,
-    editedFolderIcon,
-    setEditedFolderName,
-    setEditedFolderIcon,
     handleAddFolder,
     handleFolderClick,
-    handleCloseFolder,
-    handleStartEditFolder,
-    handleSaveFolder,
-    handleCancelEditFolder,
-    handleDeleteFolder
+    handleCloseFolder
   } = useFolders();
 
   const { userStats } = useGamification(tasks, goals, plans, totalXP, userName);
@@ -201,6 +192,7 @@ function AppShell() {
               type="button"
               onClick={() => setIsMobileProfileOpen(true)}
               data-guide="stats"
+              data-guide-hint="mobile"
               className="flex items-center gap-1.5 p-1 rounded-full bg-white/60 hover:bg-white/80 border border-white/70 shadow-xs transition-transform active:scale-95"
               title="Профиль и характеристики"
             >
@@ -350,25 +342,16 @@ function AppShell() {
 
       {/* Модалка открытой папки */}
       <FolderModal
-        openedFolder={openedFolder}
+        key={openedFolder?.id}
+        folder={openedFolder}
+        onClose={handleCloseFolder}
         tasks={tasks}
         goals={goals}
         plans={plans}
-        isEditingFolder={isEditingFolder}
-        editedFolderName={editedFolderName}
-        editedFolderIcon={editedFolderIcon}
-        setEditedFolderName={setEditedFolderName}
-        setEditedFolderIcon={setEditedFolderIcon}
-        handleSaveFolder={handleSaveFolder}
-        handleCancelEditFolder={handleCancelEditFolder}
-        handleStartEditFolder={handleStartEditFolder}
-        handleDeleteFolder={handleDeleteFolder}
-        handleCloseFolder={handleCloseFolder}
-        handleToggleTaskInFolder={handleToggleTask}
-        handleRemoveFromFolder={handleRemoveFromFolder}
+        onToggleTask={handleToggleTask}
+        onRemoveFromFolder={handleRemoveFromFolder}
         onToggleSubtask={handleToggleSubtask}
         onAddSubtask={handleAddSubtask}
-        onEditSubtask={handleEditSubtask}
         onDeleteSubtask={handleDeleteSubtask}
       />
 

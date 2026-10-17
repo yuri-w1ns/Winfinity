@@ -6,7 +6,7 @@ import { useAppStore } from '../../store/useAppStore';
 import Mascot, { MASCOT_NAME } from './Mascot';
 
 // Гид для новичка: несколько шагов поверх настоящего интерфейса.
-// Нужный элемент подсвечивается «прожектором», рядом карточка с Финни.
+// Нужный элемент подсвечивается «прожектором», рядом карточка с Гиром.
 // Элементы помечены атрибутом data-guide (табы, квесты, кнопка «+», и т.д.).
 // Если элемента на экране нет (узкий экран, свёрнутый сайдбар), шаг
 // показывается карточкой по центру, без подсветки.
@@ -40,7 +40,12 @@ const STEPS = [
     mood: 'hint',
     title: 'Уровень и характеристики',
     text: 'Здоровье, Сила, Разум и Успех растут от дел и понемногу тают без них. Весь опыт копится в уровень.',
-    mobileText: 'Нажми на аватар: там уровень и характеристики. Здоровье, Сила, Разум и Успех растут от дел и понемногу тают без них.',
+    // Тексты для вариантов элемента (атрибут data-guide-hint): на телефоне это
+    // кнопка с аватаром, при свёрнутой боковой панели — маленький аватар.
+    hintText: {
+      mobile: 'Нажми на аватар: там уровень и характеристики. Здоровье, Сила, Разум и Успех растут от дел и понемногу тают без них.',
+      collapsed: 'Разверни боковую панель стрелкой сверху: там уровень и характеристики. Здоровье, Сила, Разум и Успех растут от дел и понемногу тают без них.',
+    },
   },
   {
     target: 'nav',
@@ -104,7 +109,10 @@ export default function OnboardingGuide() {
     const el = findTarget(current?.target);
     if (!el) return setRect(null);
     const r = el.getBoundingClientRect();
-    setRect({ top: r.top - PAD, left: r.left - PAD, width: r.width + PAD * 2, height: r.height + PAD * 2 });
+    setRect({
+      top: r.top - PAD, left: r.left - PAD, width: r.width + PAD * 2, height: r.height + PAD * 2,
+      hint: el.dataset.guideHint,
+    });
   }, [current]);
 
   useLayoutEffect(() => {
@@ -165,7 +173,7 @@ export default function OnboardingGuide() {
   };
 
   const cardStyle = placeCard(rect, cardSize, isMobile);
-  const text = isMobile && current.mobileText ? current.mobileText : current.text;
+  const text = current.hintText?.[rect?.hint] ?? current.text;
 
   return createPortal(
     <div className="fixed inset-0 z-[10000]" aria-live="polite">
@@ -174,7 +182,7 @@ export default function OnboardingGuide() {
       {rect ? (
         <div
           className="absolute rounded-2xl ring-2 ring-white/90 transition-all duration-300 ease-out pointer-events-none"
-          style={{ ...rect, boxShadow: '0 0 0 9999px rgba(15, 23, 42, 0.55)' }}
+          style={{ top: rect.top, left: rect.left, width: rect.width, height: rect.height, boxShadow: '0 0 0 9999px rgba(15, 23, 42, 0.55)' }}
         />
       ) : (
         <div className="absolute inset-0 bg-slate-900/55 animate-fade-in" />
@@ -189,7 +197,7 @@ export default function OnboardingGuide() {
         style={cardStyle}
       >
         <div className="flex items-start gap-3">
-          <Mascot key={current.mood} mood={current.mood} className="w-16 h-16 flex-shrink-0 animate-scale-in" />
+          <Mascot key={current.mood} mood={current.mood} className="w-16 h-16 flex-shrink-0" />
           <div className="min-w-0">
             <h3 id="guide-title" className="text-base font-bold text-gray-800">{current.title}</h3>
             <p className="text-sm text-gray-600 mt-1 leading-relaxed">{text}</p>
