@@ -16,6 +16,23 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Телефон: приложение занимает весь экран, как нативное. Страница целиком
+   не прокручивается и не оттягивается пальцем (раньше потянув шапку вниз,
+   можно было «сдвинуть» окно и увидеть обои). Прокрутка — только внутри экранов. */
+@media (max-width: 767px) {
+  html,
+  body {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  .overflow-y-auto,
+  .overflow-auto {
+    overscroll-behavior-y: contain;
+  }
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
