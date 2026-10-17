@@ -6,6 +6,7 @@ import { buildUserContext } from '../lib/aiChat';
 import { CHAT_MESSAGE_MAX_LENGTH, CHAT_DAILY_LIMIT, sanitizeTasks } from '../lib/aiShared';
 import { createId } from '../utils/id';
 import { sizeForXP } from '../lib/gameRules';
+import { createItem } from '../lib/itemLogic';
 
 const QUICK_PROMPTS = ['Дай задания на сегодня', 'Что у меня проседает?', 'Разбери мою неделю'];
 
@@ -105,24 +106,13 @@ export default function ChatView() {
   };
 
   const addTask = (messageId, index, task) => {
+    // Задание от ИИ тоже получает обычный размер, а не произвольный XP.
+    const size = sizeForXP(task.xp);
     setItems('tasks', (prev) => [
-      {
-        id: createId(),
-        title: task.title,
-        completed: false,
-        icon: '🤖',
-        folder: null,
-        order: Math.min(0, ...prev.map((i) => i.order || 0)) - 1,
-        type: 'task',
-        createdAt: new Date().toISOString(),
-        completedAt: null,
-        statType: task.statType,
-        // Задание от ИИ тоже получает обычный размер, а не произвольный XP.
-        statBonus: sizeForXP(task.xp).statBonus,
-        xpReward: sizeForXP(task.xp).xp,
-        repeatDays: null,
-        subtasks: [],
-      },
+      createItem(
+        { title: task.title, icon: '🤖', statType: task.statType, statBonus: size.statBonus, xpReward: size.xp },
+        { type: 'task', items: prev },
+      ),
       ...prev,
     ]);
     setAdded((prev) => new Set(prev).add(`${messageId}:${index}`));

@@ -190,7 +190,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
       {!isExpanded && (
         <div className="flex flex-col items-center flex-1 min-h-0 overflow-y-auto custom-scrollbar">
           {/* Mini Avatar */}
-          <div className="flex flex-col items-center mt-10 mb-4" data-guide="stats">
+          <div className="flex flex-col items-center mt-10 mb-4" data-guide="stats" data-guide-hint="collapsed">
             <div className="w-12 h-12 rounded-full bg-gradient-to-br from-gray-400 to-gray-600 flex items-center justify-center border-2 border-white/40 shadow-lg overflow-hidden">
               {userAvatar ? (
                 <img

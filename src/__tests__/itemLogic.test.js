@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toggleCompletion, updateSubtasks } from '../lib/itemLogic';
+import { toggleCompletion, updateSubtasks, createItem, applyItemEdit } from '../lib/itemLogic';
 
 const now = new Date('2026-10-09T12:00:00Z');
 const task = (extra = {}) => ({ id: '1', title: 'Бег', completed: false, xpReward: 20, subtasks: [], ...extra });
@@ -52,5 +52,36 @@ describe('updateSubtasks', () => {
     const { item, xpDelta } = updateSubtasks(task({ completed: true }), (subs) => subs, now);
     expect(item.completed).toBe(true);
     expect(xpDelta).toBe(0);
+  });
+});
+
+describe('createItem', () => {
+  it('заполняет поля по умолчанию и ставит наверх списка', () => {
+    const item = createItem({ title: 'Бит' }, { type: 'goal', items: [{ order: 0 }, { order: -3 }], now });
+    expect(item).toMatchObject({
+      title: 'Бит', type: 'goal', icon: '📝', folder: null, completed: false,
+      order: -4, createdAt: now.toISOString(), statType: 'strength', repeatDays: null, subtasks: [],
+    });
+    expect(item.id).toBeTruthy();
+  });
+
+  it('режет награду до допустимой', () => {
+    const item = createItem({ title: 'x', xpReward: 9999, statBonus: 999 }, { type: 'task' });
+    expect(item.xpReward).toBeLessThanOrEqual(40);
+    expect(item.statBonus).toBeLessThan(999);
+  });
+});
+
+describe('applyItemEdit', () => {
+  const base = { id: 'a', title: 'Old', xpReward: 10, statBonus: 1, statType: 'mind' };
+
+  it('меняет невыполненную задачу', () => {
+    expect(applyItemEdit({ ...base, completed: false }, { title: 'New', xpReward: 40, statType: 'health' }))
+      .toMatchObject({ id: 'a', title: 'New', xpReward: 40, statType: 'health' });
+  });
+
+  it('у выполненной задачи награда не меняется (нельзя нафармить XP)', () => {
+    const edited = applyItemEdit({ ...base, completed: true }, { title: 'New', xpReward: 40, statBonus: 3, statType: 'health' });
+    expect(edited).toMatchObject({ title: 'New', xpReward: 10, statBonus: 1, statType: 'mind' });
   });
 });
