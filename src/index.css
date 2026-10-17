@@ -179,3 +179,11 @@ body {
     display: none;
   }
 }
+
+/* Горизонтальная лента без полосы прокрутки (быстрые вопросы в чате) */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
