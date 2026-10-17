@@ -45,22 +45,11 @@ export default function TaskSearchBar({ searchQuery, onSearchChange, placeholder
           onClick={onOpenCreate}
           data-guide="add"
           aria-label="Создать"
-          className="relative w-[48px] h-[48px] sm:w-[60px] sm:h-[60px] rounded-full flex items-center justify-center text-gray-700 hover:text-purple-600 hover:scale-105 active:scale-95 transition-all duration-200 overflow-hidden flex-shrink-0 group"
-          style={{
-            background: 'rgba(255, 255, 255, 0.55)',
-            backdropFilter: 'blur(12px)',
-            border: '1px solid rgba(255, 255, 255, 0.8)',
-            boxShadow: '0 4px 20px rgba(0, 0, 0, 0.05)',
-          }}
+          className="relative w-[48px] h-[48px] sm:w-[60px] sm:h-[60px] rounded-full flex items-center justify-center bg-gradient-to-br from-purple-500 to-fuchsia-500 text-white shadow-lg shadow-purple-500/30 hover:scale-105 active:scale-95 transition-all duration-200 flex-shrink-0 group"
           title="Добавить"
         >
-          <div
-            className="absolute top-0 left-0 right-0 h-1/2 rounded-t-full pointer-events-none"
-            style={{
-              background: 'linear-gradient(180deg, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0) 100%)',
-            }}
-          />
-          <IconPlus className="w-6 h-6 relative z-10 transition-transform duration-300 group-hover:rotate-90 text-gray-600 group-hover:text-purple-600" />
+          {/* Главное действие на экране — поэтому яркая кнопка, а не стеклянная */}
+          <IconPlus className="w-6 h-6 transition-transform duration-300 group-hover:rotate-90" />
         </button>
       </div>
     </div>

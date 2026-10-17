@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toggleCompletion, updateSubtasks, createItem, applyItemEdit, eventToTask, dueDateLabel } from '../lib/itemLogic';
+import { toggleCompletion, updateSubtasks, createItem, applyItemEdit, eventToTask, dueDateLabel, guessFromTitle } from '../lib/itemLogic';
 
 const now = new Date('2026-10-09T12:00:00Z');
 const task = (extra = {}) => ({ id: '1', title: 'Бег', completed: false, xpReward: 20, subtasks: [], ...extra });
@@ -99,5 +99,15 @@ describe('события календаря и даты задач', () => {
     expect(dueDateLabel({ dueDate: '2026-10-10' }, today).overdue).toBe(true);
     expect(dueDateLabel({ dueDate: '2026-10-10', completed: true }, today).overdue).toBe(false);
     expect(dueDateLabel({ dueDate: null }, today)).toBeNull();
+  });
+});
+
+describe('угадывание характеристики по названию', () => {
+  it('находит по началу слова и не путает с серединой', () => {
+    expect(guessFromTitle('Утренняя пробежка')).toEqual({ statType: 'health', icon: '🏃' });
+    expect(guessFromTitle('Прочитать главу по React')).toMatchObject({ statType: 'mind' });
+    expect(guessFromTitle('Сделать бит в FL Studio')).toMatchObject({ statType: 'success' });
+    expect(guessFromTitle('Уборка на кухне')).toMatchObject({ statType: 'strength' });
+    expect(guessFromTitle('Позвонить маме')).toBeNull();
   });
 });

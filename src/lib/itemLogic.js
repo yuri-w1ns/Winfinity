@@ -112,3 +112,23 @@ export function dueDateLabel(item, today = localDay()) {
   else text = parseDay(item.dueDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
   return { text, overdue };
 }
+
+// Угадываем характеристику и иконку по названию, чтобы новичку не выбирать
+// их вручную. Ищем по началу слова: «бег» найдёт «бегать», «пробежка» — нет.
+const GUESS_RULES = [
+  { stat: 'health', icon: '🏃', words: ['бег', 'пробеж', 'зарядк', 'спорт', 'трениров', 'зал', 'отжим', 'присед', 'йог', 'растяж', 'плава', 'шаг', 'прогулк'] },
+  { stat: 'health', icon: '🥗', words: ['вод', 'сон', 'спать', 'поспа', 'еда', 'завтрак', 'обед', 'ужин', 'врач', 'витамин', 'медитац'] },
+  { stat: 'mind', icon: '📚', words: ['читат', 'прочит', 'книг', 'глав', 'учит', 'выучи', 'урок', 'курс', 'англ', 'язык', 'слов', 'изучи', 'лекци', 'react', 'код', 'программ'] },
+  { stat: 'success', icon: '💼', words: ['работ', 'проект', 'отчёт', 'отчет', 'созвон', 'встреч', 'клиент', 'резюме', 'собес', 'деньг', 'оплат', 'бит', 'трек', 'релиз', 'запуст'] },
+  { stat: 'strength', icon: '💪', words: ['убрат', 'уборк', 'помыт', 'постира', 'починит', 'ремонт', 'перенест', 'дров', 'холодн'] },
+];
+
+export function guessFromTitle(title) {
+  const words = String(title).toLowerCase().split(/[^a-zа-яё0-9]+/i).filter(Boolean);
+  for (const rule of GUESS_RULES) {
+    if (words.some((w) => rule.words.some((start) => w.startsWith(start)))) {
+      return { statType: rule.stat, icon: rule.icon };
+    }
+  }
+  return null;
+}
