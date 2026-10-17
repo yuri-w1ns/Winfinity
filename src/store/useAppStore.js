@@ -29,12 +29,11 @@ import { capXP } from '../lib/gameRules';
 export const DEFAULT_BACKGROUND = 'https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=1920&q=70';
 
 // Ключ коллекции в хранилище -> значение колонки type в базе.
-export const ITEM_TYPES = { tasks: 'task', goals: 'goal', plans: 'plan' };
+export const ITEM_TYPES = { tasks: 'task', goals: 'goal' };
 
 const emptyData = {
   tasks: [],
   goals: [],
-  plans: [],
   folders: [],
   completions: [], // журнал выполнений (основа привычек, характеристик и аналитики)
   moods: [], // настроение по дням: { day, mood 1..5, energy 1..5, note }
@@ -173,9 +172,10 @@ export const useAppStore = create((set, get) => ({
     });
 
     const applyItems = (items) => ({
-      tasks: items.filter((i) => i.type === 'task'),
+      // Бывшие «Планы» теперь обычные задачи (у гостя тип перепишется при следующем сохранении,
+      // в базе — миграцией, этап 11).
+      tasks: items.filter((i) => i.type !== 'goal').map((i) => (i.type === 'task' ? i : { ...i, type: 'task' })),
       goals: items.filter((i) => i.type === 'goal'),
-      plans: items.filter((i) => i.type === 'plan'),
     });
 
     if (isLocal) {
@@ -298,8 +298,8 @@ export const useAppStore = create((set, get) => ({
     });
   },
 
-  // ---------- Задачи / цели / планы ----------
-  // key: 'tasks' | 'goals' | 'plans'. Принимает значение или функцию (prev) => next,
+  // ---------- Задачи и цели ----------
+  // key: 'tasks' | 'goals'. Принимает значение или функцию (prev) => next,
   // как обычный setState, поэтому старые компоненты работают без изменений.
   setItems: (key, valueOrFn) => {
     const prev = get()[key];
@@ -371,7 +371,7 @@ export const useAppStore = create((set, get) => ({
   // база отклонит по уникальному индексу — это не ошибка, пропускаем.
   applyMissedHabitPenalties: () => {
     const s = get();
-    const items = [...s.tasks, ...s.goals, ...s.plans];
+    const items = [...s.tasks, ...s.goals];
     const penalties = findMissedHabitPenalties(items, s.completions);
     if (!penalties.length) return;
 

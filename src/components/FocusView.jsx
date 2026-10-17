@@ -47,8 +47,8 @@ export default function FocusView() {
     setWorkMinutes: s.setWorkMinutes, setBreakMinutes: s.setBreakMinutes, setItemId: s.setItemId,
     remaining: s.remaining,
   })));
-  const { tasks, goals, plans, completions } = useAppStore(useShallow((s) => ({
-    tasks: s.tasks, goals: s.goals, plans: s.plans, completions: s.completions,
+  const { tasks, goals, completions } = useAppStore(useShallow((s) => ({
+    tasks: s.tasks, goals: s.goals, completions: s.completions,
   })));
 
   const now = useNow(1000, timer.status === 'running');
@@ -60,10 +60,10 @@ export default function FocusView() {
 
   // К чему можно привязать фокус: всё, что ещё не выполнено (привычки — на сегодня).
   const openItems = useMemo(
-    () => [...tasks, ...goals, ...plans]
+    () => [...tasks, ...goals]
       .map((i) => withTodayState(i, completions))
       .filter((i) => !i.completed),
-    [tasks, goals, plans, completions],
+    [tasks, goals, completions],
   );
   const selected = openItems.find((i) => i.id === timer.itemId) ?? null;
 

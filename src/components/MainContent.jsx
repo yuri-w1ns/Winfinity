@@ -14,7 +14,6 @@ import { isHabit } from '../lib/gameRules';
 const TABS = [
   { id: 'goals', label: 'Цели' },
   { id: 'tasks', label: 'Задачи' },
-  { id: 'plans', label: 'Планы' }
 ];
 
 export default function MainContent({
@@ -22,8 +21,6 @@ export default function MainContent({
   setTasks,
   goals = [],
   setGoals,
-  plans = [],
-  setPlans,
   onDragStart,
   onDragEnd,
   onToggleTask,
@@ -49,10 +46,9 @@ export default function MainContent({
   const currentCollection = useMemo(() => {
     switch (activeTab) {
       case 'goals': return { items: goals, setItems: setGoals, type: 'goal' };
-      case 'plans': return { items: plans, setItems: setPlans, type: 'plan' };
       default: return { items: tasks, setItems: setTasks, type: 'task' };
     }
-  }, [activeTab, tasks, goals, plans, setTasks, setGoals, setPlans]);
+  }, [activeTab, tasks, goals, setTasks, setGoals]);
 
   // Журнал выполнений: у привычки «выполнено» = отмечена сегодня, плюс её серия.
   const completions = useAppStore((s) => s.completions);
@@ -86,8 +82,7 @@ export default function MainContent({
   const tabCounts = useMemo(() => ({
     goals: goals.filter(g => !g.completed).length,
     tasks: tasks.filter(t => !withTodayState(t, completions).completed).length,
-    plans: plans.filter(p => !p.completed).length,
-  }), [goals, tasks, plans, completions]);
+  }), [goals, tasks, completions]);
 
 
   // Удаление задачи

@@ -82,8 +82,6 @@ function AppShell() {
     setTasks,
     goals,
     setGoals,
-    plans,
-    setPlans,
     handleToggleTask,
     handleRemoveFromFolder,
     handleAddSubtask,
@@ -100,7 +98,7 @@ function AppShell() {
     handleCloseFolder
   } = useFolders();
 
-  const { userStats } = useGamification(tasks, goals, plans, totalXP, userName);
+  const { userStats } = useGamification(tasks, goals, totalXP, userName);
 
   // Достижения считаются из журнала; тост — о только что полученной ступени.
   const { achievementStates, newlyUnlocked, clearNotification } = useAchievements();
@@ -122,8 +120,6 @@ function AppShell() {
             setTasks={setTasks}
             goals={goals}
             setGoals={setGoals}
-            plans={plans}
-            setPlans={setPlans}
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
             onToggleTask={handleToggleTask}
@@ -348,7 +344,6 @@ function AppShell() {
         onClose={handleCloseFolder}
         tasks={tasks}
         goals={goals}
-        plans={plans}
         onToggleTask={handleToggleTask}
         onRemoveFromFolder={handleRemoveFromFolder}
         onToggleSubtask={handleToggleSubtask}

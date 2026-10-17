@@ -25,7 +25,6 @@ export default function FolderModal({
     onClose,
     tasks,
     goals,
-    plans,
     onToggleTask,
     onRemoveFromFolder,
     onToggleSubtask,
@@ -48,10 +47,9 @@ export default function FolderModal({
         if (!folder) return [];
         return [
             ...tasks.filter(task => task.folder === folder.id),
-            ...goals.filter(goal => goal.folder === folder.id),
-            ...plans.filter(plan => plan.folder === folder.id)
+            ...goals.filter(goal => goal.folder === folder.id)
         ];
-    }, [folder, tasks, goals, plans]);
+    }, [folder, tasks, goals]);
 
     if (!folder) return null;
 
