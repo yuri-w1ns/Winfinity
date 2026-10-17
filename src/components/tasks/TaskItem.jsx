@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IconCheck, IconEdit, IconTrash, IconPlus } from '../Icons';
 import { STATS } from '../../data/stats';
+import { dueDateLabel } from '../../lib/itemLogic';
 
 export default function TaskItem({
   item,
@@ -30,6 +31,7 @@ export default function TaskItem({
   const subtasks = item.subtasks || [];
   const completedSubsCount = subtasks.filter(s => s.completed).length;
   const currentStat = STATS.find((s) => s.id === item.statType);
+  const due = dueDateLabel(item);
 
   const handleCreateSubtask = (e) => {
     e.preventDefault();
@@ -102,6 +104,18 @@ export default function TaskItem({
             title="Привычка: серия выполнений подряд"
           >
             🔁 {item.habitStreak > 0 ? `🔥 ${item.habitStreak}` : ''}
+          </span>
+        )}
+
+        {/* Дата: красная, если день прошёл, а задача не сделана */}
+        {due && (
+          <span
+            className={`text-[10px] sm:text-xs font-semibold px-1.5 py-0.5 rounded-md border flex-shrink-0 ${
+              due.overdue ? 'text-red-600 bg-red-50/90 border-red-100' : 'text-gray-600 bg-white/70 border-gray-200'
+            }`}
+            title={`Дата: ${item.dueDate}`}
+          >
+            📅 {due.text}
           </span>
         )}
 

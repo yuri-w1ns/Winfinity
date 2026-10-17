@@ -62,7 +62,8 @@ describe('гость: календарь, идеи, достижения', () =>
     localStorage.setItem('unlockedAchievements', JSON.stringify(['first_task']));
     await useAppStore.getState().load(guest);
     const s = useAppStore.getState();
-    expect(s.events).toMatchObject([{ id: UUID, day: '2026-10-13', text: 'Тренировка' }]);
+    // Старое событие стало задачей на этот день.
+    expect(s.tasks).toMatchObject([{ id: UUID, dueDate: '2026-10-13', title: 'Тренировка', type: 'task' }]);
     expect(s.achievements).toEqual(['first_task']);
 
     s.setNotes([{ id: UUID, title: 'Идея', content: 'Текст', createdAt: '2026-10-13T00:00:00.000Z' }]);
@@ -73,6 +74,7 @@ describe('гость: календарь, идеи, достижения', () =>
     await useAppStore.getState().load(null);
     await useAppStore.getState().load(guest);
     expect(useAppStore.getState().notes[0].title).toBe('Идея');
-    expect(useAppStore.getState().events).toHaveLength(1);
+    expect(useAppStore.getState().tasks).toHaveLength(1);
+    expect(JSON.parse(localStorage.getItem(GUEST_KEYS.events))).toEqual([]);
   });
 });
