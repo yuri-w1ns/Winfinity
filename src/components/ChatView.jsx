@@ -7,6 +7,7 @@ import { CHAT_MESSAGE_MAX_LENGTH, CHAT_DAILY_LIMIT, sanitizeTasks } from '../lib
 import { createId } from '../utils/id';
 import { sizeForXP } from '../lib/gameRules';
 import { createItem } from '../lib/itemLogic';
+import Mascot from './onboarding/Mascot';
 
 const QUICK_PROMPTS = ['Дай задания на сегодня', 'Что у меня проседает?', 'Разбери мою неделю'];
 
@@ -139,109 +140,161 @@ export default function ChatView() {
     );
   }
 
+  // Enter отправляет (на телефоне клавиша так и подписана: «Отправить»),
+  // Shift+Enter — новая строка, если нужно написать подробнее.
+  const onKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      send(input);
+    }
+  };
+  // Поле растёт вместе с текстом, но не выше пяти строк.
+  const autoGrow = (el) => {
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
+  };
+
   return (
-    <div className="w-full max-w-2xl mx-auto h-full min-w-0 flex flex-col p-4 md:p-6 gap-3">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-gray-800">ИИ-наставник</h2>
-        {messages.length > 0 && (
-          <button type="button" onClick={clearHistory} className="text-sm text-gray-500 hover:text-red-600">
-            Очистить
-          </button>
-        )}
-      </div>
-
-      <div className="flex-1 min-h-0 overflow-y-auto space-y-3 pr-1" aria-live="polite">
-        {loadingHistory && <p className="text-sm text-gray-500">Загружаю переписку…</p>}
-        {!loadingHistory && messages.length === 0 && (
-          <div className="p-4 rounded-2xl border border-white/80" style={cardStyle}>
-            <p className="text-gray-700">
-              Привет! Я вижу твои задачи, привычки, характеристики и настроение. Спроси, на чём сосредоточиться,
-              или попроси задания на день: их можно сразу добавить в список.
-            </p>
+    <div className="w-full max-w-3xl mx-auto h-full min-w-0 flex flex-col p-3 md:p-6">
+      <section className="flex-1 min-h-0 flex flex-col rounded-3xl bg-white/75 backdrop-blur-xl border border-white/90 shadow-[0_8px_32px_rgba(0,0,0,0.08)] overflow-hidden">
+        {/* Шапка чата */}
+        <header className="flex items-center gap-3 px-4 py-3 border-b border-gray-200/60">
+          <Mascot mood="hint" className="w-10 h-10 flex-shrink-0" />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-base font-bold text-gray-800 leading-tight">Наставник</h2>
+            <p className="text-xs text-gray-500 truncate">{sending ? 'думает…' : 'видит твои задачи, привычки и настроение'}</p>
           </div>
-        )}
-        {messages.map((m) => (
-          <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div
-              className={`max-w-[85%] rounded-2xl px-4 py-2.5 whitespace-pre-wrap break-words ${
-                m.role === 'user' ? 'bg-purple-600 text-white' : 'text-gray-800 border border-white/80'
-              }`}
-              style={m.role === 'user' ? undefined : cardStyle}
-            >
-              {m.content}
-              {m.tasks?.length > 0 && (
-                <ul className="mt-3 space-y-2">
-                  {m.tasks.map((t, i) => {
-                    const isAdded = added.has(`${m.id}:${i}`);
-                    return (
-                      <li key={i} className="flex items-center gap-2 bg-white/80 rounded-xl px-3 py-2">
-                        <span aria-hidden>{STAT_ICONS[t.statType]}</span>
-                        <span className="flex-1 min-w-0 text-sm break-words">{t.title}</span>
-                        <span className="text-xs text-gray-500 whitespace-nowrap">+{t.xp} XP</span>
-                        <button
-                          type="button"
-                          disabled={isAdded}
-                          onClick={() => addTask(m.id, i, t)}
-                          className="shrink-0 whitespace-nowrap text-xs font-semibold px-2 py-1 rounded-lg bg-purple-100 text-purple-700 hover:bg-purple-200 disabled:bg-green-100 disabled:text-green-700"
-                        >
-                          {isAdded ? '✓ В списке' : '➕ Добавить'}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+          {messages.length > 0 && (
+            <button type="button" onClick={clearHistory} className="text-xs font-medium text-gray-400 hover:text-red-600 px-2 py-1 rounded-lg">
+              Очистить
+            </button>
+          )}
+        </header>
+
+        {/* Сообщения */}
+        <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-4 space-y-4 custom-scrollbar" aria-live="polite">
+          {loadingHistory && <p className="text-sm text-gray-500 text-center">Загружаю переписку…</p>}
+          {!loadingHistory && messages.length === 0 && (
+            <div className="flex flex-col items-center text-center px-4 pt-6">
+              <Mascot mood="hi" className="w-20 h-20" />
+              <p className="mt-3 text-lg font-semibold text-gray-800">Чем помочь сегодня?</p>
+              <p className="mt-1 text-sm text-gray-500 max-w-sm">
+                Спроси, на чём сосредоточиться, или попроси задания на день: их можно сразу добавить в список.
+              </p>
             </div>
-          </div>
-        ))}
-        {sending && <p className="text-sm text-gray-500">Наставник думает…</p>}
-        <div ref={bottomRef} />
-      </div>
-
-      {error && (
-        <div role="alert" className="text-sm text-red-600">
-          <p>{error.text}</p>
-          {error.detail && <p className="text-xs text-gray-500 mt-0.5 break-words">{error.detail}</p>}
+          )}
+          {messages.map((m) => (
+            m.role === 'user' ? (
+              <div key={m.id} className="flex justify-end">
+                <div className="max-w-[85%] rounded-3xl rounded-br-lg px-4 py-2.5 bg-gradient-to-br from-purple-600 to-fuchsia-600 text-white whitespace-pre-wrap break-words shadow-sm">
+                  {m.content}
+                </div>
+              </div>
+            ) : (
+              <div key={m.id} className="flex items-start gap-2.5">
+                <Mascot mood="hint" className="w-8 h-8 flex-shrink-0 mt-0.5" />
+                <div className="min-w-0 max-w-[88%] rounded-3xl rounded-tl-lg px-4 py-2.5 bg-white text-gray-800 whitespace-pre-wrap break-words shadow-sm border border-gray-100">
+                  {m.content}
+                  {m.tasks?.length > 0 && (
+                    <ul className="mt-3 space-y-2">
+                      {m.tasks.map((t, i) => {
+                        const isAdded = added.has(`${m.id}:${i}`);
+                        return (
+                          <li key={i} className="flex items-center gap-2 bg-purple-50/70 rounded-2xl px-3 py-2">
+                            <span aria-hidden>{STAT_ICONS[t.statType]}</span>
+                            <span className="flex-1 min-w-0 text-sm break-words">{t.title}</span>
+                            <span className="text-xs font-semibold text-blue-600 whitespace-nowrap">+{t.xp} XP</span>
+                            <button
+                              type="button"
+                              disabled={isAdded}
+                              onClick={() => addTask(m.id, i, t)}
+                              className="shrink-0 whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-purple-600 text-white hover:bg-purple-700 disabled:bg-green-100 disabled:text-green-700"
+                            >
+                              {isAdded ? '✓ В списке' : '+ Добавить'}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            )
+          ))}
+          {/* Наставник печатает: три прыгающие точки в его пузыре */}
+          {sending && (
+            <div className="flex items-start gap-2.5" aria-label="Наставник думает">
+              <Mascot mood="hint" className="w-8 h-8 flex-shrink-0 mt-0.5" />
+              <div className="rounded-3xl rounded-tl-lg px-4 py-3.5 bg-white shadow-sm border border-gray-100 flex gap-1.5">
+                <span className="typing-dot" />
+                <span className="typing-dot" style={{ animationDelay: '0.15s' }} />
+                <span className="typing-dot" style={{ animationDelay: '0.3s' }} />
+              </div>
+            </div>
+          )}
+          <div ref={bottomRef} />
         </div>
-      )}
 
-      <div className="flex gap-2 overflow-x-auto pb-1 -mb-1">
-        {QUICK_PROMPTS.map((q) => (
-          <button
-            key={q}
-            type="button"
-            disabled={sending}
-            onClick={() => send(q)}
-            className="shrink-0 whitespace-nowrap text-sm px-3 py-1.5 rounded-full bg-white/80 border border-white text-gray-700 hover:bg-purple-50 disabled:opacity-50"
-          >
-            {q}
-          </button>
-        ))}
-      </div>
+        {error && (
+          <div role="alert" className="mx-4 mb-2 px-3 py-2 rounded-xl bg-red-50 text-sm text-red-600">
+            <p>{error.text}</p>
+            {error.detail && <p className="text-xs text-red-400 mt-0.5 break-words">{error.detail}</p>}
+          </div>
+        )}
 
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send(input);
-        }}
-      >
-        <input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          maxLength={CHAT_MESSAGE_MAX_LENGTH}
-          placeholder="Напиши наставнику…"
-          aria-label="Сообщение наставнику"
-          className="flex-1 min-w-0 rounded-xl px-4 py-2.5 bg-white/90 border border-white focus:outline-none focus:ring-2 focus:ring-purple-300"
-        />
-        <button
-          type="submit"
-          disabled={sending || !input.trim()}
-          className="shrink-0 px-4 py-2.5 rounded-xl bg-purple-600 text-white font-semibold disabled:opacity-50"
+        {/* Быстрые вопросы — пока поле пустое */}
+        {!input && (
+          <div className="flex gap-2 overflow-x-auto px-3 sm:px-5 pb-2 no-scrollbar">
+            {QUICK_PROMPTS.map((q) => (
+              <button
+                key={q}
+                type="button"
+                disabled={sending}
+                onClick={() => send(q)}
+                className="shrink-0 whitespace-nowrap text-sm px-3.5 py-1.5 rounded-full bg-white border border-gray-200 text-gray-700 hover:bg-purple-50 hover:border-purple-200 disabled:opacity-50"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Поле ввода: как в мессенджерах, круглая кнопка-стрелка внутри */}
+        <form
+          className="px-3 sm:px-5 pb-3 sm:pb-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            send(input);
+          }}
         >
-          Отправить
-        </button>
-      </form>
+          <div className="flex items-end gap-2 rounded-[26px] bg-white border border-gray-200 shadow-sm pl-4 pr-1.5 py-1.5 focus-within:border-purple-300 focus-within:ring-2 focus-within:ring-purple-200 transition">
+            <textarea
+              rows={1}
+              value={input}
+              onChange={(e) => { setInput(e.target.value); autoGrow(e.target); }}
+              onKeyDown={onKeyDown}
+              maxLength={CHAT_MESSAGE_MAX_LENGTH}
+              enterKeyHint="send"
+              placeholder="Спроси наставника…"
+              aria-label="Сообщение наставнику"
+              className="flex-1 min-w-0 resize-none bg-transparent py-2 text-[15px] text-gray-800 placeholder:text-gray-400 focus:outline-none max-h-[132px]"
+            />
+            <button
+              type="submit"
+              disabled={sending || !input.trim()}
+              aria-label="Отправить"
+              // Не уводим фокус из поля: иначе на телефоне клавиатура прячется
+              // и кнопка уезжает из-под пальца.
+              onMouseDown={(e) => e.preventDefault()}
+              className="shrink-0 w-10 h-10 rounded-full bg-purple-600 text-white flex items-center justify-center hover:bg-purple-700 active:scale-95 transition disabled:bg-gray-200 disabled:text-gray-400"
+            >
+              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 19V5" /><path d="M5 12l7-7 7 7" />
+              </svg>
+            </button>
+          </div>
+        </form>
+      </section>
     </div>
   );
 }
