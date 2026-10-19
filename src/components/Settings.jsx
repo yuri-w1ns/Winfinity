@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../context/authContext';
-import { resetUserData } from '../lib/resetData';
+import { resetUserData, deleteAccount } from '../lib/resetData';
 import { supabase } from '../lib/supabaseClient';
 import { uploadImage, removeOwnImage, MAX_UPLOAD_BYTES, IMAGE_ACCEPT, isAllowedImage } from '../lib/imageUpload';
 import { DEFAULT_BACKGROUND, useAppStore } from '../store/useAppStore';
@@ -108,6 +108,17 @@ const Settings = ({
             window.location.reload();
         } catch (err) {
             alert(`Не удалось удалить данные: ${err.message}`);
+        }
+    };
+
+    const handleDeleteAccount = async () => {
+        const answer = prompt('Аккаунт и все данные удалятся навсегда. Чтобы подтвердить, напиши: УДАЛИТЬ');
+        if (answer?.trim().toUpperCase() !== 'УДАЛИТЬ') return;
+        try {
+            await deleteAccount(user);
+            window.location.assign('/');
+        } catch (err) {
+            alert(`Не удалось удалить аккаунт: ${err.message}`);
         }
     };
 
@@ -413,11 +424,11 @@ const Settings = ({
                             <ul className="text-sm text-red-700/80 mb-6 space-y-1.5 ml-4">
                                 <li className="flex items-center gap-2">
                                     <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                                    Всех заметок и идей
+                                    Задач, целей, привычек и идей
                                 </li>
                                 <li className="flex items-center gap-2">
                                     <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                                    События календаря
+                                    Опыта и уровня
                                 </li>
                                 <li className="flex items-center gap-2">
                                     <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
@@ -437,6 +448,20 @@ const Settings = ({
                                 </svg>
                                 Сбросить все данные
                             </button>
+                            {!user?.isDemo && (
+                                <div className="mt-6 pt-5 border-t border-red-200">
+                                    <p className="text-sm text-red-700/80 mb-3">
+                                        Удалить аккаунт целиком: вход, данные и картинки. Восстановить будет нельзя.
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={handleDeleteAccount}
+                                        className="px-5 py-2.5 rounded-xl text-sm font-semibold text-red-600 bg-white hover:bg-red-50 border border-red-300 transition-colors"
+                                    >
+                                        Удалить аккаунт
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>

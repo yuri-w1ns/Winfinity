@@ -9,12 +9,15 @@ function humanError(message = '') {
   if (m.includes('password should be at least')) return 'Пароль слишком короткий (минимум 6 символов).';
   if (m.includes('unable to validate email')) return 'Похоже, email введён некорректно.';
   if (m.includes('email not confirmed')) return 'Email не подтверждён. Проверь почту.';
+  if (m.includes('rate limit') || m.includes('security purposes')) return 'Слишком часто. Подожди минуту и попробуй снова.';
+  if (m.includes('should be different')) return 'Новый пароль должен отличаться от старого.';
   return message || 'Что-то пошло не так. Попробуй ещё раз.';
 }
 
-export default function AuthScreen() {
-  const { signIn, signUp, enterDemoMode, isConfigured } = useAuth();
-  const [mode, setMode] = useState('signin'); // 'signin' | 'signup'
+// initialMode="newPassword" — пришёл по ссылке из письма о сбросе пароля.
+export default function AuthScreen({ initialMode = 'signin' }) {
+  const { signIn, signUp, enterDemoMode, isConfigured, sendPasswordReset, updatePassword } = useAuth();
+  const [mode, setMode] = useState(initialMode); // 'signin' | 'signup' | 'reset' | 'newPassword'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -23,6 +26,20 @@ export default function AuthScreen() {
 
 
   const isSignup = mode === 'signup';
+  const isReset = mode === 'reset';
+  const isNewPassword = mode === 'newPassword';
+  const TEXT = {
+    signin: ['С возвращением', 'Войди, чтобы продолжить', 'Войти'],
+    signup: ['Создать аккаунт', 'Начни прокачивать продуктивность', 'Зарегистрироваться'],
+    reset: ['Сброс пароля', 'Пришлём ссылку для нового пароля на почту', 'Отправить ссылку'],
+    newPassword: ['Новый пароль', 'Придумай новый пароль для входа', 'Сохранить пароль'],
+  }[mode];
+
+  const switchMode = (next) => {
+    setMode(next);
+    setError('');
+    setInfo('');
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -30,7 +47,14 @@ export default function AuthScreen() {
     setInfo('');
     setBusy(true);
     try {
-      if (isSignup) {
+      if (isReset) {
+        const { error } = await sendPasswordReset(email.trim());
+        if (error) throw error;
+        setInfo('Если такой аккаунт есть, письмо уже в пути. Открой ссылку из него.');
+      } else if (isNewPassword) {
+        const { error } = await updatePassword(password);
+        if (error) throw error;
+      } else if (isSignup) {
         const { data, error } = await signUp(email.trim(), password);
         if (error) throw error;
         // Если включено подтверждение email — сессии сразу не будет.
@@ -66,40 +90,47 @@ export default function AuthScreen() {
           </div>
         </div>
 
-        <h1 className="text-xl font-bold text-gray-800 text-center mb-1">
-          {isSignup ? 'Создать аккаунт' : 'С возвращением'}
-        </h1>
-        <p className="text-sm text-gray-500 text-center mb-6">
-          {isSignup ? 'Начни прокачивать продуктивность' : 'Войди, чтобы продолжить'}
-        </p>
+        <h1 className="text-xl font-bold text-gray-800 text-center mb-1">{TEXT[0]}</h1>
+        <p className="text-sm text-gray-500 text-center mb-6">{TEXT[1]}</p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1.5">Email</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="glass-input w-full"
-              autoComplete="email"
-            />
-          </div>
+          {!isNewPassword && (
+            <div>
+              <label className="block text-xs font-medium text-gray-500 mb-1.5">Email</label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="glass-input w-full"
+                autoComplete="email"
+              />
+            </div>
+          )}
 
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1.5">Пароль</label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="минимум 6 символов"
-              className="glass-input w-full"
-              autoComplete={isSignup ? 'new-password' : 'current-password'}
-            />
-          </div>
+          {!isReset && (
+            <div>
+              <div className="flex items-baseline justify-between mb-1.5">
+                <label className="block text-xs font-medium text-gray-500">{isNewPassword ? 'Новый пароль' : 'Пароль'}</label>
+                {mode === 'signin' && (
+                  <button type="button" onClick={() => switchMode('reset')} className="text-xs text-gray-500 hover:text-tiffany hover:underline">
+                    Забыли пароль?
+                  </button>
+                )}
+              </div>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="минимум 6 символов"
+                className="glass-input w-full"
+                autoComplete={isSignup || isNewPassword ? 'new-password' : 'current-password'}
+              />
+            </div>
+          )}
 
           {error && (
             <p className="text-sm text-red-600 bg-red-100/60 border border-red-200 rounded-xl px-3 py-2">
@@ -117,43 +148,54 @@ export default function AuthScreen() {
             disabled={busy}
             className="w-full py-3 rounded-xl font-semibold text-white bg-tiffany hover:bg-tiffany-dark active:scale-[0.99] transition-all shadow-md disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {busy ? 'Секунду…' : isSignup ? 'Зарегистрироваться' : 'Войти'}
+            {busy ? 'Секунду…' : TEXT[2]}
           </button>
         </form>
 
-        <div className="text-center mt-4 text-sm text-gray-500">
-          {isSignup ? 'Уже есть аккаунт?' : 'Ещё нет аккаунта?'}{' '}
+        {isNewPassword ? null : isReset ? (
+          <div className="text-center mt-4 text-sm text-gray-500">
+            <button type="button" onClick={() => switchMode('signin')} className="font-semibold text-tiffany hover:underline">
+              ← Назад ко входу
+            </button>
+          </div>
+        ) : (
+            <>
+
+          <div className="text-center mt-4 text-sm text-gray-500">
+            {isSignup ? 'Уже есть аккаунт?' : 'Ещё нет аккаунта?'}{' '}
+            <button
+              type="button"
+              onClick={() => switchMode(isSignup ? 'signin' : 'signup')}
+              className="font-semibold text-tiffany hover:underline"
+            >
+              {isSignup ? 'Войти' : 'Создать'}
+            </button>
+          </div>
+
+          {/* Разделитель и кнопка Демо-режима */}
+          <div className="relative my-5">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-gray-300/40" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-white/80 px-2 text-gray-400 font-medium">или</span>
+            </div>
+          </div>
+
           <button
             type="button"
-            onClick={() => {
-              setMode(isSignup ? 'signin' : 'signup');
-              setError('');
-              setInfo('');
-            }}
-            className="font-semibold text-tiffany hover:underline"
+            onClick={enterDemoMode}
+            className="w-full py-2.5 rounded-xl font-medium text-xs text-gray-600 bg-white/50 hover:bg-white/80 border border-gray-200 shadow-sm transition-all flex items-center justify-center gap-2"
           >
-            {isSignup ? 'Войти' : 'Создать'}
+            <span>🚀</span>
+            Войти в демо-режим (без регистрации)
           </button>
-        </div>
+          </>
+        )}
 
-        {/* Разделитель и кнопка Демо-режима */}
-        <div className="relative my-5">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-gray-300/40" />
-          </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-white/80 px-2 text-gray-400 font-medium">или</span>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={enterDemoMode}
-          className="w-full py-2.5 rounded-xl font-medium text-xs text-gray-600 bg-white/50 hover:bg-white/80 border border-gray-200 shadow-sm transition-all flex items-center justify-center gap-2"
-        >
-          <span>🚀</span>
-          Войти в демо-режим (без регистрации)
-        </button>
+        <p className="text-[11px] text-gray-400 text-center mt-4">
+          <a href="/privacy" className="hover:underline">Конфиденциальность</a>
+        </p>
 
         {!isConfigured && (
           <p className="text-[11px] text-amber-600/90 text-center mt-3 bg-amber-50/70 p-2 rounded-lg border border-amber-200/50">
