@@ -13,6 +13,8 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(isSupabaseConfigured); // пока проверяем — показываем загрузку
   // Гостевой вход, сохранённый в браузере. Битый JSON не роняет приложение.
   const [demoUser, setDemoUser] = useState(() => readJSON(DEMO_USER_KEY, null));
+  // Пришёл по ссылке «сбросить пароль» из письма: сначала просим новый пароль.
+  const [recovery, setRecovery] = useState(false);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
@@ -27,8 +29,9 @@ export function AuthProvider({ children }) {
     });
 
     // 2) Подписываемся на изменения: вход, выход, обновление токена.
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession);
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true);
     });
 
     // 3) При размонтировании — отписываемся, чтобы не было утечек.
@@ -46,6 +49,17 @@ export function AuthProvider({ children }) {
     isConfigured: isSupabaseConfigured,
     signUp: (email, password) => (supabase ? supabase.auth.signUp({ email, password }) : notConfigured()),
     signIn: (email, password) => (supabase ? supabase.auth.signInWithPassword({ email, password }) : notConfigured()),
+    recovery,
+    // Письмо со ссылкой: по ней Supabase вернёт на сайт уже с сессией и событием PASSWORD_RECOVERY.
+    sendPasswordReset: (email) => (supabase
+      ? supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin })
+      : notConfigured()),
+    updatePassword: async (password) => {
+      if (!supabase) return notConfigured();
+      const result = await supabase.auth.updateUser({ password });
+      if (!result.error) setRecovery(false);
+      return result;
+    },
     signOut: () => {
       if (demoUser) {
         localStorage.removeItem(DEMO_USER_KEY);
@@ -58,7 +72,7 @@ export function AuthProvider({ children }) {
       localStorage.setItem(DEMO_USER_KEY, JSON.stringify(GUEST));
       setDemoUser(GUEST);
     },
-  }), [session, currentUser, loading, demoUser]);
+  }), [session, currentUser, loading, demoUser, recovery]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

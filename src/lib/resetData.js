@@ -14,7 +14,11 @@ export async function resetUserData(user) {
     if (error) throw error;
   }
 
-  // Локальные данные этого пользователя (и гостя). Сессию входа не трогаем.
+  clearLocalData(user);
+}
+
+// Локальные данные этого пользователя (и гостя). Сессию входа не трогаем.
+function clearLocalData(user) {
   const ownKeys = [
     ...Object.values(GUEST_KEYS),
     `winfinity_folder_order_${user.id}`,
@@ -26,4 +30,19 @@ export async function resetUserData(user) {
     'winfinity_pomodoro_last_recorded',
   ];
   ownKeys.forEach((key) => localStorage.removeItem(key));
+}
+
+// Полное удаление аккаунта: файлы в Storage, потом сам аккаунт (данные в базе
+// удалятся каскадом, см. delete_my_account в schema.sql), потом выход.
+export async function deleteAccount(user) {
+  if (!supabase || !user || user.isDemo) return;
+  const bucket = supabase.storage.from('avatars');
+  const { data: files } = await bucket.list(user.id, { limit: 100 });
+  if (files?.length) await bucket.remove(files.map((f) => `${user.id}/${f.name}`)).catch(() => {});
+
+  const { error } = await supabase.rpc('delete_my_account');
+  if (error) throw error;
+  clearLocalData(user);
+  // Сессия на сервере уже недействительна, локально её тоже убираем.
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
 }
