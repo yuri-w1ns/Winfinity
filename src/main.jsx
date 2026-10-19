@@ -5,15 +5,19 @@ import './index.css'
 import './styles/animations.css'
 import App from './App.jsx'
 import { AuthProvider } from './context/AuthProvider.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     {/* BrowserRouter следит за адресной строкой (роутинг).
         AuthProvider раздаёт всему приложению данные о вошедшем пользователе. */}
-    <BrowserRouter>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </BrowserRouter>
+    {/* ErrorBoundary: если что-то упадёт, покажет экран с перезагрузкой, а не белый лист. */}
+    <ErrorBoundary>
+      <BrowserRouter>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   </StrictMode>,
 )

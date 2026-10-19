@@ -2,6 +2,7 @@ import { useState, useEffect, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './context/authContext';
 import AuthScreen from './components/AuthScreen';
+import PrivacyPage from './components/PrivacyPage';
 import Sidebar from './components/Sidebar';
 import MainContent from './components/MainContent';
 import RightPanel from './components/RightPanel';
@@ -371,13 +372,17 @@ function AppShell() {
 // App — тонкий «привратник»: решает, что показать в зависимости от авторизации.
 // Пока идёт проверка — загрузка; не вошёл — экран входа; вошёл — приложение.
 function App() {
-  const { user, loading } = useAuth();
+  const { user, loading, recovery } = useAuth();
   const loadData = useAppStore((s) => s.load);
+  const { pathname } = useLocation();
 
   // Пользователь сменился (вход, выход, гость) — загружаем его данные в хранилище.
   useEffect(() => {
     loadData(user);
   }, [user, loadData]);
+
+  // Страница конфиденциальности доступна всем, даже без входа.
+  if (pathname === '/privacy') return <PrivacyPage />;
 
   if (loading) {
     return (
@@ -391,6 +396,8 @@ function App() {
   }
 
   if (!user) return <AuthScreen />;
+  // Открыл ссылку из письма «сбросить пароль»: сначала новый пароль, потом приложение.
+  if (recovery) return <AuthScreen initialMode="newPassword" />;
 
   return <AppShell />;
 }
