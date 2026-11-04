@@ -20,7 +20,7 @@ const PERIODS = [
 ];
 
 const cardClass = 'p-4 rounded-2xl border border-white/80 shadow-[0_4px_16px_rgba(0,0,0,0.05)]';
-const cardStyle = { background: 'rgba(255, 255, 255, 0.7)' };
+const cardStyle = { background: 'rgb(var(--white) / 0.7)' };
 
 const formatMinutes = (m) => (m >= 60 ? `${Math.floor(m / 60)} ч ${m % 60} мин` : `${m} мин`);
 const shortDate = (day) => {

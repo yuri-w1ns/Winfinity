@@ -68,7 +68,7 @@ export default function ArchiveModal({
             <div
               key={item.id}
               className="group p-4 rounded-2xl border border-gray-200/60 hover:shadow-sm transition-all"
-              style={{ background: 'rgba(255, 255, 255, 0.7)' }}
+              style={{ background: 'rgb(var(--white) / 0.7)' }}
             >
               <div className="flex items-center gap-3">
                 <button type="button"

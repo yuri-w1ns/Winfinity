@@ -169,7 +169,7 @@ function AppShell() {
       <AppBackground image={backgroundImage} />
 
       {/* Overlay */}
-      <div className="fixed inset-0 bg-black/10" />
+      <div className="fixed inset-0 bg-black/10 theme-dim" />
 
       {/* Gradient Overlay */}
       <div className="fixed inset-0 bg-[radial-gradient(circle_at_20%_50%,rgba(10,186,181,0.08)_0%,transparent_50%),radial-gradient(circle_at_80%_80%,rgba(102,126,234,0.08)_0%,transparent_50%)] pointer-events-none" />

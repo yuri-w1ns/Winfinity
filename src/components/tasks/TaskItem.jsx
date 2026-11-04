@@ -62,9 +62,9 @@ export default function TaskItem({
         isDragOver ? 'ring-2 ring-brand-400 scale-[1.01]' : ''
       } ${isDragged ? 'opacity-40' : ''}`}
       style={{
-        background: item.completed ? 'rgba(255, 255, 255, 0.55)' : 'rgba(255, 255, 255, 0.8)',
+        background: item.completed ? 'rgb(var(--white) / 0.55)' : 'rgb(var(--white) / 0.8)',
         borderRadius: '16px',
-        border: '1px solid rgba(255, 255, 255, 0.8)',
+        border: '1px solid rgb(var(--white) / 0.8)',
         boxShadow: '0 4px 16px rgba(0, 0, 0, 0.05)',
         cursor: 'grab',
       }}
