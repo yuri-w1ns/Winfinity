@@ -143,7 +143,7 @@ export default function ChatView() {
                 <button
                   type="button"
                   onClick={() => leaveDemo('signup')}
-                  className="px-4 py-2.5 rounded-xl bg-purple-600 text-white text-sm font-semibold hover:bg-purple-700 transition-colors"
+                  className="px-4 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 transition-colors"
                 >
                   Создать аккаунт
                 </button>
@@ -209,7 +209,7 @@ export default function ChatView() {
           {messages.map((m) => (
             m.role === 'user' ? (
               <div key={m.id} className="flex justify-end">
-                <div className="max-w-[85%] rounded-3xl rounded-br-lg px-4 py-2.5 bg-gradient-to-br from-purple-600 to-fuchsia-600 text-white whitespace-pre-wrap break-words shadow-sm">
+                <div className="max-w-[85%] rounded-3xl rounded-br-lg px-4 py-2.5 bg-brand-600 text-white whitespace-pre-wrap break-words shadow-sm">
                   {m.content}
                 </div>
               </div>
@@ -223,7 +223,7 @@ export default function ChatView() {
                       {m.tasks.map((t, i) => {
                         const isAdded = added.has(`${m.id}:${i}`);
                         return (
-                          <li key={i} className="flex items-center gap-2 bg-purple-50/70 rounded-2xl px-3 py-2">
+                          <li key={i} className="flex items-center gap-2 bg-brand-50/70 rounded-2xl px-3 py-2">
                             <span aria-hidden>{STAT_ICONS[t.statType]}</span>
                             <span className="flex-1 min-w-0 text-sm break-words">{t.title}</span>
                             <span className="text-xs font-semibold text-blue-600 whitespace-nowrap">+{t.xp} XP</span>
@@ -231,7 +231,7 @@ export default function ChatView() {
                               type="button"
                               disabled={isAdded}
                               onClick={() => addTask(m.id, i, t)}
-                              className="shrink-0 whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-purple-600 text-white hover:bg-purple-700 disabled:bg-green-100 disabled:text-green-700"
+                              className="shrink-0 whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-brand-600 text-white hover:bg-brand-700 disabled:bg-green-100 disabled:text-green-700"
                             >
                               {isAdded ? '✓ В списке' : '+ Добавить'}
                             </button>
@@ -274,7 +274,7 @@ export default function ChatView() {
                 type="button"
                 disabled={sending}
                 onClick={() => send(q)}
-                className="shrink-0 whitespace-nowrap text-sm px-3.5 py-1.5 rounded-full bg-white border border-gray-200 text-gray-700 hover:bg-purple-50 hover:border-purple-200 disabled:opacity-50"
+                className="shrink-0 whitespace-nowrap text-sm px-3.5 py-1.5 rounded-full bg-white border border-gray-200 text-gray-700 hover:bg-brand-50 hover:border-brand-200 disabled:opacity-50"
               >
                 {q}
               </button>
@@ -290,7 +290,7 @@ export default function ChatView() {
             send(input);
           }}
         >
-          <div className="flex items-end gap-2 rounded-[26px] bg-white border border-gray-200 shadow-sm pl-4 pr-1.5 py-1.5 focus-within:border-purple-300 focus-within:ring-2 focus-within:ring-purple-200 transition">
+          <div className="flex items-end gap-2 rounded-[26px] bg-white border border-gray-200 shadow-sm pl-4 pr-1.5 py-1.5 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-200 transition">
             <textarea
               rows={1}
               value={input}
@@ -309,7 +309,7 @@ export default function ChatView() {
               // Не уводим фокус из поля: иначе на телефоне клавиатура прячется
               // и кнопка уезжает из-под пальца.
               onMouseDown={(e) => e.preventDefault()}
-              className="shrink-0 w-10 h-10 rounded-full bg-purple-600 text-white flex items-center justify-center hover:bg-purple-700 active:scale-95 transition disabled:bg-gray-200 disabled:text-gray-400"
+              className="shrink-0 w-10 h-10 rounded-full bg-brand-600 text-white flex items-center justify-center hover:bg-brand-700 active:scale-95 transition disabled:bg-gray-200 disabled:text-gray-400"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M12 19V5" /><path d="M5 12l7-7 7 7" />

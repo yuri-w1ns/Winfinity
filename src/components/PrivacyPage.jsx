@@ -43,7 +43,7 @@ export default function PrivacyPage() {
   return (
     <div className="fixed inset-0 overflow-y-auto bg-gradient-to-br from-cyan-100 via-blue-100 to-indigo-200">
       <div className="max-w-2xl mx-auto px-4 py-10 sm:py-16">
-        <a href="/" className="text-sm font-semibold text-tiffany hover:underline">← В приложение</a>
+        <a href="/" className="text-sm font-semibold text-brand-500 hover:underline">← В приложение</a>
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 mt-4">Конфиденциальность</h1>
         <p className="text-sm text-gray-500 mt-1">Коротко и без юридического языка.</p>
         <div className="mt-6 space-y-4">

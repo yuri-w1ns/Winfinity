@@ -26,8 +26,14 @@ import { eventToTask } from '../lib/itemLogic';
 //  и пользователь видит плашку (SyncErrorBanner), а не тихую потерю данных.
 // ============================================================
 
-// Фон по умолчанию: Unsplash с размером и сжатием, а не оригинал на несколько мегабайт.
-export const DEFAULT_BACKGROUND = 'https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=1920&q=70';
+// Фон по умолчанию лежит у нас (public/bg): webp ~270 КБ, а для телефона и как
+// заглушка на время загрузки — заранее размытая копия на 8 КБ.
+// «-v1» в имени: при замене картинки меняем номер, и браузер скачает новую,
+// хотя старую мы разрешили кешировать навсегда (vercel.json).
+export const DEFAULT_BACKGROUND = '/bg/marble-v1.webp';
+export const DEFAULT_BACKGROUND_BLUR = '/bg/marble-blur-v1.webp';
+// Прежний фон по умолчанию остаётся среди готовых.
+export const GRADIENT_BACKGROUND = 'https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=1920&q=70';
 
 // Ключ коллекции в хранилище -> значение колонки type в базе.
 export const ITEM_TYPES = { tasks: 'task', goals: 'goal' };

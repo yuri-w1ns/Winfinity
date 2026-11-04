@@ -3,7 +3,7 @@ import { useState } from 'react';
 // Простой столбчатый график на SVG без библиотек.
 // data: [{ key, label, value, tooltip }]. Отрицательные значения рисуются вниз от нуля.
 // labelEvery: подписывать каждый N-й столбец (чтобы подписи не налезали).
-export default function BarChart({ data, height = 140, color = '#8b5cf6', negativeColor = '#f43f5e', labelEvery = 1, ariaLabel }) {
+export default function BarChart({ data, height = 140, color = 'rgb(var(--brand-500))', negativeColor = '#f43f5e', labelEvery = 1, ariaLabel }) {
   const [hover, setHover] = useState(null);
   const max = Math.max(0, ...data.map((d) => d.value));
   const min = Math.min(0, ...data.map((d) => d.value));

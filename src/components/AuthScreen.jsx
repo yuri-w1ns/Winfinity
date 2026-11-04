@@ -85,7 +85,7 @@ export default function AuthScreen({ initialMode = 'signin' }) {
         {/* Лого-пилюля в стиле Dynamic Island */}
         <div className="flex justify-center mb-6">
           <div className="flex items-center gap-3 px-6 py-2.5 rounded-full bg-white/60 backdrop-blur-md ring-1 ring-white/50 shadow-sm">
-            <span className="w-2 h-2 rounded-full bg-tiffany shadow-[0_0_8px_rgba(10,186,181,0.9)]" />
+            <span className="w-2 h-2 rounded-full bg-brand-500" />
             <span className="text-base font-semibold tracking-[0.2em] text-gray-700">WINFINITY</span>
           </div>
         </div>
@@ -114,7 +114,7 @@ export default function AuthScreen({ initialMode = 'signin' }) {
               <div className="flex items-baseline justify-between mb-1.5">
                 <label className="block text-xs font-medium text-gray-500">{isNewPassword ? 'Новый пароль' : 'Пароль'}</label>
                 {mode === 'signin' && (
-                  <button type="button" onClick={() => switchMode('reset')} className="text-xs text-gray-500 hover:text-tiffany hover:underline">
+                  <button type="button" onClick={() => switchMode('reset')} className="text-xs text-gray-500 hover:text-brand-500 hover:underline">
                     Забыли пароль?
                   </button>
                 )}
@@ -146,7 +146,7 @@ export default function AuthScreen({ initialMode = 'signin' }) {
           <button
             type="submit"
             disabled={busy}
-            className="w-full py-3 rounded-xl font-semibold text-white bg-tiffany hover:bg-tiffany-dark active:scale-[0.99] transition-all shadow-md disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full py-3 rounded-xl font-semibold text-white bg-brand-500 hover:bg-brand-700 active:scale-[0.99] transition-all shadow-md disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {busy ? 'Секунду…' : TEXT[2]}
           </button>
@@ -154,7 +154,7 @@ export default function AuthScreen({ initialMode = 'signin' }) {
 
         {isNewPassword ? null : isReset ? (
           <div className="text-center mt-4 text-sm text-gray-500">
-            <button type="button" onClick={() => switchMode('signin')} className="font-semibold text-tiffany hover:underline">
+            <button type="button" onClick={() => switchMode('signin')} className="font-semibold text-brand-500 hover:underline">
               ← Назад ко входу
             </button>
           </div>
@@ -166,7 +166,7 @@ export default function AuthScreen({ initialMode = 'signin' }) {
             <button
               type="button"
               onClick={() => switchMode(isSignup ? 'signin' : 'signup')}
-              className="font-semibold text-tiffany hover:underline"
+              className="font-semibold text-brand-500 hover:underline"
             >
               {isSignup ? 'Войти' : 'Создать'}
             </button>

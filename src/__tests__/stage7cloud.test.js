@@ -18,7 +18,7 @@ vi.mock('../lib/supabaseClient', () => {
   };
   return { supabase: { from: builder }, isSupabaseConfigured: true };
 });
-const { useAppStore } = await import('../store/useAppStore');
+const { useAppStore, DEFAULT_BACKGROUND } = await import('../store/useAppStore');
 
 it('аккаунт: старые данные из браузера один раз уезжают в базу', async () => {
   const user = { id: 'u1', email: 'w1ns@test.dev' };
@@ -76,6 +76,6 @@ describe('кэш профиля (без мигания дефолтного фо
     const loading = useAppStore.getState().load({ id: 'u3', email: 'new@test.dev' });
     expect(useAppStore.getState().backgroundImage).toBeNull();
     await loading;
-    expect(useAppStore.getState().backgroundImage).toMatch(/^https:/);
+    expect(useAppStore.getState().backgroundImage).toBe(DEFAULT_BACKGROUND);
   });
 });

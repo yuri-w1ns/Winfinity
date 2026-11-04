@@ -107,22 +107,22 @@ export default function TaskList({
             <div className="flex justify-center pt-4">
               <button type="button"
                 onClick={onOpenArchive}
-                className="group flex items-center gap-3 px-6 py-3 bg-white/50 hover:bg-white/80 border border-purple-200/60 hover:border-purple-300 rounded-2xl transition-all duration-300 shadow-sm hover:shadow-md cursor-pointer"
+                className="group flex items-center gap-3 px-6 py-3 bg-white/50 hover:bg-white/80 border border-brand-200/60 hover:border-brand-300 rounded-2xl transition-all duration-300 shadow-sm hover:shadow-md cursor-pointer"
               >
-                <div className="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                <div className="w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center text-brand-600 group-hover:bg-brand-600 group-hover:text-white transition-colors">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
                   </svg>
                 </div>
                 <div className="text-left">
-                  <span className="block text-sm font-semibold text-gray-700 group-hover:text-purple-700 transition-colors">
+                  <span className="block text-sm font-semibold text-gray-700 group-hover:text-brand-700 transition-colors">
                     Архив завершённых
                   </span>
-                  <span className="block text-xs text-gray-500 group-hover:text-purple-500/80 transition-colors">
+                  <span className="block text-xs text-gray-500 group-hover:text-brand-500/80 transition-colors">
                     Посмотреть все ({archivedCount})
                   </span>
                 </div>
-                <svg className="w-5 h-5 text-gray-400 group-hover:text-purple-500 group-hover:translate-x-1 transition-all ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-5 h-5 text-gray-400 group-hover:text-brand-500 group-hover:translate-x-1 transition-all ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
               </button>

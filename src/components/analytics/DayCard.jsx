@@ -31,7 +31,7 @@ export default function DayCard({ details, isToday, onEditMood }) {
   return (
     <div key={details.day} className="animate-fade-in">
       <div className="flex items-start gap-3">
-        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-100 to-pink-100 flex items-center justify-center text-2xl flex-shrink-0">
+        <div className="w-12 h-12 rounded-2xl bg-brand-100 flex items-center justify-center text-2xl flex-shrink-0">
           {moodLevel ? moodLevel.emoji : '💭'}
         </div>
         <div className="flex-1 min-w-0">
@@ -45,14 +45,14 @@ export default function DayCard({ details, isToday, onEditMood }) {
         <button
           type="button"
           onClick={onEditMood}
-          className="flex-shrink-0 px-3 py-1.5 rounded-full bg-purple-50 text-purple-700 text-xs font-semibold hover:bg-purple-100 transition-colors"
+          className="flex-shrink-0 px-3 py-1.5 rounded-full bg-brand-50 text-brand-700 text-xs font-semibold hover:bg-brand-100 transition-colors"
         >
           {mood ? 'Изменить' : 'Отметить'}
         </button>
       </div>
 
       <div className="flex gap-2 mt-4">
-        <Mini label="опыта" value={`${signed(xp)} XP`} tone={xp < 0 ? 'bg-rose-50 text-rose-700' : 'bg-purple-50 text-purple-800'} />
+        <Mini label="опыта" value={`${signed(xp)} XP`} tone={xp < 0 ? 'bg-rose-50 text-rose-700' : 'bg-brand-50 text-brand-800'} />
         <Mini label="сделано" value={done.length} tone="bg-emerald-50 text-emerald-800" />
         <Mini label="фокуса" value={`${focusMinutes} мин`} tone="bg-sky-50 text-sky-800" />
       </div>
@@ -73,7 +73,7 @@ export default function DayCard({ details, isToday, onEditMood }) {
             <li key={c.id} className="flex items-center gap-2 text-sm">
               <span className="w-5 h-5 rounded-full bg-emerald-500 text-white text-[11px] flex items-center justify-center flex-shrink-0">✓</span>
               <span className="flex-1 min-w-0 truncate text-gray-700">{c.icon ? `${c.icon} ` : ''}{c.title}{c.quest && <span className="text-gray-400"> · квест</span>}</span>
-              <span className="text-xs font-semibold text-purple-600 tabular-nums">{signed(c.xp)}</span>
+              <span className="text-xs font-semibold text-brand-600 tabular-nums">{signed(c.xp)}</span>
             </li>
           ))}
         </ul>

@@ -8,11 +8,12 @@ export default {
   theme: {
     extend: {
       colors: {
-        tiffany: {
-          DEFAULT: '#0abab5',
-          light: '#81e6e3',
-          dark: '#088d89',
-        },
+        // Цвет акцента. Значения лежат в CSS-переменных (index.css),
+        // поэтому акцент меняется в настройках без пересборки.
+        brand: Object.fromEntries(
+          [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]
+            .map((n) => [n, `rgb(var(--brand-${n}) / <alpha-value>)`]),
+        ),
       },
     },
   },

@@ -28,7 +28,7 @@ function PresetButtons({ values, current, disabled, onPick, suffix }) {
           disabled={disabled}
           onClick={() => onPick(v)}
           className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
-            current === v ? 'bg-purple-600 text-white shadow' : 'bg-white/70 text-gray-600 hover:bg-white'
+            current === v ? 'bg-brand-600 text-white shadow' : 'bg-white/70 text-gray-600 hover:bg-white'
           }`}
         >
           {v} {suffix}
@@ -74,7 +74,7 @@ function SettingsPanel({ timer, actions, idle, openItems, selected }) {
         <select
           value={selected?.id ?? ''}
           onChange={(e) => actions.setItemId(e.target.value || null)}
-          className="w-full px-3 py-2 rounded-xl bg-white/80 border border-gray-200 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-300"
+          className="w-full px-3 py-2 rounded-xl bg-white/80 border border-gray-200 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-brand-300"
         >
           <option value="">Без задачи (качает 🧠 Разум)</option>
           {openItems.map((i) => (
@@ -170,7 +170,7 @@ export default function FocusView() {
   };
 
   const statType = selected?.statType ?? FOCUS_DEFAULT_STAT;
-  const ringColor = isWork ? '#9333ea' : '#10b981';
+  const ringColor = isWork ? 'rgb(var(--brand-600))' : '#10b981';
   const changeMinutes = (delta) => actions.setWorkMinutes(timer.workMinutes + delta);
 
   const panels = (
@@ -199,7 +199,7 @@ export default function FocusView() {
 
           {/* Фаза */}
           <div className="flex gap-2 mb-4 text-sm font-semibold">
-            <span className={`px-3 py-1 rounded-full ${isWork ? 'bg-purple-100 text-purple-700' : 'text-gray-400'}`}>Фокус</span>
+            <span className={`px-3 py-1 rounded-full ${isWork ? 'bg-brand-100 text-brand-700' : 'text-gray-400'}`}>Фокус</span>
             <span className={`px-3 py-1 rounded-full ${!isWork ? 'bg-emerald-100 text-emerald-700' : 'text-gray-400'}`}>Перерыв</span>
           </div>
 
@@ -260,7 +260,7 @@ export default function FocusView() {
               type="button"
               onClick={timer.status === 'running' ? () => actions.pause() : handleStart}
               className={`w-36 h-14 rounded-2xl text-white font-semibold shadow-lg active:scale-95 transition flex items-center justify-center gap-2 ${
-                timer.status === 'running' ? 'bg-gray-800 hover:bg-gray-700' : isWork ? 'bg-purple-600 hover:bg-purple-700' : 'bg-emerald-500 hover:bg-emerald-600'
+                timer.status === 'running' ? 'bg-gray-800 hover:bg-gray-700' : isWork ? 'bg-brand-600 hover:bg-brand-700' : 'bg-emerald-500 hover:bg-emerald-600'
               }`}
             >
               {timer.status === 'running' ? <IconPause className="w-5 h-5" /> : <IconPlay className="w-5 h-5" />}
