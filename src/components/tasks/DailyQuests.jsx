@@ -66,7 +66,7 @@ export default function DailyQuests() {
     <section
       data-guide="quests"
       className="mb-5 p-4 rounded-2xl border border-white/80 shadow-[0_4px_16px_rgba(0,0,0,0.05)]"
-      style={{ background: 'rgba(255, 255, 255, 0.7)' }}
+      style={{ background: 'rgb(var(--white) / 0.7)' }}
       aria-label="Квесты дня"
     >
       <div className="flex items-center justify-between mb-3">

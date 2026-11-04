@@ -16,7 +16,7 @@ import { STAT_LABELS } from '../data/stats';
 const RADIUS = 110;
 const CIRCLE = 2 * Math.PI * RADIUS;
 
-const cardStyle = { background: 'rgba(255, 255, 255, 0.7)' };
+const cardStyle = { background: 'rgb(var(--white) / 0.7)' };
 
 function PresetButtons({ values, current, disabled, onPick, suffix }) {
   return (
@@ -260,7 +260,7 @@ export default function FocusView() {
               type="button"
               onClick={timer.status === 'running' ? () => actions.pause() : handleStart}
               className={`w-36 h-14 rounded-2xl text-white font-semibold shadow-lg active:scale-95 transition flex items-center justify-center gap-2 ${
-                timer.status === 'running' ? 'bg-gray-800 hover:bg-gray-700' : isWork ? 'bg-brand-600 hover:bg-brand-700' : 'bg-emerald-500 hover:bg-emerald-600'
+                timer.status === 'running' ? 'bg-slate-800 hover:bg-slate-700' : isWork ? 'bg-brand-600 hover:bg-brand-700' : 'bg-emerald-500 hover:bg-emerald-600'
               }`}
             >
               {timer.status === 'running' ? <IconPause className="w-5 h-5" /> : <IconPlay className="w-5 h-5" />}
