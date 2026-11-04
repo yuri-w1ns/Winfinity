@@ -11,52 +11,90 @@ import Mascot, { MASCOT_NAME } from './Mascot';
 // Если элемента на экране нет (узкий экран, свёрнутый сайдбар), шаг
 // показывается карточкой по центру, без подсветки.
 
+// {name} в тексте заменяется на имя, которое человек ввёл на шаге знакомства.
+// route — на какой странице показывать шаг (по умолчанию главная).
 const STEPS = [
   {
     mood: 'hi',
-    title: `Привет! Я ${MASCOT_NAME}`,
-    text: 'Здесь твои дела превращаются в RPG: задачи дают опыт, а персонаж растёт вместе с тобой. Покажу главное, это займёт минуту.',
+    title: `Йо! Я ${MASCOT_NAME}`,
+    text: 'Твой напарник по прокачке. Здесь дела превращаются в RPG: сделал задачу, получил опыт, персонаж вырос. Давай сначала познакомимся?',
+  },
+  {
+    mood: 'hint',
+    title: 'Как тебя звать?',
+    text: 'Буду так обращаться к тебе в чате и в приветствиях. Поменять можно в настройках.',
+    askName: true,
   },
   {
     target: 'tabs',
     mood: 'hint',
     title: 'Задачи и цели',
-    text: 'Задачи — дела на сегодня, на потом или по расписанию (это привычки). Цели — большие результаты, к которым идёшь.',
+    text: 'Задачи — дела на сегодня, на потом или по расписанию (это привычки). Цели — большие штуки, к которым идёшь неделями.',
   },
   {
     target: 'quests',
     mood: 'hint',
     title: 'Квесты дня',
-    text: 'Каждый день три небольших задания, два из них на самую слабую характеристику. Закроешь все три — получишь бонус.',
+    text: 'Каждый день я подкидываю три задания, два из них на твою самую слабую характеристику. Закроешь все три — будет бонус.',
   },
   {
     target: 'add',
     mood: 'hint',
     title: 'Своё дело',
-    text: 'Плюс создаёт задачу. Выбери размер (маленькая 10 XP, обычная 20, большая 40) и характеристику, которую она качает.',
+    text: 'Плюс создаёт задачу. Выбери размер (маленькая 10 XP, обычная 20, большая 40) и что она качает.',
   },
   {
     target: 'stats',
     mood: 'hint',
     title: 'Уровень и характеристики',
-    text: 'Здоровье, Сила, Разум и Успех растут от дел и понемногу тают без них. Весь опыт копится в уровень.',
+    text: 'Здоровье, Сила, Разум и Успех растут от дел и потихоньку тают, если их забросить. Весь опыт копится в уровень.',
     // Тексты для вариантов элемента (атрибут data-guide-hint): на телефоне это
     // кнопка с аватаром, при свёрнутой боковой панели — маленький аватар.
     hintText: {
-      mobile: 'Нажми на аватар: там уровень и характеристики. Здоровье, Сила, Разум и Успех растут от дел и понемногу тают без них.',
-      collapsed: 'Разверни боковую панель стрелкой сверху: там уровень и характеристики. Здоровье, Сила, Разум и Успех растут от дел и понемногу тают без них.',
+      mobile: 'Нажми на аватар: там уровень и характеристики. Здоровье, Сила, Разум и Успех растут от дел и тают, если их забросить.',
+      collapsed: 'Разверни боковую панель стрелкой сверху: там уровень и характеристики. Здоровье, Сила, Разум и Успех растут от дел и тают, если их забросить.',
     },
   },
   {
-    target: 'nav',
+    route: '/focus',
     mood: 'hint',
-    title: 'Остальное здесь',
-    text: 'Фокус — таймер помодоро, который тоже даёт опыт. Наставник — ИИ, который посмотрит на твои дела и выдаст задания. Аналитика и Журнал героя покажут прогресс.',
+    title: 'Фокус',
+    text: 'Это таймер помодоро, {name}. 25 минут работаешь и никуда не залипаешь, потом 5 минут отдыха. Мозг обожает такие спринты, а я ещё и опыт за них начисляю. Ютуб подождёт!',
+  },
+  {
+    route: '/calendar',
+    mood: 'hint',
+    title: 'Календарь',
+    text: 'Тут видно всю неделю и месяц: что запланировано и что уже сделано. Удобно, чтобы не держать всё в голове.',
+  },
+  {
+    route: '/analytics',
+    mood: 'hint',
+    title: 'Аналитика',
+    text: 'Графики врать не умеют: сколько сделал, какое было настроение, какая характеристика проседает. Загляни сюда в конце недели.',
+  },
+  {
+    route: '/chat',
+    mood: 'happy',
+    title: 'А это снова я',
+    text: 'В чате я вижу твои задачи, опыт и настроение. Попроси задания на день или разбор недели, задания добавляются в список одной кнопкой.',
+  },
+  {
+    route: '/ideas',
+    mood: 'hint',
+    title: 'Идеи и заметки',
+    text: 'Сбрасывай сюда идеи, пока не улетели. Карточки можно перетаскивать, а важную поднять наверх булавкой.',
+  },
+  {
+    route: '/achievements',
+    mood: 'hint',
+    title: 'Журнал героя',
+    text: 'Все твои победы с датами и цифрами. Пара достижений секретные, их придётся найти самому.',
   },
   {
     mood: 'happy',
-    title: 'Готово, погнали!',
-    text: 'Начни с одной маленькой задачи прямо сейчас. Пройти гид заново можно в настройках.',
+    title: 'Готово, {name}, погнали!',
+    text: 'Начни с одной маленькой задачи прямо сейчас. Пройти мою экскурсию заново можно в настройках.',
     final: true,
   },
 ];
@@ -76,10 +114,13 @@ function findTarget(name) {
 }
 
 export default function OnboardingGuide() {
-  const { show, finish } = useAppStore(useShallow((s) => ({
+  const { show, finish, userName, setUserName } = useAppStore(useShallow((s) => ({
     show: !s.loading && s.onboarded === false,
     finish: s.finishOnboarding,
+    userName: s.userName,
+    setUserName: s.setUserName,
   })));
+  const [nameDraft, setNameDraft] = useState(null); // null — ещё не трогали, показываем текущее имя
   const location = useLocation();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
@@ -90,12 +131,14 @@ export default function OnboardingGuide() {
   const nextRef = useRef(null);
 
   const current = STEPS[step];
-  const onTasksPage = location.pathname === '/';
+  const stepRoute = current.route ?? '/';
+  // onTasksPage — «гид на нужной странице»: шаг ждёт, пока она откроется.
+  const onTasksPage = location.pathname === stepRoute;
 
-  // Все подсветки — на главной: если гид запустили с другой страницы, идём туда.
+  // Каждый шаг на своей странице: гид сам переходит туда.
   useEffect(() => {
-    if (show && !onTasksPage) navigate('/');
-  }, [show, onTasksPage, navigate]);
+    if (show && !onTasksPage) navigate(stepRoute);
+  }, [show, onTasksPage, stepRoute, navigate]);
 
   useEffect(() => {
     const mq = window.matchMedia(MOBILE_QUERY);
@@ -145,18 +188,29 @@ export default function OnboardingGuide() {
   }, [show, onTasksPage]);
 
   useEffect(() => {
-    if (show) nextRef.current?.focus();
-  }, [show, step]);
+    // На шаге с именем фокус в поле (autoFocus), на остальных — на «Дальше».
+    if (show && !current.askName) nextRef.current?.focus();
+  }, [show, step, current]);
 
   const done = useCallback(() => {
     finish();
     setStep(0);
-  }, [finish]);
+    navigate('/');
+  }, [finish, navigate]);
+
+  const name = (nameDraft ?? userName ?? '').trim();
+  const fill = (str) => str.replace('{name}', name || 'герой');
+  const next = () => {
+    if (current.askName && name && name !== userName) setUserName(name.slice(0, 50));
+    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+  };
 
   useEffect(() => {
     if (!show) return undefined;
     const onKey = (e) => {
       if (e.key === 'Escape') done();
+      // В поле имени стрелки двигают курсор, а не листают гид.
+      if (e.target instanceof HTMLInputElement) return;
       if (e.key === 'ArrowRight') setStep((s) => Math.min(s + 1, STEPS.length - 1));
       if (e.key === 'ArrowLeft') setStep((s) => Math.max(s - 1, 0));
     };
@@ -173,7 +227,9 @@ export default function OnboardingGuide() {
   };
 
   const cardStyle = placeCard(rect, cardSize, isMobile);
-  const text = current.hintText?.[rect?.hint] ?? current.text;
+  const text = fill(current.hintText?.[rect?.hint] ?? current.text);
+  // Шаг на другой странице: затемняем слабее, чтобы страницу было видно за карточкой.
+  const pageStep = Boolean(current.route);
 
   return createPortal(
     <div className="fixed inset-0 z-[10000]" aria-live="polite">
@@ -185,7 +241,7 @@ export default function OnboardingGuide() {
           style={{ top: rect.top, left: rect.left, width: rect.width, height: rect.height, boxShadow: '0 0 0 9999px rgba(15, 23, 42, 0.55)' }}
         />
       ) : (
-        <div className="absolute inset-0 bg-slate-900/55 animate-fade-in" />
+        <div className={`absolute inset-0 animate-fade-in ${pageStep ? 'bg-slate-900/25' : 'bg-slate-900/55'}`} />
       )}
 
       <div
@@ -199,10 +255,25 @@ export default function OnboardingGuide() {
         <div className="flex items-start gap-3">
           <Mascot key={current.mood} mood={current.mood} className="w-16 h-16 flex-shrink-0" />
           <div className="min-w-0">
-            <h3 id="guide-title" className="text-base font-bold text-gray-800">{current.title}</h3>
+            <h3 id="guide-title" className="text-base font-bold text-gray-800">{fill(current.title)}</h3>
             <p className="text-sm text-gray-600 mt-1 leading-relaxed">{text}</p>
           </div>
         </div>
+
+        {current.askName && (
+          <form onSubmit={(e) => { e.preventDefault(); if (name) next(); }}>
+            <input
+              type="text"
+              autoFocus
+              value={nameDraft ?? userName ?? ''}
+              onChange={(e) => setNameDraft(e.target.value)}
+              maxLength={50}
+              placeholder="Твоё имя или ник"
+              aria-label="Имя"
+              className="mt-4 w-full px-4 py-2.5 rounded-xl bg-gray-100 text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+          </form>
+        )}
 
         <div className="mt-4 flex items-center gap-2">
           <div className="flex gap-1.5 mr-auto" aria-label={`Шаг ${step + 1} из ${STEPS.length}`}>
@@ -238,10 +309,11 @@ export default function OnboardingGuide() {
               <button
                 ref={nextRef}
                 type="button"
-                onClick={() => setStep(step + 1)}
-                className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow"
+                onClick={next}
+                disabled={current.askName && !name}
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 disabled:bg-gray-200 disabled:text-gray-400 shadow"
               >
-                {step === 0 ? 'Показать' : 'Дальше'}
+                {step === 0 ? 'Давай' : 'Дальше'}
               </button>
             </>
           )}
