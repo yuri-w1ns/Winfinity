@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { useChatStore } from '../store/useChatStore';
+import { greeting } from '../lib/greeting';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store/useAppStore';
 import { supabase } from '../lib/supabaseClient';
@@ -36,32 +38,40 @@ export default function ChatView() {
     })),
   );
 
-  const [messages, setMessages] = useState([]);
-  const [loadingHistory, setLoadingHistory] = useState(true);
+  const { messages, loaded, added, historyOwner } = useChatStore(
+    useShallow((s) => ({ messages: s.messages, loaded: s.loaded, added: s.added, historyOwner: s.userId })),
+  );
+  const { setMessages, markAdded } = useChatStore.getState();
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
-  const [added, setAdded] = useState(() => new Set()); // «id сообщения:номер задания»
+  const [seed] = useState(Math.random); // фраза выбирается один раз на заход в чат
+  const hello = greeting(new Date(), userName || '', seed);
   const bottomRef = useRef(null);
 
   const canChat = Boolean(supabase) && !isLocal;
+  const loadingHistory = !loaded || historyOwner !== user?.id;
 
-  // История из базы (RLS отдаёт только свои сообщения).
+  // История из базы (RLS отдаёт только свои сообщения). Грузим один раз на аккаунт:
+  // дальше она живёт в useChatStore и переживает переходы между вкладками.
   useEffect(() => {
-    if (!canChat) return undefined;
-    let cancelled = false;
+    if (!canChat || !user?.id) return;
+    const chat = useChatStore.getState();
+    if (chat.userId === user.id) return;
+    chat.startLoading(user.id);
     supabase
       .from('chat_messages')
       .select('id, role, content, tasks, created_at')
       .order('created_at', { ascending: true })
       .limit(200)
       .then(({ data, error: loadError }) => {
-        if (cancelled) return;
-        if (loadError) setError({ text: 'Не удалось загрузить историю чата.', detail: loadError.message });
-        else setMessages((data || []).map((m) => ({ ...m, tasks: sanitizeTasks(m.tasks) })));
-        setLoadingHistory(false);
+        if (useChatStore.getState().userId !== user.id) return;
+        if (loadError) {
+          setError({ text: 'Не удалось загрузить историю чата.', detail: loadError.message });
+          useChatStore.setState({ userId: null });
+        }
+        useChatStore.getState().setLoaded((data || []).map((m) => ({ ...m, tasks: sanitizeTasks(m.tasks) })));
       });
-    return () => { cancelled = true; };
   }, [canChat, user?.id]);
 
   useEffect(() => {
@@ -118,11 +128,11 @@ export default function ChatView() {
       ),
       ...prev,
     ]);
-    setAdded((prev) => new Set(prev).add(`${messageId}:${index}`));
+    markAdded(`${messageId}:${index}`);
   };
 
   const clearHistory = async () => {
-    if (!window.confirm('Удалить всю переписку с наставником?')) return;
+    if (!window.confirm('Начать заново? Вся переписка с Гиром удалится.')) return;
     const { error: delError } = await supabase.from('chat_messages').delete().eq('user_id', user.id);
     if (delError) setError({ text: 'Не удалось очистить историю.', detail: delError.message });
     else setMessages([]);
@@ -131,10 +141,9 @@ export default function ChatView() {
   if (!canChat) {
     return (
       <div className="max-w-2xl mx-auto p-4 md:p-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-4">ИИ-наставник</h2>
-        <div className="p-5 rounded-2xl border border-white/80 shadow-[0_4px_16px_rgba(0,0,0,0.05)]" style={cardStyle}>
+                <div className="p-5 rounded-2xl border border-white/80 shadow-[0_4px_16px_rgba(0,0,0,0.05)]" style={cardStyle}>
           <p className="text-gray-700">
-            Наставник смотрит на твои задачи, привычки и настроение и подсказывает, что делать сегодня.
+            Гир смотрит на твои задачи, привычки и настроение и подсказывает, что делать сегодня.
             Он работает только с аккаунтом, чтобы переписка сохранялась.
           </p>
           {user?.isDemo && supabase && (
@@ -177,147 +186,155 @@ export default function ChatView() {
     el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
   };
 
-  return (
-    <div className="w-full max-w-3xl mx-auto h-full min-w-0 flex flex-col p-3 md:p-6">
-      <section className="flex-1 min-h-0 flex flex-col rounded-3xl bg-white/75 backdrop-blur-xl border border-white/90 shadow-[0_8px_32px_rgba(0,0,0,0.08)] overflow-hidden">
-        {/* Шапка чата */}
-        <header className="flex items-center gap-3 px-4 py-3 border-b border-gray-200/60">
-          <Mascot mood="hint" className="w-10 h-10 flex-shrink-0" />
-          <div className="min-w-0 flex-1">
-            <h2 className="text-base font-bold text-gray-800 leading-tight">Наставник</h2>
-            <p className="text-xs text-gray-500 truncate">{sending ? 'думает…' : 'видит твои задачи, привычки и настроение'}</p>
-          </div>
-          {messages.length > 0 && (
-            <button type="button" onClick={clearHistory} className="text-xs font-medium text-gray-400 hover:text-red-600 px-2 py-1 rounded-lg">
-              Очистить
-            </button>
-          )}
-        </header>
+  const empty = !loadingHistory && messages.length === 0;
 
-        {/* Сообщения */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-4 space-y-4 custom-scrollbar" aria-live="polite">
-          {loadingHistory && <p className="text-sm text-gray-500 text-center">Загружаю переписку…</p>}
-          {!loadingHistory && messages.length === 0 && (
-            <div className="flex flex-col items-center text-center px-4 pt-6">
-              <Mascot mood="hi" className="w-20 h-20" />
-              <p className="mt-3 text-lg font-semibold text-gray-800">Чем помочь сегодня?</p>
-              <p className="mt-1 text-sm text-gray-500 max-w-sm">
-                Спроси, на чём сосредоточиться, или попроси задания на день: их можно сразу добавить в список.
-              </p>
-            </div>
-          )}
-          {messages.map((m) => (
-            m.role === 'user' ? (
-              <div key={m.id} className="flex justify-end">
-                <div className="max-w-[85%] rounded-3xl rounded-br-lg px-4 py-2.5 bg-brand-600 text-white whitespace-pre-wrap break-words shadow-sm">
-                  {m.content}
-                </div>
-              </div>
-            ) : (
-              <div key={m.id} className="flex items-start gap-2.5">
-                <Mascot mood="hint" className="w-8 h-8 flex-shrink-0 mt-0.5" />
-                <div className="min-w-0 max-w-[88%] rounded-3xl rounded-tl-lg px-4 py-2.5 bg-white text-gray-800 whitespace-pre-wrap break-words shadow-sm border border-gray-100">
-                  {m.content}
-                  {m.tasks?.length > 0 && (
-                    <ul className="mt-3 space-y-2">
-                      {m.tasks.map((t, i) => {
-                        const isAdded = added.has(`${m.id}:${i}`);
-                        return (
-                          <li key={i} className="flex items-center gap-2 bg-brand-50/70 rounded-2xl px-3 py-2">
-                            <span aria-hidden>{STAT_ICONS[t.statType]}</span>
-                            <span className="flex-1 min-w-0 text-sm break-words">{t.title}</span>
-                            <span className="text-xs font-semibold text-blue-600 whitespace-nowrap">+{t.xp} XP</span>
-                            <button
-                              type="button"
-                              disabled={isAdded}
-                              onClick={() => addTask(m.id, i, t)}
-                              className="shrink-0 whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-brand-600 text-white hover:bg-brand-700 disabled:bg-green-100 disabled:text-green-700"
-                            >
-                              {isAdded ? '✓ В списке' : '+ Добавить'}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-              </div>
-            )
-          ))}
-          {/* Наставник печатает: три прыгающие точки в его пузыре */}
-          {sending && (
-            <div className="flex items-start gap-2.5" aria-label="Наставник думает">
-              <Mascot mood="hint" className="w-8 h-8 flex-shrink-0 mt-0.5" />
-              <div className="rounded-3xl rounded-tl-lg px-4 py-3.5 bg-white shadow-sm border border-gray-100 flex gap-1.5">
-                <span className="typing-dot" />
-                <span className="typing-dot" style={{ animationDelay: '0.15s' }} />
-                <span className="typing-dot" style={{ animationDelay: '0.3s' }} />
-              </div>
-            </div>
-          )}
-          <div ref={bottomRef} />
+  // Поле ввода с быстрыми вопросами: на пустом чате стоит по центру под приветствием,
+  // в переписке прижато к низу. Как в Gemini: ни рамок, ни шапки, только разговор.
+  const composer = (
+    <div className="w-full">
+      {error && (
+        <div role="alert" className="mb-2 px-3 py-2 rounded-xl bg-red-50 text-sm text-red-600">
+          <p>{error.text}</p>
+          {error.detail && <p className="text-xs text-red-400 mt-0.5 break-words">{error.detail}</p>}
         </div>
-
-        {error && (
-          <div role="alert" className="mx-4 mb-2 px-3 py-2 rounded-xl bg-red-50 text-sm text-red-600">
-            <p>{error.text}</p>
-            {error.detail && <p className="text-xs text-red-400 mt-0.5 break-words">{error.detail}</p>}
-          </div>
-        )}
-
-        {/* Быстрые вопросы — пока поле пустое */}
-        {!input && (
-          <div className="flex gap-2 overflow-x-auto px-3 sm:px-5 pb-2 no-scrollbar">
-            {QUICK_PROMPTS.map((q) => (
-              <button
-                key={q}
-                type="button"
-                disabled={sending}
-                onClick={() => send(q)}
-                className="shrink-0 whitespace-nowrap text-sm px-3.5 py-1.5 rounded-full bg-white border border-gray-200 text-gray-700 hover:bg-brand-50 hover:border-brand-200 disabled:opacity-50"
-              >
-                {q}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Поле ввода: как в мессенджерах, круглая кнопка-стрелка внутри */}
-        <form
-          className="px-3 sm:px-5 pb-3 sm:pb-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            send(input);
-          }}
-        >
-          <div className="flex items-end gap-2 rounded-[26px] bg-white border border-gray-200 shadow-sm pl-4 pr-1.5 py-1.5 focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-200 transition">
-            <textarea
-              rows={1}
-              value={input}
-              onChange={(e) => { setInput(e.target.value); autoGrow(e.target); }}
-              onKeyDown={onKeyDown}
-              maxLength={CHAT_MESSAGE_MAX_LENGTH}
-              enterKeyHint="send"
-              placeholder="Спроси наставника…"
-              aria-label="Сообщение наставнику"
-              className="flex-1 min-w-0 resize-none bg-transparent py-2 text-[15px] text-gray-800 placeholder:text-gray-400 focus:outline-none max-h-[132px]"
-            />
+      )}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          send(input);
+        }}
+      >
+        <div className="flex items-end gap-2 rounded-[28px] bg-white/90 backdrop-blur-xl border border-white shadow-[0_4px_24px_rgba(0,0,0,0.08)] pl-5 pr-2 py-2 focus-within:shadow-[0_6px_28px_rgba(0,0,0,0.12)] transition-shadow">
+          <textarea
+            rows={1}
+            value={input}
+            onChange={(e) => { setInput(e.target.value); autoGrow(e.target); }}
+            onKeyDown={onKeyDown}
+            maxLength={CHAT_MESSAGE_MAX_LENGTH}
+            enterKeyHint="send"
+            placeholder="Спроси Гира"
+            aria-label="Сообщение Гиру"
+            className="flex-1 min-w-0 resize-none bg-transparent py-2 text-[15px] text-gray-800 placeholder:text-gray-500 focus:outline-none max-h-[132px]"
+          />
+          <button
+            type="submit"
+            disabled={sending || !input.trim()}
+            aria-label="Отправить"
+            // Не уводим фокус из поля: иначе на телефоне клавиатура прячется
+            // и кнопка уезжает из-под пальца.
+            onMouseDown={(e) => e.preventDefault()}
+            className="shrink-0 w-10 h-10 rounded-full bg-brand-600 text-white flex items-center justify-center hover:bg-brand-700 active:scale-95 transition disabled:bg-gray-200 disabled:text-gray-400"
+          >
+            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 19V5" /><path d="M5 12l7-7 7 7" />
+            </svg>
+          </button>
+        </div>
+      </form>
+      {!input && (
+        <div className={`flex gap-2 overflow-x-auto no-scrollbar mt-3 ${empty ? 'sm:flex-wrap sm:justify-center' : ''}`}>
+          {QUICK_PROMPTS.map((q) => (
             <button
-              type="submit"
-              disabled={sending || !input.trim()}
-              aria-label="Отправить"
-              // Не уводим фокус из поля: иначе на телефоне клавиатура прячется
-              // и кнопка уезжает из-под пальца.
-              onMouseDown={(e) => e.preventDefault()}
-              className="shrink-0 w-10 h-10 rounded-full bg-brand-600 text-white flex items-center justify-center hover:bg-brand-700 active:scale-95 transition disabled:bg-gray-200 disabled:text-gray-400"
+              key={q}
+              type="button"
+              disabled={sending}
+              onClick={() => send(q)}
+              className="shrink-0 whitespace-nowrap text-sm px-3.5 py-1.5 rounded-full bg-white/70 backdrop-blur text-gray-700 hover:bg-white hover:text-gray-900 transition-colors disabled:opacity-50"
             >
-              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 19V5" /><path d="M5 12l7-7 7 7" />
-              </svg>
+              {q}
             </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="relative w-full h-full min-w-0 flex flex-col">
+      {messages.length > 0 && (
+        <button
+          type="button"
+          onClick={clearHistory}
+          title="Новый разговор"
+          className="absolute top-2 right-3 z-10 flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 bg-white/60 hover:bg-white/90 backdrop-blur px-3 py-1.5 rounded-full transition-colors"
+        >
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Новый разговор
+        </button>
+      )}
+
+      {empty ? (
+        <div className="flex-1 min-h-0 flex flex-col items-center justify-center px-4 pb-10">
+          <div className="w-full max-w-2xl">
+            <div className="flex items-center gap-3 mb-6 sm:justify-center">
+              <Mascot mood="hi" className="w-12 h-12 flex-shrink-0" />
+              <h2 className="text-2xl sm:text-3xl font-semibold text-gray-800 leading-tight animate-fade-in">{hello}</h2>
+            </div>
+            {composer}
           </div>
-        </form>
-      </section>
+        </div>
+      ) : (
+        <>
+          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar" aria-live="polite">
+            <div className="max-w-2xl mx-auto px-4 pt-14 pb-4 space-y-6">
+              {loadingHistory && <p className="text-sm text-gray-500 text-center">Загружаю переписку…</p>}
+              {messages.map((m) => (
+                m.role === 'user' ? (
+                  <div key={m.id} className="flex justify-end">
+                    <div className="max-w-[85%] rounded-3xl rounded-br-lg px-4 py-2.5 bg-white/90 text-gray-800 whitespace-pre-wrap break-words">
+                      {m.content}
+                    </div>
+                  </div>
+                ) : (
+                  <div key={m.id} className="flex items-start gap-3">
+                    <Mascot mood="hint" className="w-8 h-8 flex-shrink-0" />
+                    <div className="min-w-0 flex-1 pt-1 text-gray-800 leading-relaxed whitespace-pre-wrap break-words">
+                      {m.content}
+                      {m.tasks?.length > 0 && (
+                        <ul className="mt-3 space-y-2">
+                          {m.tasks.map((t, i) => {
+                            const isAdded = added.includes(`${m.id}:${i}`);
+                            return (
+                              <li key={i} className="flex items-center gap-2 bg-white/80 rounded-2xl px-3 py-2">
+                                <span aria-hidden>{STAT_ICONS[t.statType]}</span>
+                                <span className="flex-1 min-w-0 text-sm break-words">{t.title}</span>
+                                <span className="text-xs font-semibold text-blue-600 whitespace-nowrap">+{t.xp} XP</span>
+                                <button
+                                  type="button"
+                                  disabled={isAdded}
+                                  onClick={() => addTask(m.id, i, t)}
+                                  className="shrink-0 whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-brand-600 text-white hover:bg-brand-700 disabled:bg-green-100 disabled:text-green-700"
+                                >
+                                  {isAdded ? '✓ В списке' : '+ Добавить'}
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
+                )
+              ))}
+              {/* Гир печатает: три прыгающие точки */}
+              {sending && (
+                <div className="flex items-center gap-3" aria-label="Гир думает">
+                  <Mascot mood="hint" className="w-8 h-8 flex-shrink-0" />
+                  <div className="flex gap-1.5">
+                    <span className="typing-dot" />
+                    <span className="typing-dot" style={{ animationDelay: '0.15s' }} />
+                    <span className="typing-dot" style={{ animationDelay: '0.3s' }} />
+                  </div>
+                </div>
+              )}
+              <div ref={bottomRef} />
+            </div>
+          </div>
+          <div className="max-w-2xl w-full mx-auto px-3 sm:px-4 pb-3 sm:pb-5 pt-1">{composer}</div>
+        </>
+      )}
     </div>
   );
 }
