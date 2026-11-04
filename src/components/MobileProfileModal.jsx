@@ -54,7 +54,7 @@ export default function MobileProfileModal({
           </div>
           {/* Level Badge */}
           <div className="absolute -bottom-2 -right-1 bg-gradient-to-b from-amber-400 to-amber-500 text-white font-extrabold w-10 h-10 rounded-full shadow-lg border-2 border-white flex flex-col items-center justify-center">
-            <span className="text-[9px] leading-none">LVL</span>
+            <span className="text-[9px] leading-none">УР.</span>
             <span className="text-xs leading-none">{userStats?.level || 1}</span>
           </div>
         </div>

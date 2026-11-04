@@ -40,7 +40,7 @@ const Settings = ({
     userAvatar,
     setUserAvatar
 }) => {
-    const { user } = useAuth();
+    const { user, leaveDemo } = useAuth();
     const restartOnboarding = useAppStore((s) => s.restartOnboarding);
     const [profileName, setProfileName] = useState(userName || userStats?.name || '');
     const [savedNotice, setSavedNotice] = useState(false);
@@ -268,16 +268,30 @@ const Settings = ({
                                 maxLength={50}
                             />
                         </div>
-                        <div>
-                            <label className="text-sm font-medium text-gray-600 block mb-2">Email</label>
-                            <input
-                                type="email"
-                                readOnly
-                                className="w-full px-4 py-3 text-base bg-gray-100 text-gray-500 border border-gray-200 rounded-xl cursor-not-allowed"
-                                value={userEmail || 'demo@winfinity.app'}
-                            />
-                            <p className="text-[11px] text-gray-400 mt-1">Привязан к учетной записи</p>
-                        </div>
+                        {user?.isDemo ? (
+                            <div className="p-4 rounded-xl bg-purple-50 border border-purple-100">
+                                <p className="text-sm text-gray-700">Ты в демо-режиме: всё хранится только в этом браузере.</p>
+                                {supabase && (
+                                    <button type="button"
+                                        onClick={() => leaveDemo('signup')}
+                                        className="mt-3 px-4 py-2.5 rounded-xl bg-purple-600 text-white text-sm font-semibold hover:bg-purple-700 transition-colors"
+                                    >
+                                        Создать аккаунт
+                                    </button>
+                                )}
+                            </div>
+                        ) : (
+                            <div>
+                                <label className="text-sm font-medium text-gray-600 block mb-2">Email</label>
+                                <input
+                                    type="email"
+                                    readOnly
+                                    className="w-full px-4 py-3 text-base bg-gray-100 text-gray-500 border border-gray-200 rounded-xl cursor-not-allowed"
+                                    value={userEmail || ''}
+                                />
+                                <p className="text-[11px] text-gray-400 mt-1">Привязан к учетной записи</p>
+                            </div>
+                        )}
 
                         {savedNotice && (
                             <div className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center font-medium transition-all">

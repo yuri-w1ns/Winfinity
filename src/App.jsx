@@ -202,7 +202,7 @@ function AppShell() {
                 )}
               </div>
               <span className="text-xs font-bold text-purple-700 pr-1">
-                {userStats?.level || 1} LVL
+                Ур. {userStats?.level || 1}
               </span>
             </button>
 
@@ -372,7 +372,7 @@ function AppShell() {
 // App — тонкий «привратник»: решает, что показать в зависимости от авторизации.
 // Пока идёт проверка — загрузка; не вошёл — экран входа; вошёл — приложение.
 function App() {
-  const { user, loading, recovery } = useAuth();
+  const { user, loading, recovery, authIntent } = useAuth();
   const loadData = useAppStore((s) => s.load);
   const { pathname } = useLocation();
 
@@ -395,7 +395,7 @@ function App() {
     );
   }
 
-  if (!user) return <AuthScreen />;
+  if (!user) return <AuthScreen key={authIntent || 'signin'} initialMode={authIntent || 'signin'} />;
   // Открыл ссылку из письма «сбросить пароль»: сначала новый пароль, потом приложение.
   if (recovery) return <AuthScreen initialMode="newPassword" />;
 
