@@ -93,6 +93,8 @@ function readProfileCache(userId) {
 
 // Порядок папок пока хранится локально (в базе нет колонки порядка).
 const folderOrderKey = (userId) => `winfinity_folder_order_${userId}`;
+// Порядок идей (закреп и перетаскивание) — так же локально.
+const noteOrderKey = (userId) => `winfinity_note_order_${userId}`;
 
 // Supabase отдаёт максимум 1000 строк за запрос — забираем всё постранично.
 async function fetchAll(buildQuery, pageSize = 1000) {
@@ -113,11 +115,12 @@ function migrateGuestCompletions(items) {
     .map((i) => completionForItem(i, new Date(i.completedAt || i.createdAt || Date.now())));
 }
 
-const sortBySavedOrder = (folders, order) => {
+// unknown — куда ставить то, чего нет в сохранённом порядке (новое с другого устройства).
+const sortBySavedOrder = (folders, order, unknown = Infinity) => {
   if (!Array.isArray(order)) return folders;
   const pos = (id) => {
     const i = order.indexOf(id);
-    return i === -1 ? Infinity : i;
+    return i === -1 ? unknown : i;
   };
   return [...folders].sort((a, b) => pos(a.id) - pos(b.id));
 };
@@ -253,7 +256,8 @@ export const useAppStore = create((set, get) => ({
       ...applyItems((itemsRes.data || []).map(rowToItem)),
       completions: (completionsRes.data || []).map(rowToCompletion),
       moods: (moodsRes.data || []).map(rowToMood),
-      notes: (notesRes.data || []).map(rowToNote),
+      // Новые заметки без места в сохранённом порядке — наверх, как свежие.
+      notes: sortBySavedOrder((notesRes.data || []).map(rowToNote), readJSON(noteOrderKey(user.id), null), -1),
       achievements: (achievementsRes.data || []).map((r) => r.achievement_id),
       folders: sortBySavedOrder(
         (foldersRes.data || []).map(rowToFolder),
@@ -446,7 +450,11 @@ export const useAppStore = create((set, get) => ({
 
   // ---------- Идеи ----------
   // Работают как setState: значение или функция (prev) => next. В базу уходит только разница.
-  setNotes: (valueOrFn) => get().setSimpleCollection('notes', 'notes', noteToRow, valueOrFn),
+  setNotes: (valueOrFn) => {
+    get().setSimpleCollection('notes', 'notes', noteToRow, valueOrFn);
+    const { user, isLocal, notes } = get();
+    if (user && !isLocal) writeJSON(noteOrderKey(user.id), notes.map((n) => n.id));
+  },
 
   setSimpleCollection: (key, table, toRow, valueOrFn) => {
     const prev = get()[key];
