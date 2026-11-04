@@ -21,7 +21,7 @@ export default function TaskTabs({ activeTab, onTabChange, tabs, counts }) {
               <span>{tab.label}</span>
               {count > 0 && (
                 <span className={`text-[10px] sm:text-xs px-1.5 py-0.5 rounded-full leading-none ${
-                  isActive ? 'bg-purple-600 text-white' : 'bg-gray-500/15 text-gray-600'
+                  isActive ? 'bg-brand-600 text-white' : 'bg-gray-500/15 text-gray-600'
                 }`}>
                   {count}
                 </span>

@@ -200,10 +200,10 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
                 onClick={() => handleCardClick(folder.id)}
                 className={`folder-card p-3 rounded-xl border select-none cursor-grab active:cursor-grabbing ${
                   draggedFolderId === folder.id
-                    ? 'opacity-40 scale-95 border-dashed border-purple-400 bg-purple-50/50 shadow-inner'
+                    ? 'opacity-40 scale-95 border-dashed border-brand-400 bg-brand-50/50 shadow-inner'
                     : dragOverFolderId === folder.id
-                    ? 'ring-2 ring-purple-500 scale-105 shadow-md bg-purple-100/70 border-purple-400'
-                    : 'bg-white/40 border-gray-300/30 hover:bg-white/60 hover:scale-105'
+                    ? 'ring-2 ring-brand-500 scale-105 shadow-md bg-brand-100/70 border-brand-400'
+                    : 'bg-white/40 border-gray-300/30 hover:bg-white/60'
                 }`}
                 title="Зажми и перетащи, чтобы поменять порядок"
               >
@@ -215,7 +215,7 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
                     {folder.name}
                   </span>
                   {itemsCount > 0 && (
-                    <span className="text-xs px-2 py-0.5 rounded-full font-semibold bg-purple-200/60 text-purple-700">
+                    <span className="text-xs px-2 py-0.5 rounded-full font-semibold bg-brand-200/60 text-brand-700">
                       {itemsCount}
                     </span>
                   )}
@@ -234,7 +234,7 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
 
       {/* Модалка создания новой папки (в Portal для глобального центрирования) */}
       {isAddingFolder && (
-        <Modal onClose={handleCancelFolder} label="Новая папка" className="bg-white/95 backdrop-blur-xl rounded-2xl p-6 shadow-2xl border border-purple-200/50 w-88 max-w-sm">
+        <Modal onClose={handleCancelFolder} label="Новая папка" className="bg-white/95 backdrop-blur-xl rounded-2xl p-6 shadow-2xl border border-brand-200/50 w-88 max-w-sm">
           <div className="flex items-center justify-between mb-4">
             <h4 className="text-lg font-bold text-gray-800">Новая папка</h4>
             <button
@@ -257,7 +257,7 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
                   onChange={(e) => setNewFolderIcon(extractSingleEmoji(e.target.value) || '📁')}
                   onFocus={(e) => e.target.select()}
                   placeholder="📁"
-                  className="w-14 h-14 text-center text-3xl border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white/90 cursor-pointer"
+                  className="w-14 h-14 text-center text-3xl border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white/90 cursor-pointer"
                   title="Нажми, чтобы сменить эмодзи"
                 />
                 <div className="text-xs text-gray-500 leading-relaxed">
@@ -274,7 +274,7 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
                     onClick={() => setNewFolderIcon(icon)}
                     className={`w-9 h-9 rounded-lg flex items-center justify-center text-xl transition-all ${
                       newFolderIcon === icon
-                        ? 'bg-purple-100 border-2 border-purple-500 scale-110 shadow-sm'
+                        ? 'bg-brand-100 border-2 border-brand-500 scale-110 shadow-sm'
                         : 'bg-white hover:bg-gray-100 border border-gray-200'
                     }`}
                   >
@@ -293,7 +293,7 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
                 onChange={handleNameChange}
                 maxLength={TITLE_MAX_LENGTH}
                 placeholder="Название папки"
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white text-sm"
+                className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white text-sm"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault();
@@ -321,7 +321,7 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
             <button
               type="button"
               onClick={handleCreateFolder}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-purple-600 text-white hover:bg-purple-700 text-sm font-semibold shadow-md transition-colors"
+              className="flex-1 px-4 py-2.5 rounded-xl bg-brand-600 text-white hover:bg-brand-700 text-sm font-semibold shadow-md transition-colors"
             >
               Создать
             </button>
@@ -333,7 +333,7 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
       <button 
         type="button"
         onClick={() => setIsAddingFolder(true)}
-        className="mt-4 p-3 rounded-2xl flex items-center justify-center gap-2.5 text-gray-700 hover:text-purple-700 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] shadow-sm hover:shadow-md flex-shrink-0 group relative overflow-hidden"
+        className="mt-4 p-3 rounded-2xl flex items-center justify-center gap-2.5 text-gray-700 hover:text-brand-700 transition-all duration-200 active:scale-[0.98] shadow-sm hover:shadow-md flex-shrink-0 group relative overflow-hidden"
         style={{
           background: 'rgba(255, 255, 255, 0.55)',
           border: '1px solid rgba(255, 255, 255, 0.8)',
@@ -347,7 +347,7 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
             background: 'linear-gradient(180deg, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0) 100%)',
           }}
         />
-        <div className="w-6 h-6 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 group-hover:bg-purple-600 group-hover:text-white transition-colors relative z-10">
+        <div className="w-6 h-6 rounded-full bg-brand-100 flex items-center justify-center text-brand-600 group-hover:bg-brand-600 group-hover:text-white transition-colors relative z-10">
           <IconPlus className="w-4 h-4 transition-transform duration-300 group-hover:rotate-90" />
         </div>
         <span className="text-xs font-semibold relative z-10">Добавить папку</span>

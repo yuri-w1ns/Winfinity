@@ -3,9 +3,10 @@ import { useAuth } from '../context/authContext';
 import { resetUserData, deleteAccount } from '../lib/resetData';
 import { supabase } from '../lib/supabaseClient';
 import { uploadImage, removeOwnImage, MAX_UPLOAD_BYTES, IMAGE_ACCEPT, isAllowedImage } from '../lib/imageUpload';
-import { DEFAULT_BACKGROUND, useAppStore } from '../store/useAppStore';
+import { DEFAULT_BACKGROUND, GRADIENT_BACKGROUND, useAppStore } from '../store/useAppStore';
 import Mascot, { MASCOT_NAME } from './onboarding/Mascot';
 import { getInitials } from '../utils/initials';
+import { ACCENTS, getAccent, setAccent } from '../lib/appearance';
 
 // У аккаунта картинки уходят файлами в Storage (см. imageUpload.js).
 // У гостя (или если Storage недоступен) — хранятся в профиле как data URL,
@@ -41,6 +42,8 @@ const Settings = ({
     setUserAvatar
 }) => {
     const { user, leaveDemo } = useAuth();
+    const [accent, setAccentState] = useState(getAccent);
+    const pickAccent = (id) => { setAccent(id); setAccentState(id); };
     const restartOnboarding = useAppStore((s) => s.restartOnboarding);
     const [profileName, setProfileName] = useState(userName || userStats?.name || '');
     const [savedNotice, setSavedNotice] = useState(false);
@@ -131,10 +134,11 @@ const Settings = ({
     };
 
     const presetBackgrounds = [
+        { id: 0, url: DEFAULT_BACKGROUND, thumb: '/bg/marble-thumb-v1.webp', name: 'Мрамор' },
         { id: 1, url: '/bg/bg_1.jpg', name: 'Космос 1' },
         { id: 2, url: '/bg/bg_2.jpg', name: 'Космос 2' },
         { id: 3, url: '/bg/bg_4.jpg', name: 'Космос 3' },
-        { id: 4, url: DEFAULT_BACKGROUND, name: 'Градиент' },
+        { id: 4, url: GRADIENT_BACKGROUND, name: 'Градиент' },
     ];
 
 
@@ -180,7 +184,7 @@ const Settings = ({
                             {/* Current Avatar */}
                             <div className="flex-shrink-0">
                                 <div className="relative group" style={{ width: '112px', height: '112px' }}>
-                                    <div className="w-full h-full rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center border-4 border-white shadow-lg overflow-hidden">
+                                    <div className="w-full h-full rounded-full bg-brand-400 flex items-center justify-center border-4 border-white shadow-lg overflow-hidden">
                                         {userAvatar ? (
                                             <img
                                                 src={userAvatar}
@@ -235,9 +239,9 @@ const Settings = ({
                                         <button type="button"
                                             key={index}
                                             onClick={() => setUserAvatar(avatar)}
-                                            className={`aspect-square rounded-2xl overflow-hidden border-2 transition-all hover:scale-105 ${userAvatar === avatar
-                                                ? 'border-purple-400 shadow-lg shadow-purple-200'
-                                                : 'border-gray-200 hover:border-purple-300'
+                                            className={`aspect-square rounded-2xl overflow-hidden border-2 transition-all ${userAvatar === avatar
+                                                ? 'border-brand-400 shadow-lg shadow-brand-200'
+                                                : 'border-gray-200 hover:border-brand-300'
                                                 }`}
                                             style={{
                                                 animation: `iconFadeIn 0.3s ease-out ${index * 0.05}s both`
@@ -261,7 +265,7 @@ const Settings = ({
                             <label className="text-sm font-medium text-gray-600 block mb-2">Имя</label>
                             <input
                                 type="text"
-                                className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-300 focus:bg-white transition-all placeholder:text-gray-400"
+                                className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-brand-300 focus:bg-white transition-all placeholder:text-gray-400"
                                 value={profileName}
                                 onChange={(e) => setProfileName(e.target.value)}
                                 placeholder="Твоё имя"
@@ -269,12 +273,12 @@ const Settings = ({
                             />
                         </div>
                         {user?.isDemo ? (
-                            <div className="p-4 rounded-xl bg-purple-50 border border-purple-100">
+                            <div className="p-4 rounded-xl bg-brand-50 border border-brand-100">
                                 <p className="text-sm text-gray-700">Ты в демо-режиме: всё хранится только в этом браузере.</p>
                                 {supabase && (
                                     <button type="button"
                                         onClick={() => leaveDemo('signup')}
-                                        className="mt-3 px-4 py-2.5 rounded-xl bg-purple-600 text-white text-sm font-semibold hover:bg-purple-700 transition-colors"
+                                        className="mt-3 px-4 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 transition-colors"
                                     >
                                         Создать аккаунт
                                     </button>
@@ -301,7 +305,7 @@ const Settings = ({
 
                         <button type="button"
                             onClick={handleSaveProfile}
-                            className="w-full py-3 bg-gradient-to-r from-purple-200 to-purple-300 hover:from-purple-300 hover:to-purple-400 text-purple-700 font-medium text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md active:scale-[0.99]"
+                            className="w-full py-3 bg-brand-200 hover:bg-brand-300 text-brand-700 font-medium text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md active:scale-[0.99]"
                         >
                             Сохранить профиль
                         </button>
@@ -320,10 +324,24 @@ const Settings = ({
                         padding: '32px',
                     }}
                 >
-                    <h3 className="text-lg font-semibold text-gray-700 mb-6 flex items-center gap-2">
-                        <span>🖼️</span>
-                        Фон приложения
-                    </h3>
+                    <h3 className="text-lg font-semibold text-gray-700 mb-4">Цвет акцента</h3>
+                    <div className="flex flex-wrap gap-2 mb-2" role="radiogroup" aria-label="Цвет акцента">
+                        {ACCENTS.map((a) => (
+                            <button type="button"
+                                key={a.id}
+                                role="radio"
+                                aria-checked={accent === a.id}
+                                onClick={() => pickAccent(a.id)}
+                                className={`flex items-center gap-2 pl-2 pr-4 py-2 rounded-xl border-2 text-sm font-medium transition-colors ${accent === a.id ? 'border-brand-500 bg-brand-50 text-brand-800' : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'}`}
+                            >
+                                <span className="w-6 h-6 rounded-lg" style={{ background: a.swatch }} aria-hidden="true" />
+                                {a.label}
+                            </button>
+                        ))}
+                    </div>
+                    <p className="text-[11px] text-gray-400 mb-8">Запоминается на этом устройстве.</p>
+
+                    <h3 className="text-lg font-semibold text-gray-700 mb-6">Фон приложения</h3>
 
                     {/* Upload Custom Image */}
                     <div className="mb-6">
@@ -341,12 +359,12 @@ const Settings = ({
                             />
                             <label
                                 htmlFor="bg-upload"
-                                className="flex items-center justify-center gap-3 w-full py-4 px-4 bg-gray-50 border-2 border-dashed border-gray-300 hover:border-purple-400 rounded-xl cursor-pointer transition-all group"
+                                className="flex items-center justify-center gap-3 w-full py-4 px-4 bg-gray-50 border-2 border-dashed border-gray-300 hover:border-brand-400 rounded-xl cursor-pointer transition-all group"
                             >
-                                <svg className="w-6 h-6 text-gray-400 group-hover:text-purple-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg className="w-6 h-6 text-gray-400 group-hover:text-brand-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                                 </svg>
-                                <span className="text-sm text-gray-600 group-hover:text-purple-600 font-medium">
+                                <span className="text-sm text-gray-600 group-hover:text-brand-600 font-medium">
                                     Выбери файл или перетащи сюда
                                 </span>
                             </label>
@@ -358,19 +376,20 @@ const Settings = ({
                         <label className="text-sm font-medium text-gray-600 block mb-3">
                             Готовые фоны
                         </label>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
                             {presetBackgrounds.map(bg => (
                                 <button type="button"
                                     key={bg.id}
                                     className={`aspect-video rounded-xl overflow-hidden border-2 transition-all ${backgroundImage === bg.url
-                                        ? 'border-purple-400 shadow-lg shadow-purple-200'
-                                        : 'border-gray-200 hover:border-purple-300'
+                                        ? 'border-brand-400 shadow-lg shadow-brand-200'
+                                        : 'border-gray-200 hover:border-brand-300'
                                         }`}
                                     onClick={() => setBackgroundImage(bg.url)}
                                 >
                                     <img
-                                        src={bg.url}
+                                        src={bg.thumb || bg.url}
                                         alt={bg.name}
+                                        loading="lazy"
                                         className="w-full h-full object-cover"
                                     />
                                 </button>
@@ -385,7 +404,7 @@ const Settings = ({
                         </label>
                         <input
                             type="text"
-                            className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-300 focus:bg-white transition-all placeholder:text-gray-400"
+                            className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-brand-300 focus:bg-white transition-all placeholder:text-gray-400"
                             placeholder="https://example.com/image.jpg"
                             value={bgUrlInput}
                             onChange={(e) => setBgUrlInput(e.target.value)}
@@ -405,7 +424,7 @@ const Settings = ({
                     <button
                         type="button"
                         onClick={restartOnboarding}
-                        className="px-4 py-2.5 rounded-xl text-sm font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 transition-colors"
+                        className="px-4 py-2.5 rounded-xl text-sm font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 transition-colors"
                     >
                         Пройти гид
                     </button>

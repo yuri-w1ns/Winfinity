@@ -36,7 +36,7 @@ export default function DailyQuests() {
         <span className="text-base leading-none">⚔️</span>
         <span className="flex-1 min-w-0 truncate font-medium text-gray-700">Квесты дня</span>
         <span className="text-xs font-semibold text-gray-500 tabular-nums">{doneCount}/{quests.length}</span>
-        <span className="text-xs font-semibold text-purple-600">бонус +{QUEST_ALL_BONUS_XP} XP</span>
+        <span className="text-xs font-semibold text-brand-600">бонус +{QUEST_ALL_BONUS_XP} XP</span>
         <span className="text-gray-400" aria-hidden="true">▾</span>
       </button>
     );
@@ -95,7 +95,7 @@ export default function DailyQuests() {
                 aria-pressed={done}
               >
                 <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
-                  done ? 'bg-purple-500 border-purple-500' : 'border-gray-300'
+                  done ? 'bg-brand-500 border-brand-500' : 'border-gray-300'
                 }`}>
                   {done && <IconCheck className="w-3 h-3 text-white" />}
                 </span>

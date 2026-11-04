@@ -69,8 +69,8 @@ const Ideas = () => {
               className="card-animation w-full flex sm:flex-col items-center sm:justify-center gap-3 p-4 sm:p-6 min-h-14 sm:min-h-[220px] text-left sm:text-center bg-white/75 border border-white/80 rounded-2xl sm:rounded-3xl shadow-[0_8px_32px_rgba(0,0,0,0.08)] transition-[transform,box-shadow] duration-300 mouse:hover:-translate-y-1 mouse:hover:shadow-[0_12px_48px_rgba(0,0,0,0.12)]"
               onClick={() => setIsCreatingNote(true)}
             >
-                <span className="w-10 h-10 sm:w-16 sm:h-16 flex-shrink-0 rounded-full bg-purple-100 flex items-center justify-center">
-                  <svg className="w-5 h-5 sm:w-8 sm:h-8 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <span className="w-10 h-10 sm:w-16 sm:h-16 flex-shrink-0 rounded-full bg-brand-100 flex items-center justify-center">
+                  <svg className="w-5 h-5 sm:w-8 sm:h-8 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                   </svg>
                 </span>
@@ -103,7 +103,7 @@ const Ideas = () => {
                 <button type="button" 
                   onClick={addNote}
                   disabled={!newNote.title.trim() || !newNote.content.trim()}
-                  className="flex-1 py-2.5 bg-gradient-to-r from-purple-200 to-purple-300 hover:from-purple-300 hover:to-purple-400 disabled:from-gray-100 disabled:to-gray-100 disabled:text-gray-300 text-purple-700 font-medium text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md disabled:shadow-none"
+                  className="flex-1 py-2.5 bg-brand-200 hover:bg-brand-300 disabled:bg-gray-100 disabled:text-gray-300 text-brand-700 font-medium text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md disabled:shadow-none"
                 >
                   Сохранить
                 </button>
@@ -148,7 +148,7 @@ const Ideas = () => {
                   <div className="flex gap-2 mt-4">
                     <button type="button" 
                       onClick={saveEdit}
-                      className="flex-1 py-2 text-sm font-medium bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200 transition-all"
+                      className="flex-1 py-2 text-sm font-medium bg-brand-100 text-brand-600 rounded-lg hover:bg-brand-200 transition-all"
                     >
                       Сохранить
                     </button>
@@ -167,7 +167,7 @@ const Ideas = () => {
                   <div className="absolute top-2 right-2 sm:top-4 sm:right-4 flex gap-1 mouse:opacity-0 mouse:group-hover:opacity-100 transition-opacity">
                     <button type="button" 
                       onClick={() => startEditing(note)}
-                      className="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-purple-500 hover:bg-purple-50 rounded-lg transition-all"
+                      className="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-brand-500 hover:bg-brand-50 rounded-lg transition-all"
                       title="Редактировать"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

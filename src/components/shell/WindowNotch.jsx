@@ -66,7 +66,7 @@ export default function WindowNotch({ onSignOut }) {
 
       {/* Надпись в чёлке */}
       <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-3" style={{ top: HEIGHT / 2 - 12, height: 24 }}>
-        <span className="w-2 h-2 rounded-full bg-tiffany shadow-[0_0_8px_rgba(10,186,181,0.9)]" />
+        <span className="w-2 h-2 rounded-full bg-brand-500" />
         <span className="text-base font-semibold tracking-[0.2em] text-gray-700">WINFINITY</span>
       </div>
     </div>

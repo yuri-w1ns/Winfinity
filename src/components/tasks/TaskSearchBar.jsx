@@ -9,7 +9,7 @@ export default function TaskSearchBar({ searchQuery, onSearchChange, placeholder
       <div className="max-w-3xl mx-auto flex items-center gap-2.5 sm:gap-3">
         <div
           className={`relative flex items-center flex-1 h-[48px] sm:h-[60px] px-4 sm:px-6 gap-2 sm:gap-3 rounded-full overflow-hidden transition-all duration-300 ${
-            isSearchFocused ? 'ring-2 ring-purple-300/50' : ''
+            isSearchFocused ? 'ring-2 ring-brand-300/50' : ''
           }`}
           style={{
             background: 'rgba(255, 255, 255, 0.55)',
@@ -45,7 +45,7 @@ export default function TaskSearchBar({ searchQuery, onSearchChange, placeholder
           onClick={onOpenCreate}
           data-guide="add"
           aria-label="Создать"
-          className="relative w-[48px] h-[48px] sm:w-[60px] sm:h-[60px] rounded-full flex items-center justify-center bg-gradient-to-br from-purple-500 to-fuchsia-500 text-white shadow-lg shadow-purple-500/30 hover:scale-105 active:scale-95 transition-all duration-200 flex-shrink-0 group"
+          className="relative w-[48px] h-[48px] sm:w-[60px] sm:h-[60px] rounded-full flex items-center justify-center bg-brand-500 text-white shadow-lg shadow-brand-500/30 active:scale-95 transition-all duration-200 flex-shrink-0 group"
           title="Добавить"
         >
           {/* Главное действие на экране — поэтому яркая кнопка, а не стеклянная */}

@@ -32,7 +32,7 @@ export default function AwayReport() {
         type="button"
         onClick={dismiss}
         autoFocus
-        className="w-full mt-5 px-4 py-2.5 rounded-xl bg-purple-600 text-white font-semibold hover:bg-purple-700 transition-colors"
+        className="w-full mt-5 px-4 py-2.5 rounded-xl bg-brand-600 text-white font-semibold hover:bg-brand-700 transition-colors"
       >
         Понятно, погнали
       </button>

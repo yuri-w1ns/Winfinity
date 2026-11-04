@@ -256,7 +256,7 @@
   width: 7px;
   height: 7px;
   border-radius: 9999px;
-  background: #a855f7;
+  background: rgb(var(--brand-500));
   animation: typing-bounce 1s infinite ease-in-out;
 }
 @keyframes typing-bounce {

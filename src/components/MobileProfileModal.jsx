@@ -39,7 +39,7 @@ export default function MobileProfileModal({
       {/* Avatar & Level */}
       <div className="flex flex-col items-center mb-6">
         <div className="relative">
-          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center border-4 border-white shadow-xl overflow-hidden">
+          <div className="w-24 h-24 rounded-full bg-brand-400 flex items-center justify-center border-4 border-white shadow-xl overflow-hidden">
             {userAvatar ? (
               <img
                 src={userAvatar}
@@ -60,7 +60,7 @@ export default function MobileProfileModal({
         </div>
 
         <h3 className="text-xl font-bold text-gray-800 mt-3">{userStats?.name || 'Пользователь'}</h3>
-        <span className="text-xs text-purple-600 font-semibold px-2.5 py-0.5 bg-purple-50 rounded-full border border-purple-200/60 mt-1">
+        <span className="text-xs text-brand-600 font-semibold px-2.5 py-0.5 bg-brand-50 rounded-full border border-brand-200/60 mt-1">
           {userStats?.title || 'Новичок'}
         </span>
       </div>

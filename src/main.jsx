@@ -6,6 +6,10 @@ import './styles/animations.css'
 import App from './App.jsx'
 import { AuthProvider } from './context/AuthProvider.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
+import { applyAccent } from './lib/appearance'
+
+// Цвет акцента из настроек — до рендера, без вспышки.
+applyAccent()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

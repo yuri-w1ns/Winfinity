@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -10,8 +10,35 @@
   box-sizing: border-box;
 }
 
+/* Акцент: бирюза по умолчанию, «свой фиолетовый» — в настройках.
+   Числа — R G B, чтобы Tailwind мог добавлять прозрачность (bg-brand-500/20). */
+:root {
+  --brand-50: 240 252 251;
+  --brand-100: 218 247 245;
+  --brand-200: 179 238 235;
+  --brand-300: 127 224 220;
+  --brand-400: 60 207 202;
+  --brand-500: 10 186 181;
+  --brand-600: 8 127 123;
+  --brand-700: 10 103 100;
+  --brand-800: 13 82 80;
+  --brand-900: 15 67 65;
+}
+:root[data-accent='violet'] {
+  --brand-50: 244 241 255;
+  --brand-100: 235 229 255;
+  --brand-200: 215 204 255;
+  --brand-300: 185 166 255;
+  --brand-400: 146 119 245;
+  --brand-500: 109 79 224;
+  --brand-600: 81 53 201;
+  --brand-700: 67 41 168;
+  --brand-800: 55 35 134;
+  --brand-900: 45 31 107;
+}
+
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Onest', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
