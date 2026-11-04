@@ -95,11 +95,7 @@ export default function AchievementsView({ states = [] }) {
     <div className="flex-1 h-full overflow-y-auto p-3 sm:p-6 custom-scrollbar">
       <div className="max-w-3xl mx-auto space-y-4 pb-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl sm:text-2xl font-semibold text-gray-700 flex items-center gap-2">
-            <span className="text-2xl sm:text-3xl">📜</span>
-            Журнал героя
-            <span className="text-base font-medium text-gray-500">· {gotTiers} из {totalTiers}</span>
-          </h2>
+          <p className="text-sm font-medium text-gray-500">Получено {gotTiers} из {totalTiers}</p>
           <div className="flex gap-1 p-1 rounded-xl bg-white/60" role="tablist" aria-label="Фильтр">
             {FILTERS.map((f) => (
               <button

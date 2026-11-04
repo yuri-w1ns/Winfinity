@@ -2,6 +2,7 @@ import { useState, useEffect, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './context/authContext';
 import AuthScreen from './components/AuthScreen';
+import { sectionTitle } from './lib/sections';
 import PrivacyPage from './components/PrivacyPage';
 import Sidebar from './components/Sidebar';
 import MainContent from './components/MainContent';
@@ -178,7 +179,7 @@ function AppShell() {
           сайдбар и контент поверх него только чуть подкрашены. Раньше у каждой
           части был свой blur, и фон «преломлялся» тремя разными полосами. */}
       <div className="relative z-10 w-full h-[100dvh] md:w-[94vw] md:h-[90vh] lg:w-[90vw] lg:h-[85vh] md:max-w-[1400px] md:rounded-[32px] md:shadow-2xl flex flex-col overflow-hidden bg-white/25 backdrop-blur-[24px] backdrop-saturate-[160%] md:border md:border-white/30">
-        <WindowNotch onSignOut={confirmSignOut} />
+        <WindowNotch onSignOut={confirmSignOut} title={sectionTitle(location.pathname)} />
         <div className="h-full flex flex-col overflow-hidden">
           {/* Место под полосу шапки; сама «чёлка» нарисована поверх (WindowNotch) */}
           <div className="hidden md:block flex-shrink-0" style={{ height: NOTCH_BAND_HEIGHT }} />
@@ -206,9 +207,14 @@ function AppShell() {
               </span>
             </button>
 
-            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/60 shadow-xs border border-white/60">
-              <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />
-              <span className="text-xs font-semibold tracking-[0.15em] text-gray-700">WINFINITY</span>
+            <div className="flex flex-col items-center px-3.5 py-1 rounded-2xl bg-white/60 shadow-xs border border-white/60">
+              <div className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />
+                <span className="text-xs font-semibold tracking-[0.15em] text-gray-700">WINFINITY</span>
+              </div>
+              <span key={location.pathname} className="text-[11px] leading-tight font-semibold text-brand-700 animate-fade-in whitespace-nowrap">
+                {sectionTitle(location.pathname)}
+              </span>
             </div>
 
             {showRightPanel ? (
@@ -241,8 +247,10 @@ function AppShell() {
               onViewChange={handleViewChange}
             />
 
-            {/* md:pt-9 — отступ под «чёлку», чтобы она не наезжала на табы и заголовки */}
-            <div className="flex-1 flex overflow-hidden md:pt-9">
+            {/* md:pt-14 — отступ под «чёлку», чтобы она не наезжала на табы.
+                Справа — такой же отступ, как ширина сайдбара (если хватает места),
+                чтобы контент стоял по центру окна, а не по центру того, что осталось. */}
+            <div className="flex-1 flex overflow-hidden md:pt-14 relative md:pr-[min(80px,max(0px,calc(100%_-_80px_-_780px)))] md:peer-data-[expanded=true]:pr-[min(256px,max(0px,calc(100%_-_256px_-_780px)))] transition-[padding] duration-300">
               <div key={location.pathname} className="flex-1 flex animate-fade-in overflow-hidden">
                 <Suspense fallback={<div className="flex-1" />}>
                   {content}
@@ -252,7 +260,7 @@ function AppShell() {
               {/* Desktop Right Panel */}
               {showRightPanel && (
                 <div
-                  className="hidden md:flex relative h-full"
+                  className="hidden md:flex absolute right-0 top-0 bottom-0 z-20"
                   onMouseEnter={handleRightPanelEnter}
                   onMouseLeave={handleRightPanelLeave}
                 >

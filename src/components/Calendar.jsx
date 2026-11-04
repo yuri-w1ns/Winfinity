@@ -423,7 +423,7 @@ const Calendar = () => {
               onMouseDown={(e) => e.preventDefault()}
               onClick={addEvent}
               disabled={!newEventText.trim()}
-              className="w-full py-3 bg-brand-200 hover:bg-brand-300 disabled:bg-gray-100 disabled:text-gray-300 text-brand-700 font-medium text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md disabled:shadow-none"
+              className="w-full py-3 bg-brand-600 hover:bg-brand-700 disabled:bg-gray-200 disabled:text-gray-400 text-white font-semibold text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md disabled:shadow-none"
             >
               Добавить задачу
             </button>

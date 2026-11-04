@@ -7,7 +7,7 @@
 // Цвет один на всю фигуру, поэтому стыков между полосой и чёлкой не видно.
 
 const BAND = 28; // высота полосы, px
-const HEIGHT = 66; // высота чёлки вместе с полосой
+const HEIGHT = 80; // высота чёлки вместе с полосой
 const BODY = 212; // ширина нижней части чёлки
 const SHOULDER = 16; // радиус вогнутого «плеча», где полоса переходит в чёлку
 const CORNER = 22; // радиус нижних углов
@@ -39,7 +39,7 @@ const maskStyle = {
 
 export const NOTCH_BAND_HEIGHT = BAND;
 
-export default function WindowNotch({ onSignOut }) {
+export default function WindowNotch({ onSignOut, title }) {
   return (
     <div className="hidden md:block absolute inset-x-0 top-0 z-30 pointer-events-none">
       {/* Мягкая тень вокруг фигуры. filter висит на обёртке: на самом
@@ -65,9 +65,15 @@ export default function WindowNotch({ onSignOut }) {
       </div>
 
       {/* Надпись в чёлке */}
-      <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-3" style={{ top: HEIGHT / 2 - 12, height: 24 }}>
-        <span className="w-2 h-2 rounded-full bg-brand-500" />
-        <span className="text-base font-semibold tracking-[0.2em] text-gray-700">WINFINITY</span>
+      {/* Надпись в чёлке и под ней — где мы сейчас */}
+      <div className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center" style={{ top: BAND - 18 }}>
+        <div className="flex items-center gap-2.5 h-6">
+          <span className="w-2 h-2 rounded-full bg-brand-500" />
+          <span className="text-[15px] font-semibold tracking-[0.2em] text-gray-700">WINFINITY</span>
+        </div>
+        {title && (
+          <span key={title} className="mt-1 text-xs font-semibold text-brand-700 animate-fade-in whitespace-nowrap">{title}</span>
+        )}
       </div>
     </div>
   );

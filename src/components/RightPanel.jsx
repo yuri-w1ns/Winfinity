@@ -166,7 +166,7 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
   }, [tasks, goals]);
 
   return (
-    <div className="w-full md:w-48 border-l border-gray-300/30 flex flex-col p-4 bg-white/30 md:bg-white/10 overflow-hidden h-full">
+    <div className="w-full md:w-48 border-l border-gray-300/30 flex flex-col p-4 bg-white/30 md:bg-white/75 md:backdrop-blur-xl md:shadow-xl overflow-hidden h-full">
       <div className="flex items-center justify-between mb-3 flex-shrink-0">
         <h3 className="text-xs font-bold text-gray-700/90 uppercase tracking-wider drop-shadow-sm">
           Папки
