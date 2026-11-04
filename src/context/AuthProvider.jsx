@@ -15,6 +15,8 @@ export function AuthProvider({ children }) {
   const [demoUser, setDemoUser] = useState(() => readJSON(DEMO_USER_KEY, null));
   // Пришёл по ссылке «сбросить пароль» из письма: сначала просим новый пароль.
   const [recovery, setRecovery] = useState(false);
+  // С какого экрана открыть форму входа, когда гость сам захотел аккаунт.
+  const [authIntent, setAuthIntent] = useState(null);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
@@ -68,11 +70,18 @@ export function AuthProvider({ children }) {
       }
       return supabase ? supabase.auth.signOut() : Promise.resolve();
     },
+    authIntent,
+    // Гость нажал «Создать аккаунт»: выходим из демо сразу на регистрацию.
+    leaveDemo: (mode = 'signup') => {
+      localStorage.removeItem(DEMO_USER_KEY);
+      setAuthIntent(mode);
+      setDemoUser(null);
+    },
     enterDemoMode: () => {
       localStorage.setItem(DEMO_USER_KEY, JSON.stringify(GUEST));
       setDemoUser(GUEST);
     },
-  }), [session, currentUser, loading, demoUser, recovery]);
+  }), [session, currentUser, loading, demoUser, recovery, authIntent]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
