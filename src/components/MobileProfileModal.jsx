@@ -68,7 +68,7 @@ export default function MobileProfileModal({
       {/* Character RPG Stats */}
       <div className="mb-6 p-4 rounded-2xl bg-gray-50/80 border border-gray-200/60">
         <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">
-          ⚔️ Характеристики
+          Характеристики
         </h4>
         <StatBars userStats={userStats} />
       </div>

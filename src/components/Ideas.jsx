@@ -50,13 +50,6 @@ const Ideas = () => {
     <div className="flex-1 overflow-y-auto p-3 sm:p-6 custom-scrollbar">
       <div className="w-full max-w-6xl mx-auto">
         
-        {/* Header */}
-        <div className="flex items-center justify-between mb-4 sm:mb-8">
-          <h2 className="text-xl sm:text-2xl font-semibold text-gray-700 flex items-center gap-2 sm:gap-3">
-            <span className="text-2xl sm:text-3xl">💡</span>
-            Идеи и заметки
-          </h2>
-        </div>
 
         {/* Cards Grid */}
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3 sm:gap-6">
@@ -103,7 +96,7 @@ const Ideas = () => {
                 <button type="button" 
                   onClick={addNote}
                   disabled={!newNote.title.trim() || !newNote.content.trim()}
-                  className="flex-1 py-2.5 bg-brand-200 hover:bg-brand-300 disabled:bg-gray-100 disabled:text-gray-300 text-brand-700 font-medium text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md disabled:shadow-none"
+                  className="flex-1 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:bg-gray-200 disabled:text-gray-400 text-white font-semibold text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md disabled:shadow-none"
                 >
                   Сохранить
                 </button>
