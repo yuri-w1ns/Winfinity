@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import StatBars from './StatBars';
 import { getInitials } from '../utils/initials';
+import { plural } from '../lib/plural';
 import {
   IconHome,
   IconTimer,
@@ -109,7 +110,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
 
             {/* Level Badge - теперь динамический */}
             <div className="-mt-4 bg-gradient-to-b from-amber-400 to-amber-500 text-white text-xs font-bold w-12 h-12 rounded-full shadow-lg border-2 border-white/60 flex flex-col items-center justify-center z-10">
-              <span className="leading-none text-[10px]">LVL</span>
+              <span className="leading-none text-[10px]">УР.</span>
               <span className="leading-none text-sm font-extrabold">{userStats.level || 1}</span>
             </div>
 
@@ -152,7 +153,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
               <div>
                 <div className="flex justify-between text-xs text-gray-600 mb-1">
                   <span>🔥 Серия</span>
-                  <span className="font-medium">{Math.floor(userStats.weekStreak)} дней</span>
+                  <span className="font-medium">{Math.floor(userStats.weekStreak)} {plural(Math.floor(userStats.weekStreak), 'день', 'дня', 'дней')}</span>
                 </div>
                 <div className="h-2 bg-gray-200/50 rounded-full overflow-hidden">
                   <div

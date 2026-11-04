@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 const NotificationToast = ({ achievement, onClose }) => {
     useEffect(() => {
         if (achievement) {
-            const timer = setTimeout(onClose, 5000);
+            const timer = setTimeout(onClose, 4000);
             return () => clearTimeout(timer);
         }
     }, [achievement, onClose]);
@@ -11,7 +11,7 @@ const NotificationToast = ({ achievement, onClose }) => {
     if (!achievement) return null;
 
     return (
-        <div className="fixed z-[10001] left-3 right-3 top-[calc(env(safe-area-inset-top)+64px)] md:left-auto md:top-auto md:right-8 md:bottom-8 animate-slide-in-right">
+        <div className="fixed z-[10001] left-3 right-3 bottom-[calc(env(safe-area-inset-bottom)+92px)] md:left-auto md:right-8 md:bottom-8 animate-slide-in-right">
             <div className="relative overflow-hidden rounded-2xl bg-white/90 backdrop-blur-xl border border-white shadow-[0_12px_40px_rgba(124,58,237,0.18)] p-4 flex items-center gap-4 w-full md:w-auto md:min-w-[320px] md:max-w-sm">
 
                 {/* Shine effect */}

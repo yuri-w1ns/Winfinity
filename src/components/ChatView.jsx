@@ -8,6 +8,7 @@ import { createId } from '../utils/id';
 import { sizeForXP } from '../lib/gameRules';
 import { createItem } from '../lib/itemLogic';
 import Mascot from './onboarding/Mascot';
+import { useAuth } from '../context/authContext';
 
 const QUICK_PROMPTS = ['Дай задания на сегодня', 'Что у меня проседает?', 'Разбери мою неделю'];
 
@@ -26,6 +27,7 @@ const errorText = (code) => ERROR_TEXT[code] || 'Не получилось по�
 const cardStyle = { background: 'rgba(255, 255, 255, 0.7)' };
 
 export default function ChatView() {
+  const { leaveDemo } = useAuth();
   const { isLocal, user, userName, totalXP, tasks, goals, completions, moods, setItems } = useAppStore(
     useShallow((s) => ({
       isLocal: s.isLocal, user: s.user, userName: s.userName, totalXP: s.totalXP,
@@ -133,8 +135,29 @@ export default function ChatView() {
         <div className="p-5 rounded-2xl border border-white/80 shadow-[0_4px_16px_rgba(0,0,0,0.05)]" style={cardStyle}>
           <p className="text-gray-700">
             Наставник смотрит на твои задачи, привычки и настроение и подсказывает, что делать сегодня.
-            Он работает только с аккаунтом: войди через почту, чтобы переписка сохранялась.
+            Он работает только с аккаунтом, чтобы переписка сохранялась.
           </p>
+          {user?.isDemo && supabase && (
+            <>
+              <div className="flex flex-wrap gap-2 mt-4">
+                <button
+                  type="button"
+                  onClick={() => leaveDemo('signup')}
+                  className="px-4 py-2.5 rounded-xl bg-purple-600 text-white text-sm font-semibold hover:bg-purple-700 transition-colors"
+                >
+                  Создать аккаунт
+                </button>
+                <button
+                  type="button"
+                  onClick={() => leaveDemo('signin')}
+                  className="px-4 py-2.5 rounded-xl bg-white text-gray-700 text-sm font-semibold border border-gray-200 hover:bg-gray-50 transition-colors"
+                >
+                  У меня есть аккаунт
+                </button>
+              </div>
+              <p className="text-xs text-gray-400 mt-2">Задачи из демо-режима в аккаунт пока не переносятся.</p>
+            </>
+          )}
         </div>
       </div>
     );
