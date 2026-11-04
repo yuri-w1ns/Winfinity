@@ -31,7 +31,7 @@ const readImageFile = (file, maxBytes, onLoad) => {
 };
 
 const Settings = ({
-    onClose,
+
     userStats,
     userName,
     setUserName,
@@ -146,23 +146,6 @@ const Settings = ({
 
     return (
         <div className="flex-1 flex flex-col p-3 sm:p-6 overflow-y-auto custom-scrollbar">
-
-            {/* Header with Close Button */}
-            <div className="flex items-center justify-between mb-4 sm:mb-8">
-                <h2 className="text-xl sm:text-2xl font-semibold text-gray-700 flex items-center gap-2.5 sm:gap-3">
-                    <span className="text-2xl sm:text-3xl">⚙️</span>
-                    Настройки
-                </h2>
-                <button type="button"
-                    onClick={onClose}
-                    className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-full hover:bg-red-100 transition-all text-red-400 hover:text-red-600"
-                    title="Закрыть"
-                >
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
 
             <div className="max-w-4xl mx-auto w-full space-y-4 sm:space-y-6">
 
@@ -307,7 +290,7 @@ const Settings = ({
 
                         <button type="button"
                             onClick={handleSaveProfile}
-                            className="w-full py-3 bg-brand-200 hover:bg-brand-300 text-brand-700 font-medium text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md active:scale-[0.99]"
+                            className="w-full py-3 bg-brand-600 hover:bg-brand-700 disabled:bg-gray-200 disabled:text-gray-400 text-white font-semibold text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md active:scale-[0.99]"
                         >
                             Сохранить профиль
                         </button>

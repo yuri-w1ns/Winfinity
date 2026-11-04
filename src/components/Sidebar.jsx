@@ -64,8 +64,9 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
 
   return (
     <div
+      data-expanded={isExpanded}
       className={`
-        hidden md:flex relative border-r border-gray-300/30 flex-col
+        peer hidden md:flex relative border-r border-gray-300/30 flex-col
         transition-all duration-300 ease-in-out bg-white/10 overflow-hidden flex-shrink-0
         ${isExpanded ? 'w-64 p-4' : 'w-20 p-3'}
       `}
@@ -121,7 +122,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
           {/* Character Stats */}
           <div className="mb-4" data-guide="stats">
             <h4 className="text-xs font-medium text-gray-500 mb-3 uppercase tracking-wider text-center">
-              ⚔️ Характеристики
+              Характеристики
             </h4>
 
             <StatBars userStats={userStats} />
@@ -133,7 +134,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
           {/* Progress Stats */}
           <div className="mb-4">
             <h4 className="text-xs font-medium text-gray-500 mb-3 uppercase tracking-wider text-center">
-              📊 Прогресс
+              Прогресс
             </h4>
 
             <div className="space-y-3">

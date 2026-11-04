@@ -95,11 +95,7 @@ export default function AnalyticsView() {
   return (
     <div className="flex-1 h-full overflow-y-auto p-3 sm:p-6 custom-scrollbar">
       <div className="max-w-4xl mx-auto space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl sm:text-2xl font-semibold text-gray-700 flex items-center gap-2">
-            <span className="text-2xl sm:text-3xl">📊</span>
-            Аналитика
-          </h2>
+        <div className="flex flex-wrap items-center justify-end gap-3">
           <div className="flex gap-1 p-1 rounded-2xl bg-white/70 border border-white/80 shadow-sm" role="tablist" aria-label="Период">
             {PERIODS.map((p) => (
               <button
