@@ -132,8 +132,8 @@ const Calendar = () => {
         <div 
           className="flex-1 flex flex-col p-4 sm:p-8 rounded-3xl"
           style={{
-            background: 'rgba(255, 255, 255, 0.75)',
-            border: '1px solid rgba(255, 255, 255, 0.8)',
+            background: 'rgb(var(--white) / 0.75)',
+            border: '1px solid rgb(var(--white) / 0.8)',
             boxShadow: '0 8px 32px rgba(0, 0, 0, 0.08)',
             overflow: 'hidden',
           }}
@@ -268,8 +268,8 @@ const Calendar = () => {
         <div 
           className="w-full lg:w-80 flex flex-col p-4 sm:p-8 rounded-3xl flex-shrink-0 lg:min-h-0"
           style={{
-            background: 'rgba(255, 255, 255, 0.85)',
-            border: '1px solid rgba(255, 255, 255, 0.9)',
+            background: 'rgb(var(--white) / 0.85)',
+            border: '1px solid rgb(var(--white) / 0.9)',
             boxShadow: '0 8px 32px rgba(0, 0, 0, 0.08)',
             overflow: 'hidden',
           }}

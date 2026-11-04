@@ -48,7 +48,7 @@ export default function BarChart({ data, height = 140, color = 'rgb(var(--brand-
       </div>
       {hover !== null && (
         <div
-          className="absolute -top-2 px-2 py-1 rounded-lg bg-gray-800 text-white text-xs whitespace-nowrap pointer-events-none shadow-lg z-10"
+          className="absolute -top-2 px-2 py-1 rounded-lg bg-slate-800 text-white text-xs whitespace-nowrap pointer-events-none shadow-lg z-10"
           style={{ left: `${((hover + 0.5) / data.length) * 100}%`, transform: 'translate(-50%, -100%)' }}
         >
           {data[hover].tooltip ?? `${data[hover].label}: ${data[hover].value}`}

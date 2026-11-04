@@ -335,8 +335,8 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
         onClick={() => setIsAddingFolder(true)}
         className="mt-4 p-3 rounded-2xl flex items-center justify-center gap-2.5 text-gray-700 hover:text-brand-700 transition-all duration-200 active:scale-[0.98] shadow-sm hover:shadow-md flex-shrink-0 group relative overflow-hidden"
         style={{
-          background: 'rgba(255, 255, 255, 0.55)',
-          border: '1px solid rgba(255, 255, 255, 0.8)',
+          background: 'rgb(var(--white) / 0.55)',
+          border: '1px solid rgb(var(--white) / 0.8)',
           boxShadow: '0 4px 20px rgba(0, 0, 0, 0.05)',
         }}
         title="Добавить новую папку"
@@ -344,7 +344,7 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
         <div
           className="absolute top-0 left-0 right-0 h-1/2 rounded-t-2xl pointer-events-none"
           style={{
-            background: 'linear-gradient(180deg, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0) 100%)',
+            background: 'linear-gradient(180deg, rgb(var(--white) / 0.6) 0%, rgb(var(--white) / 0) 100%)',
           }}
         />
         <div className="w-6 h-6 rounded-full bg-brand-100 flex items-center justify-center text-brand-600 group-hover:bg-brand-600 group-hover:text-white transition-colors relative z-10">

@@ -24,7 +24,7 @@ const ERROR_TEXT = {
 };
 const errorText = (code) => ERROR_TEXT[code] || 'Не получилось получить ответ. Попробуй ещё раз.';
 
-const cardStyle = { background: 'rgba(255, 255, 255, 0.7)' };
+const cardStyle = { background: 'rgb(var(--white) / 0.7)' };
 
 export default function ChatView() {
   const { leaveDemo } = useAuth();

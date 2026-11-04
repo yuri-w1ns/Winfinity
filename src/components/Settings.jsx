@@ -6,7 +6,7 @@ import { uploadImage, removeOwnImage, MAX_UPLOAD_BYTES, IMAGE_ACCEPT, isAllowedI
 import { DEFAULT_BACKGROUND, GRADIENT_BACKGROUND, useAppStore } from '../store/useAppStore';
 import Mascot, { MASCOT_NAME } from './onboarding/Mascot';
 import { getInitials } from '../utils/initials';
-import { ACCENTS, getAccent, setAccent } from '../lib/appearance';
+import { ACCENTS, THEMES, getAccent, setAccent, getTheme, setTheme } from '../lib/appearance';
 
 // У аккаунта картинки уходят файлами в Storage (см. imageUpload.js).
 // У гостя (или если Storage недоступен) — хранятся в профиле как data URL,
@@ -44,6 +44,8 @@ const Settings = ({
     const { user, leaveDemo } = useAuth();
     const [accent, setAccentState] = useState(getAccent);
     const pickAccent = (id) => { setAccent(id); setAccentState(id); };
+    const [theme, setThemeState] = useState(getTheme);
+    const pickTheme = (id) => { setTheme(id); setThemeState(id); };
     const restartOnboarding = useAppStore((s) => s.restartOnboarding);
     const [profileName, setProfileName] = useState(userName || userStats?.name || '');
     const [savedNotice, setSavedNotice] = useState(false);
@@ -168,8 +170,8 @@ const Settings = ({
                 <div
                     className="settings-section p-4 sm:p-8 rounded-3xl"
                     style={{
-                        background: 'rgba(255, 255, 255, 0.75)',
-                        border: '1px solid rgba(255, 255, 255, 0.8)',
+                        background: 'rgb(var(--white) / 0.75)',
+                        border: '1px solid rgb(var(--white) / 0.8)',
                         boxShadow: '0 8px 32px rgba(0, 0, 0, 0.08)',
                     }}
                 >
@@ -317,13 +319,28 @@ const Settings = ({
                 <div
                     className="settings-section"
                     style={{
-                        background: 'rgba(255, 255, 255, 0.75)',
+                        background: 'rgb(var(--white) / 0.75)',
                         borderRadius: '24px',
-                        border: '1px solid rgba(255, 255, 255, 0.8)',
+                        border: '1px solid rgb(var(--white) / 0.8)',
                         boxShadow: '0 8px 32px rgba(0, 0, 0, 0.08)',
                         padding: '32px',
                     }}
                 >
+                    <h3 className="text-lg font-semibold text-gray-700 mb-4">Тема</h3>
+                    <div className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-gray-100 mb-8" role="radiogroup" aria-label="Тема">
+                        {THEMES.map((t) => (
+                            <button type="button"
+                                key={t.id}
+                                role="radio"
+                                aria-checked={theme === t.id}
+                                onClick={() => pickTheme(t.id)}
+                                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${theme === t.id ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                            >
+                                {t.label}
+                            </button>
+                        ))}
+                    </div>
+
                     <h3 className="text-lg font-semibold text-gray-700 mb-4">Цвет акцента</h3>
                     <div className="flex flex-wrap gap-2 mb-2" role="radiogroup" aria-label="Цвет акцента">
                         {ACCENTS.map((a) => (
@@ -339,7 +356,7 @@ const Settings = ({
                             </button>
                         ))}
                     </div>
-                    <p className="text-[11px] text-gray-400 mb-8">Запоминается на этом устройстве.</p>
+                    <p className="text-[11px] text-gray-400 mb-8">Тема и цвет запоминаются на этом устройстве.</p>
 
                     <h3 className="text-lg font-semibold text-gray-700 mb-6">Фон приложения</h3>
 

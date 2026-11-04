@@ -33,10 +33,10 @@ export default function TaskList({
       <div
         className="flex flex-col items-center justify-center py-20 animate-fade-in"
         style={{
-          background: 'rgba(255, 255, 255, 0.45)',
+          background: 'rgb(var(--white) / 0.45)',
           backdropFilter: 'blur(10px)',
           borderRadius: '24px',
-          border: '1px solid rgba(255, 255, 255, 0.8)',
+          border: '1px solid rgb(var(--white) / 0.8)',
         }}
       >
         <div className="text-6xl mb-4 select-none">{emptyIcon}</div>

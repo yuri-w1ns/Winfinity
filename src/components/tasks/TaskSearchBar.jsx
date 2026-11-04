@@ -12,16 +12,16 @@ export default function TaskSearchBar({ searchQuery, onSearchChange, placeholder
             isSearchFocused ? 'ring-2 ring-brand-300/50' : ''
           }`}
           style={{
-            background: 'rgba(255, 255, 255, 0.55)',
+            background: 'rgb(var(--white) / 0.55)',
             backdropFilter: 'blur(12px)',
-            border: '1px solid rgba(255, 255, 255, 0.8)',
+            border: '1px solid rgb(var(--white) / 0.8)',
             boxShadow: '0 4px 20px rgba(0, 0, 0, 0.05)',
           }}
         >
           <div
             className="absolute top-0 left-0 right-0 h-1/2 rounded-t-full pointer-events-none"
             style={{
-              background: 'linear-gradient(180deg, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0) 100%)',
+              background: 'linear-gradient(180deg, rgb(var(--white) / 0.6) 0%, rgb(var(--white) / 0) 100%)',
             }}
           />
 
