@@ -218,9 +218,9 @@ const Calendar = () => {
                       aspect-square flex items-center justify-center text-sm font-medium
                       rounded-full transition-all duration-200 relative
                       ${isTodayDate 
-                        ? 'bg-purple-300 text-white shadow-md' 
+                        ? 'bg-brand-300 text-white shadow-md' 
                         : isSelected
-                          ? 'bg-purple-100 text-purple-600'
+                          ? 'bg-brand-100 text-brand-600'
                           : isWeekendDay 
                             ? 'text-pink-400 hover:bg-pink-50' 
                             : 'text-gray-600 hover:bg-gray-100'
@@ -230,7 +230,7 @@ const Calendar = () => {
                     {day}
                     {hasEvents && (
                       <span className={`absolute bottom-1 w-1.5 h-1.5 rounded-full ${
-                        hasIncomplete ? 'bg-purple-400' : 'bg-green-400'
+                        hasIncomplete ? 'bg-brand-400' : 'bg-green-400'
                       }`}></span>
                     )}
                   </button>
@@ -309,7 +309,7 @@ const Calendar = () => {
                         className={`group p-3 rounded-xl border transition-all event-item ${
                           event.completed 
                             ? 'bg-green-50 border-green-100' 
-                            : 'bg-white border-gray-100 hover:border-purple-200'
+                            : 'bg-white border-gray-100 hover:border-brand-200'
                         }`}
                         style={{
                           animationDelay: `${index * 0.05}s`
@@ -327,13 +327,13 @@ const Calendar = () => {
                                 if (e.key === 'Enter') saveEdit();
                                 if (e.key === 'Escape') cancelEdit();
                               }}
-                              className="w-full px-2 py-1 text-sm border border-purple-200 rounded-lg focus:outline-none focus:border-purple-400"
+                              className="w-full px-2 py-1 text-sm border border-brand-200 rounded-lg focus:outline-none focus:border-brand-400"
                               autoFocus
                             />
                             <div className="flex gap-2">
                               <button type="button" 
                                 onClick={saveEdit}
-                                className="flex-1 py-1.5 text-xs font-medium bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200 transition-all"
+                                className="flex-1 py-1.5 text-xs font-medium bg-brand-100 text-brand-600 rounded-lg hover:bg-brand-200 transition-all"
                               >
                                 Сохранить
                               </button>
@@ -354,7 +354,7 @@ const Calendar = () => {
                               className={`w-5 h-5 mt-0.5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all ${
                                 event.completed 
                                   ? 'bg-green-400 border-green-400' 
-                                  : 'border-gray-300 hover:border-purple-400 hover:scale-110'
+                                  : 'border-gray-300 hover:border-brand-400'
                               }`}
                             >
                               {event.completed && (
@@ -375,7 +375,7 @@ const Calendar = () => {
                             <div className="flex gap-0.5 mouse:opacity-0 mouse:group-hover:opacity-100 transition-opacity">
                               <button type="button" 
                                 onClick={() => startEditing(event)}
-                                className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-purple-500 hover:bg-purple-50 rounded-lg transition-all"
+                                className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-brand-500 hover:bg-brand-50 rounded-lg transition-all"
                                 title="Редактировать"
                               >
                                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -415,7 +415,7 @@ const Calendar = () => {
               onChange={(e) => setNewEventText(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && addEvent()}
               placeholder="Новая задача на этот день..."
-              className="w-full px-4 py-3 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-300 focus:bg-white transition-all placeholder:text-gray-400"
+              className="w-full px-4 py-3 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-brand-300 focus:bg-white transition-all placeholder:text-gray-400"
             />
             <button type="button"
               // Не забираем фокус у поля: иначе на телефоне при нажатии поле теряет фокус,
@@ -423,7 +423,7 @@ const Calendar = () => {
               onMouseDown={(e) => e.preventDefault()}
               onClick={addEvent}
               disabled={!newEventText.trim()}
-              className="w-full py-3 bg-gradient-to-r from-purple-200 to-purple-300 hover:from-purple-300 hover:to-purple-400 disabled:from-gray-100 disabled:to-gray-100 disabled:text-gray-300 text-purple-700 font-medium text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md disabled:shadow-none"
+              className="w-full py-3 bg-brand-200 hover:bg-brand-300 disabled:bg-gray-100 disabled:text-gray-300 text-brand-700 font-medium text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md disabled:shadow-none"
             >
               Добавить задачу
             </button>

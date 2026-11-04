@@ -194,20 +194,20 @@ function AppShell() {
               className="justify-self-start flex items-center gap-1.5 p-1 rounded-full bg-white/60 hover:bg-white/80 border border-white/70 shadow-xs transition-transform active:scale-95"
               title="Профиль и характеристики"
             >
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center overflow-hidden text-xs font-bold text-white shadow-xs">
+              <div className="w-8 h-8 rounded-full bg-brand-400 flex items-center justify-center overflow-hidden text-xs font-bold text-white shadow-xs">
                 {userAvatar ? (
                   <img src={userAvatar} alt="Avatar" className="w-full h-full object-cover" />
                 ) : (
                   getInitials(userName)
                 )}
               </div>
-              <span className="text-xs font-bold text-purple-700 pr-1">
+              <span className="text-xs font-bold text-brand-700 pr-1">
                 Ур. {userStats?.level || 1}
               </span>
             </button>
 
             <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/60 shadow-xs border border-white/60">
-              <span className="w-1.5 h-1.5 rounded-full bg-tiffany shadow-[0_0_6px_rgba(10,186,181,0.9)]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />
               <span className="text-xs font-semibold tracking-[0.15em] text-gray-700">WINFINITY</span>
             </div>
 
@@ -220,7 +220,7 @@ function AppShell() {
               >
                 <span className="text-base">📁</span>
                 {folders && folders.length > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-purple-600 text-[10px] font-bold text-white flex items-center justify-center shadow-xs">
+                  <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-brand-600 text-[10px] font-bold text-white flex items-center justify-center shadow-xs">
                     {folders.length}
                   </span>
                 )}
@@ -388,7 +388,7 @@ function App() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-cyan-100 via-blue-100 to-indigo-200">
         <div className="flex items-center gap-3 px-6 py-2.5 rounded-full bg-white/60 backdrop-blur-md ring-1 ring-white/50 shadow-sm">
-          <span className="w-2 h-2 rounded-full bg-tiffany animate-pulse" />
+          <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse" />
           <span className="text-sm font-medium text-gray-600">Загрузка…</span>
         </div>
       </div>

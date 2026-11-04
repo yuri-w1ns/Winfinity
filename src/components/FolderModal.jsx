@@ -102,7 +102,7 @@ export default function FolderModal({
                                     onChange={(e) => setDraftIcon(extractSingleEmoji(e.target.value) || '📁')}
                                     onFocus={(e) => e.target.select()}
                                     placeholder="📁"
-                                    className="w-14 h-14 text-3xl text-center bg-purple-50 border-2 border-purple-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all cursor-pointer"
+                                    className="w-14 h-14 text-3xl text-center bg-brand-50 border-2 border-brand-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all cursor-pointer"
                                     title="Нажми, чтобы сменить эмодзи"
                                 />
                                 <div className="flex-1 min-w-0 basis-40">
@@ -118,7 +118,7 @@ export default function FolderModal({
                                                 cancelEdit();
                                             }
                                         }}
-                                        className="w-full text-xl font-bold text-gray-800 border-b-2 border-purple-300 focus:outline-none focus:border-purple-500 bg-transparent px-2 py-1"
+                                        className="w-full text-xl font-bold text-gray-800 border-b-2 border-brand-300 focus:outline-none focus:border-brand-500 bg-transparent px-2 py-1"
                                         placeholder="Название папки"
                                         autoFocus
                                     />
@@ -127,7 +127,7 @@ export default function FolderModal({
                                     <button
                                         type="button"
                                         onClick={saveEdit}
-                                        className="flex-1 sm:flex-none px-4 py-2 bg-purple-600 text-white text-sm font-semibold rounded-xl hover:bg-purple-700 transition-colors shadow-sm"
+                                        className="flex-1 sm:flex-none px-4 py-2 bg-brand-600 text-white text-sm font-semibold rounded-xl hover:bg-brand-700 transition-colors shadow-sm"
                                     >
                                         Сохранить
                                     </button>
@@ -150,7 +150,7 @@ export default function FolderModal({
                                         onClick={() => setDraftIcon(icon)}
                                         className={`w-8 h-8 rounded-lg flex items-center justify-center text-lg transition-all ${
                                             draftIcon === icon
-                                                ? 'bg-purple-100 border-2 border-purple-500 scale-105'
+                                                ? 'bg-brand-100 border-2 border-brand-500 scale-105'
                                                 : 'bg-gray-100 hover:bg-gray-200 border border-transparent'
                                         }`}
                                     >
@@ -162,7 +162,7 @@ export default function FolderModal({
                     ) : (
                         <>
                             <div className="flex items-center gap-4">
-                                <div className="w-14 h-14 rounded-2xl bg-purple-100 flex items-center justify-center text-3xl border border-purple-200 shadow-sm">
+                                <div className="w-14 h-14 rounded-2xl bg-brand-100 flex items-center justify-center text-3xl border border-brand-200 shadow-sm">
                                     {folder.icon}
                                 </div>
                                 <div>
@@ -177,7 +177,7 @@ export default function FolderModal({
                                 <button
                                     type="button"
                                     onClick={startEdit}
-                                    className="w-9 h-9 rounded-xl hover:bg-purple-100 flex items-center justify-center transition-colors group text-gray-500 hover:text-purple-600"
+                                    className="w-9 h-9 rounded-xl hover:bg-brand-100 flex items-center justify-center transition-colors group text-gray-500 hover:text-brand-600"
                                     title="Редактировать папку"
                                 >
                                     <IconEdit className="w-4 h-4" />
@@ -230,8 +230,8 @@ export default function FolderModal({
                                             onClick={() => onToggleTask(task.id)}
                                             className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all ${
                                                 task.completed
-                                                    ? 'bg-purple-600 border-purple-600 text-white'
-                                                    : 'border-gray-300 hover:border-purple-400 hover:scale-110'
+                                                    ? 'bg-brand-600 border-brand-600 text-white'
+                                                    : 'border-gray-300 hover:border-brand-400'
                                             }`}
                                         >
                                             {task.completed && (
@@ -258,7 +258,7 @@ export default function FolderModal({
                                             <button
                                                 type="button"
                                                 onClick={() => setAddingSubtaskId(isAdding ? null : task.id)}
-                                                className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-all"
+                                                className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-all"
                                                 title="Добавить подзадачу"
                                             >
                                                 <IconPlus className="w-4 h-4" />
@@ -284,7 +284,7 @@ export default function FolderModal({
                                                 <div className="flex items-center gap-2 pb-1">
                                                     <div className="flex-1 h-1.5 bg-gray-200/80 rounded-full overflow-hidden">
                                                         <div
-                                                            className="h-full bg-purple-500 rounded-full transition-all duration-300"
+                                                            className="h-full bg-brand-500 rounded-full transition-all duration-300"
                                                             style={{ width: `${(completedSubsCount / subtasks.length) * 100}%` }}
                                                         />
                                                     </div>
@@ -298,7 +298,7 @@ export default function FolderModal({
                                             {subtasks.map((sub) => (
                                                 <div
                                                     key={sub.id}
-                                                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-gray-50/80 hover:bg-purple-50/50 transition-colors group/sub"
+                                                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-gray-50/80 hover:bg-brand-50/50 transition-colors group/sub"
                                                 >
                                                     <div className="flex items-center gap-2 flex-1">
                                                         <button
@@ -306,8 +306,8 @@ export default function FolderModal({
                                                             onClick={() => onToggleSubtask && onToggleSubtask(task.id, sub.id)}
                                                             className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 transition-all ${
                                                                 sub.completed
-                                                                    ? 'bg-purple-500 border-purple-500 text-white'
-                                                                    : 'border-gray-300 hover:border-purple-400'
+                                                                    ? 'bg-brand-500 border-brand-500 text-white'
+                                                                    : 'border-gray-300 hover:border-brand-400'
                                                             }`}
                                                         >
                                                             {sub.completed && <IconCheck className="w-2.5 h-2.5" />}
@@ -348,13 +348,13 @@ export default function FolderModal({
                                                             }
                                                         }}
                                                         placeholder="Название подзадачи..."
-                                                        className="flex-1 px-3 py-1 text-xs bg-white border border-purple-300 rounded-lg outline-none focus:ring-1 focus:ring-purple-400"
+                                                        className="flex-1 px-3 py-1 text-xs bg-white border border-brand-300 rounded-lg outline-none focus:ring-1 focus:ring-brand-400"
                                                         autoFocus
                                                     />
                                                     <button
                                                         type="button"
                                                         onClick={() => handleCreateSubtask(task.id)}
-                                                        className="px-2.5 py-1 bg-purple-600 text-white text-xs font-semibold rounded-lg hover:bg-purple-700 transition-colors"
+                                                        className="px-2.5 py-1 bg-brand-600 text-white text-xs font-semibold rounded-lg hover:bg-brand-700 transition-colors"
                                                     >
                                                         ОК
                                                     </button>

@@ -12,17 +12,16 @@ const NotificationToast = ({ achievement, onClose }) => {
 
     return (
         <div className="fixed z-[10001] left-3 right-3 bottom-[calc(env(safe-area-inset-bottom)+92px)] md:left-auto md:right-8 md:bottom-8 animate-slide-in-right">
-            <div className="relative overflow-hidden rounded-2xl bg-white/90 backdrop-blur-xl border border-white shadow-[0_12px_40px_rgba(124,58,237,0.18)] p-4 flex items-center gap-4 w-full md:w-auto md:min-w-[320px] md:max-w-sm">
+            <div className="relative overflow-hidden rounded-2xl bg-white/90 backdrop-blur-xl border border-white shadow-[0_12px_40px_rgba(15,23,42,0.14)] p-4 flex items-center gap-4 w-full md:w-auto md:min-w-[320px] md:max-w-sm">
 
                 {/* Shine effect */}
-                <div className="absolute inset-0 bg-gradient-to-tr from-purple-100/60 via-transparent to-tiffany/10 pointer-events-none" />
 
-                <div className="relative w-12 h-12 flex-shrink-0 rounded-xl bg-gradient-to-br from-amber-100 to-purple-100 flex items-center justify-center text-2xl" aria-hidden="true">
+                <div className="relative w-12 h-12 flex-shrink-0 rounded-xl bg-gradient-to-br from-amber-100 to-brand-100 flex items-center justify-center text-2xl" aria-hidden="true">
                     {achievement.icon}
                 </div>
 
                 <div className="flex-1 min-w-0 relative z-10 pr-4">
-                    <h4 className="text-xs font-bold text-purple-600 uppercase tracking-wider mb-0.5">
+                    <h4 className="text-xs font-bold text-brand-600 uppercase tracking-wider mb-0.5">
                         Новое достижение
                     </h4>
                     <h3 className="text-gray-800 font-bold text-lg leading-tight">

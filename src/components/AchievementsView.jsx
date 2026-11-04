@@ -37,7 +37,7 @@ function TierPips({ total, reached }) {
 function ProgressBar({ value, max }) {
   return (
     <div className="h-1.5 bg-gray-200/70 rounded-full overflow-hidden">
-      <div className="h-full bg-tiffany rounded-full transition-all duration-500" style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
+      <div className="h-full bg-brand-500 rounded-full transition-all duration-500" style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
     </div>
   );
 }
@@ -49,7 +49,7 @@ function AchievementRow({ s }) {
     <li className="flex items-start gap-3 py-3">
       <span
         className={`w-10 h-10 flex-shrink-0 rounded-xl flex items-center justify-center text-xl ${
-          s.reached > 0 ? 'bg-tiffany/15' : 'bg-gray-100'
+          s.reached > 0 ? 'bg-brand-500/15' : 'bg-gray-100'
         }`}
         aria-hidden="true"
       >
@@ -61,7 +61,7 @@ function AchievementRow({ s }) {
             {hidden ? '???' : s.title}
           </span>
           <TierPips total={s.tiers.length} reached={s.reached} />
-          {done && <span className="ml-auto text-xs font-semibold text-tiffany-dark">получено</span>}
+          {done && <span className="ml-auto text-xs font-semibold text-brand-700">получено</span>}
         </div>
         <p className="text-sm text-gray-500 mt-0.5">
           {hidden ? s.hint : done ? s.fact(s.tiers[s.tiers.length - 1]) : s.goal(s.next)}
@@ -109,7 +109,7 @@ export default function AchievementsView({ states = [] }) {
                 aria-selected={filter === f.id}
                 onClick={() => setFilter(f.id)}
                 className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                  filter === f.id ? 'bg-purple-600 text-white shadow' : 'text-gray-600 hover:bg-white'
+                  filter === f.id ? 'bg-brand-600 text-white shadow' : 'text-gray-600 hover:bg-white'
                 }`}
               >
                 {f.label}

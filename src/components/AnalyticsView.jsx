@@ -109,7 +109,7 @@ export default function AnalyticsView() {
                 aria-selected={period === p.days}
                 onClick={() => setPeriod(p.days)}
                 className={`px-3 py-1.5 rounded-xl text-sm font-medium transition-all ${
-                  period === p.days ? 'bg-gradient-to-r from-purple-500 to-fuchsia-500 text-white shadow' : 'text-gray-600 hover:bg-white'
+                  period === p.days ? 'bg-brand-500 text-white shadow' : 'text-gray-600 hover:bg-white'
                 }`}
               >
                 {p.label}
@@ -156,7 +156,7 @@ export default function AnalyticsView() {
           <>
             {/* Ключевые цифры */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <Tile icon="⭐" tone="from-purple-400 to-fuchsia-500" label="Опыт" value={`${summary.xp >= 0 ? '+' : ''}${summary.xp} XP`} hint={summary.penalties ? `штрафы: ${summary.penaltyXP} XP` : 'без штрафов'} />
+              <Tile icon="⭐" tone="from-brand-400 to-brand-500" label="Опыт" value={`${summary.xp >= 0 ? '+' : ''}${summary.xp} XP`} hint={summary.penalties ? `штрафы: ${summary.penaltyXP} XP` : 'без штрафов'} />
               <Tile icon="✓" tone="from-emerald-400 to-teal-500" label="Сделано дел" value={summary.done} hint={`активных дней: ${summary.activeDays} из ${period}`} />
               <Tile icon="⏱" tone="from-sky-400 to-blue-500" label="Фокус" value={formatMinutes(summary.focusMinutes)} hint={summary.activeDays ? `в среднем ${Math.round(summary.focusMinutes / period)} мин/день` : null} />
               <Tile

@@ -59,7 +59,7 @@ export default function TaskItem({
       onDrop={(e) => onDrop && onDrop(e, item.id)}
       onDragEnd={onDragEnd}
       className={`group transition-all duration-300 ${
-        isDragOver ? 'ring-2 ring-purple-400 scale-[1.01]' : ''
+        isDragOver ? 'ring-2 ring-brand-400 scale-[1.01]' : ''
       } ${isDragged ? 'opacity-40' : ''}`}
       style={{
         background: item.completed ? 'rgba(255, 255, 255, 0.55)' : 'rgba(255, 255, 255, 0.8)',
@@ -75,8 +75,8 @@ export default function TaskItem({
           onClick={() => onToggle && onToggle(item.id)}
           className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all active:scale-90 ${
             item.completed
-              ? 'bg-purple-500 border-purple-500 text-white'
-              : 'border-gray-300 hover:border-purple-400 hover:scale-105'
+              ? 'bg-brand-500 border-brand-500 text-white'
+              : 'border-gray-300 hover:border-brand-400'
           }`}
           title={item.completed ? 'Отметить как невыполненное' : 'Отметить как выполненное'}
         >
@@ -128,10 +128,10 @@ export default function TaskItem({
 
         {/* Десктопный RPG Бейдж */}
         {item.statType && (
-          <div className="hidden lg:flex items-center gap-1.5 px-2 py-1 bg-purple-50/80 rounded-lg border border-purple-200/60 mouse:opacity-0 mouse:group-hover:opacity-100 transition-opacity flex-shrink-0">
+          <div className="hidden lg:flex items-center gap-1.5 px-2 py-1 bg-brand-50/80 rounded-lg border border-brand-200/60 mouse:opacity-0 mouse:group-hover:opacity-100 transition-opacity flex-shrink-0">
             <span className="text-xs">{currentStat?.icon}</span>
-            <span className="text-xs font-semibold text-purple-600">+{item.statBonus}</span>
-            <span className="text-xs text-purple-300">|</span>
+            <span className="text-xs font-semibold text-brand-600">+{item.statBonus}</span>
+            <span className="text-xs text-brand-300">|</span>
             <span className="text-xs font-semibold text-blue-600">{item.xpReward} XP</span>
           </div>
         )}
@@ -163,7 +163,7 @@ export default function TaskItem({
                     onClick={() => { setIsMenuOpen(false); setIsAddingSubtask(true); setIsCollapsed(false); }}
                     className="w-full flex items-center gap-3 px-3 min-h-12 rounded-xl text-left text-gray-700 active:bg-gray-50"
                   >
-                    <IconPlus className="w-5 h-5 text-tiffany" /> Добавить подзадачу
+                    <IconPlus className="w-5 h-5 text-brand-500" /> Добавить подзадачу
                   </button>
                 )}
                 <button
@@ -171,7 +171,7 @@ export default function TaskItem({
                   onClick={() => { setIsMenuOpen(false); onStartEdit && onStartEdit(item); }}
                   className="w-full flex items-center gap-3 px-3 min-h-12 rounded-xl text-left text-gray-700 active:bg-gray-50"
                 >
-                  <IconEdit className="w-5 h-5 text-purple-600" /> Изменить, перенести в папку
+                  <IconEdit className="w-5 h-5 text-brand-600" /> Изменить, перенести в папку
                 </button>
                 <button
                   type="button"
@@ -212,7 +212,7 @@ export default function TaskItem({
                 setIsAddingSubtask(true);
                 setIsCollapsed(false);
               }}
-              className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-tiffany hover:bg-cyan-50/70 rounded-lg transition-all active:scale-95"
+              className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-brand-500 hover:bg-cyan-50/70 rounded-lg transition-all active:scale-95"
               title="Добавить подзадачу"
             >
               <IconPlus className="w-4 h-4" />
@@ -221,7 +221,7 @@ export default function TaskItem({
 
           <button type="button"
             onClick={() => onStartEdit && onStartEdit(item)}
-            className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-purple-600 hover:bg-purple-50/70 rounded-lg transition-all active:scale-95"
+            className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-brand-600 hover:bg-brand-50/70 rounded-lg transition-all active:scale-95"
             title="Редактировать"
           >
             <IconEdit className="w-4 h-4" />
@@ -250,7 +250,7 @@ export default function TaskItem({
               >
                 <div className="flex-1 h-1.5 bg-gray-200/70 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-tiffany rounded-full transition-all duration-300"
+                    className="h-full bg-brand-500 rounded-full transition-all duration-300"
                     style={{ width: `${(completedSubsCount / subtasks.length) * 100}%` }}
                   />
                 </div>
@@ -274,8 +274,8 @@ export default function TaskItem({
                           onClick={() => onToggleSubtask && onToggleSubtask(item.id, sub.id)}
                           className={`w-5 h-5 sm:w-4 sm:h-4 rounded-md border flex items-center justify-center flex-shrink-0 transition-all ${
                             sub.completed
-                              ? 'bg-tiffany border-tiffany text-white'
-                              : 'border-gray-300 hover:border-tiffany'
+                              ? 'bg-brand-500 border-brand-500 text-white'
+                              : 'border-gray-300 hover:border-brand-500'
                           }`}
                         >
                           {sub.completed && <IconCheck className="w-2.5 h-2.5" />}
@@ -291,12 +291,12 @@ export default function TaskItem({
                                 if (e.key === 'Enter') handleSaveEditSubtask(sub.id);
                                 if (e.key === 'Escape') setEditingSubId(null);
                               }}
-                              className="flex-1 min-w-0 text-base sm:text-sm bg-white border border-purple-200 rounded px-2 py-0.5 outline-none focus:border-purple-400"
+                              className="flex-1 min-w-0 text-base sm:text-sm bg-white border border-brand-200 rounded px-2 py-0.5 outline-none focus:border-brand-400"
                               autoFocus
                             />
                             <button type="button"
                               onClick={() => handleSaveEditSubtask(sub.id)}
-                              className="text-xs text-purple-600 hover:underline px-1"
+                              className="text-xs text-brand-600 hover:underline px-1"
                             >
                               ОК
                             </button>
@@ -322,7 +322,7 @@ export default function TaskItem({
                                   setEditingSubId(sub.id);
                                   setEditingSubTitle(sub.title);
                                 }}
-                                className="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-purple-600 rounded"
+                                className="w-6 h-6 flex items-center justify-center text-gray-400 hover:text-brand-600 rounded"
                                 title="Редактировать"
                               >
                                 <IconEdit className="w-3 h-3" />
@@ -356,12 +356,12 @@ export default function TaskItem({
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') setIsAddingSubtask(false);
                 }}
-                className="flex-1 min-w-0 text-base sm:text-sm bg-white/80 border border-gray-300 rounded-lg px-3 py-1.5 outline-none focus:border-tiffany focus:ring-1 focus:ring-tiffany/30 transition-all"
+                className="flex-1 min-w-0 text-base sm:text-sm bg-white/80 border border-gray-300 rounded-lg px-3 py-1.5 outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500/30 transition-all"
                 autoFocus
               />
               <button
                 type="submit"
-                className="px-3 py-1.5 text-xs font-medium text-white bg-tiffany hover:bg-tiffany-dark rounded-lg transition-colors"
+                className="px-3 py-1.5 text-xs font-medium text-white bg-brand-500 hover:bg-brand-700 rounded-lg transition-colors"
               >
                 Добавить
               </button>

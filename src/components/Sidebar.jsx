@@ -33,7 +33,7 @@ const NavButton = ({ active, onClick, title, children }) => (
       w-11 h-11 rounded-xl flex items-center justify-center
       transition-all duration-200
       border border-gray-400/30
-      hover:bg-white/30 hover:border-gray-400/50 hover:scale-105
+      hover:bg-white/30 hover:border-gray-400/50
       active:scale-95
       ${active ? 'bg-white/40 border-gray-400/50' : 'bg-white/10'}
     `}

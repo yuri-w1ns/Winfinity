@@ -131,7 +131,7 @@ export default function TaskModal({
             required
             value={formData.title}
             onChange={handleTitleChange}
-            className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-400 focus:bg-white transition-all placeholder:text-gray-400"
+            className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-brand-400 focus:bg-white transition-all placeholder:text-gray-400"
             placeholder="Например, сделать бит"
             maxLength={TITLE_MAX_LENGTH}
             autoFocus
@@ -154,14 +154,14 @@ export default function TaskModal({
                   onClick={() => setFormData(prev => ({ ...prev, size: size.id }))}
                   className={`p-2 sm:p-2.5 min-w-0 rounded-xl border-2 text-left transition-all disabled:cursor-not-allowed ${
                     isSelected
-                      ? 'bg-purple-50 border-purple-400 shadow-sm'
+                      ? 'bg-brand-50 border-brand-400 shadow-sm'
                       : 'bg-gray-50 border-gray-200 hover:bg-gray-100 disabled:opacity-50'
                   }`}
                 >
                   <span className="block text-xs min-[400px]:text-[13px] sm:text-sm font-semibold text-gray-800 truncate">{size.label}</span>
                   <span className="block text-[11px] text-gray-500">{size.hint}</span>
                   <span className="block mt-1 text-xs font-bold text-blue-600">
-                    {size.xp} XP <span className="text-purple-600">· +{size.statBonus}</span>
+                    {size.xp} XP <span className="text-brand-600">· +{size.statBonus}</span>
                   </span>
                 </button>
               );
@@ -186,7 +186,7 @@ export default function TaskModal({
                 type="checkbox"
                 checked={formData.repeatDays.length > 0}
                 onChange={(e) => setFormData(prev => ({ ...prev, repeatDays: e.target.checked ? ALL_DAYS : [] }))}
-                className="w-4 h-4 accent-purple-600"
+                className="w-4 h-4 accent-brand-600"
               />
             </label>
             {formData.repeatDays.length > 0 && (
@@ -207,7 +207,7 @@ export default function TaskModal({
                       })}
                       className={`flex-1 py-1 text-xs font-semibold rounded-lg transition-all ${
                         active
-                          ? 'bg-purple-600 text-white shadow-sm'
+                          ? 'bg-brand-600 text-white shadow-sm'
                           : 'bg-white text-gray-500 hover:bg-gray-100 border border-gray-200'
                       }`}
                     >
@@ -249,7 +249,7 @@ export default function TaskModal({
                   onChange={handleCustomIconChange}
                   onFocus={(e) => e.target.select()}
                   placeholder="😀"
-                  className="w-14 h-14 text-2xl text-center bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-200 transition-all cursor-pointer hover:bg-white"
+                  className="w-14 h-14 text-2xl text-center bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-200 transition-all cursor-pointer hover:bg-white"
                   title="Нажми и впиши свой эмодзи (один символ)"
                 />
                 <p className="text-[10px] text-gray-400 text-center mt-1">Своя</p>
@@ -263,7 +263,7 @@ export default function TaskModal({
                     onClick={() => pickIcon(icon)}
                     className={`w-full aspect-square max-w-10 flex items-center justify-center text-lg sm:text-xl rounded-lg transition-all ${
                       formData.icon === icon
-                        ? 'bg-purple-100 border-2 border-purple-400 scale-105 shadow-sm'
+                        ? 'bg-brand-100 border-2 border-brand-400 scale-105 shadow-sm'
                         : 'bg-gray-100 hover:bg-gray-200 border border-transparent'
                     }`}
                   >
@@ -313,7 +313,7 @@ export default function TaskModal({
                 type="date"
                 value={formData.dueDate}
                 onChange={(e) => setFormData(prev => ({ ...prev, dueDate: e.target.value }))}
-                className="text-sm text-gray-700 bg-white border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-purple-300"
+                className="text-sm text-gray-700 bg-white border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-brand-300"
               />
             </label>
           )}
@@ -326,7 +326,7 @@ export default function TaskModal({
                 id="task-folder"
                 value={formData.folder}
                 onChange={(e) => setFormData(prev => ({ ...prev, folder: e.target.value }))}
-                className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-purple-400 focus:bg-white transition-all"
+                className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-brand-400 focus:bg-white transition-all"
               >
                 <option value="">Без папки</option>
                 {folders.map((f) => (
@@ -349,7 +349,7 @@ export default function TaskModal({
           </button>
           <button
             type="submit"
-            className="flex-1 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-medium text-sm rounded-xl shadow-md transition-all active:scale-[0.99]"
+            className="flex-1 py-3 bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm rounded-xl shadow-md transition-all active:scale-[0.99]"
           >
             {isEditing ? 'Сохранить изменения' : 'Создать'}
           </button>

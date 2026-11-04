@@ -43,8 +43,8 @@ export default function MoodChart({ days, moodsByDay, selected, onSelect, labelE
           <svg viewBox={`0 0 100 ${HEIGHT}`} preserveAspectRatio="none" className="absolute inset-0 w-full h-full overflow-visible" aria-hidden="true">
             <defs>
               <linearGradient id="mood-line" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#a855f7" />
-                <stop offset="100%" stopColor="#ec4899" />
+                <stop offset="0%" style={{ stopColor: 'rgb(var(--brand-400))' }} />
+                <stop offset="100%" style={{ stopColor: 'rgb(var(--brand-700))' }} />
               </linearGradient>
             </defs>
             {segments.map((pts) => (
@@ -75,10 +75,10 @@ export default function MoodChart({ days, moodsByDay, selected, onSelect, labelE
                 className="absolute top-0 bottom-0 group"
                 style={{ left: `${(i / n) * 100}%`, width: `${100 / n}%` }}
               >
-                <span className={`absolute inset-x-[15%] inset-y-0 rounded-lg transition-colors ${active ? 'bg-purple-500/10' : 'group-hover:bg-gray-500/5'}`} />
+                <span className={`absolute inset-x-[15%] inset-y-0 rounded-lg transition-colors ${active ? 'bg-brand-500/10' : 'group-hover:bg-gray-500/5'}`} />
                 {m && (
                   <span
-                    className={`absolute left-1/2 rounded-full border-2 border-white shadow transition-transform ${active ? 'bg-fuchsia-500' : 'bg-purple-500'}`}
+                    className={`absolute left-1/2 rounded-full border-2 border-white shadow transition-transform ${active ? 'bg-brand-500' : 'bg-brand-500'}`}
                     style={{ top: yOf(m.mood), width: dot, height: dot, transform: `translate(-50%, -50%)${active ? ' scale(1.3)' : ''}` }}
                   />
                 )}
@@ -91,7 +91,7 @@ export default function MoodChart({ days, moodsByDay, selected, onSelect, labelE
           {days.map((day, i) => (
             <span
               key={day}
-              className={`text-[10px] text-center whitespace-nowrap overflow-visible ${day === selected ? 'text-purple-700 font-semibold' : 'text-gray-400'}`}
+              className={`text-[10px] text-center whitespace-nowrap overflow-visible ${day === selected ? 'text-brand-700 font-semibold' : 'text-gray-400'}`}
               style={{ width: `${100 / n}%` }}
             >
               {i % labelEvery === 0 || day === selected ? formatLabel(day) : ''}

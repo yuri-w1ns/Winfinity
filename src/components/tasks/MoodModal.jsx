@@ -14,7 +14,7 @@ function Scale({ levels, value, onPick, label, big }) {
           title={l.label}
           onClick={() => onPick(l.value)}
           className={`flex-1 flex flex-col items-center gap-1 rounded-2xl transition-all active:scale-90 ${big ? 'py-2.5 text-3xl' : 'py-1.5 text-xl'} ${
-            value === l.value ? 'bg-purple-100 ring-2 ring-purple-400' : 'bg-white/70 hover:bg-white grayscale-[40%] hover:grayscale-0'
+            value === l.value ? 'bg-brand-100 ring-2 ring-brand-400' : 'bg-white/70 hover:bg-white grayscale-[40%] hover:grayscale-0'
           }`}
         >
           <span>{l.emoji}</span>
@@ -47,7 +47,7 @@ export default function MoodModal({ initial, onSave, onClose, title }) {
         onChange={(e) => setNote(e.target.value.slice(0, MOOD_NOTE_MAX_LENGTH))}
         rows={2}
         placeholder="Что повлияло на настроение? (необязательно)"
-        className="w-full mt-4 px-3 py-2 rounded-xl bg-white border border-gray-200 text-sm text-gray-700 resize-none focus:outline-none focus:ring-2 focus:ring-purple-300"
+        className="w-full mt-4 px-3 py-2 rounded-xl bg-white border border-gray-200 text-sm text-gray-700 resize-none focus:outline-none focus:ring-2 focus:ring-brand-300"
       />
 
       <div className="flex gap-2 mt-4">
@@ -62,7 +62,7 @@ export default function MoodModal({ initial, onSave, onClose, title }) {
           type="button"
           disabled={!mood}
           onClick={() => onSave({ mood, energy, note: note.trim() })}
-          className="flex-1 px-4 py-2.5 rounded-xl bg-purple-600 text-white font-semibold hover:bg-purple-700 disabled:opacity-40 transition-colors"
+          className="flex-1 px-4 py-2.5 rounded-xl bg-brand-600 text-white font-semibold hover:bg-brand-700 disabled:opacity-40 transition-colors"
         >
           Сохранить
         </button>

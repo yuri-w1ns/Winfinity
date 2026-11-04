@@ -207,7 +207,7 @@ export default function OnboardingGuide() {
         <div className="mt-4 flex items-center gap-2">
           <div className="flex gap-1.5 mr-auto" aria-label={`Шаг ${step + 1} из ${STEPS.length}`}>
             {STEPS.map((s, i) => (
-              <span key={s.title} className={`h-1.5 rounded-full transition-all ${i === step ? 'w-4 bg-tiffany' : 'w-1.5 bg-gray-300'}`} />
+              <span key={s.title} className={`h-1.5 rounded-full transition-all ${i === step ? 'w-4 bg-brand-500' : 'w-1.5 bg-gray-300'}`} />
             ))}
           </div>
           {current.final ? (
@@ -219,7 +219,7 @@ export default function OnboardingGuide() {
                 ref={nextRef}
                 type="button"
                 onClick={startFirstTask}
-                className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-purple-600 hover:bg-purple-700 shadow"
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow"
               >
                 Создать задачу
               </button>
@@ -239,7 +239,7 @@ export default function OnboardingGuide() {
                 ref={nextRef}
                 type="button"
                 onClick={() => setStep(step + 1)}
-                className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-purple-600 hover:bg-purple-700 shadow"
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow"
               >
                 {step === 0 ? 'Показать' : 'Дальше'}
               </button>
