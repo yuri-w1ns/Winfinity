@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/authContext';
 import { resetUserData, deleteAccount } from '../lib/resetData';
 import { supabase } from '../lib/supabaseClient';
@@ -30,6 +31,45 @@ const readImageFile = (file, maxBytes, onLoad) => {
     reader.readAsDataURL(file);
 };
 
+// Табы настроек: адрес /settings?tab=look открывает сразу нужный.
+const TABS = [
+    { id: 'profile', label: 'Профиль' },
+    { id: 'look', label: 'Оформление' },
+    { id: 'account', label: 'Аккаунт' },
+];
+
+const CARD = 'p-5 sm:p-7 rounded-3xl bg-white/75 border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)]';
+const H3 = 'text-base font-semibold text-gray-800 mb-4';
+
+// Скачать свои данные одним JSON-файлом.
+function downloadJSON(filename, data) {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+// Строка «опасного» действия: описание слева, спокойная кнопка справа.
+function DangerRow({ title, text, action, onClick }) {
+    return (
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 py-4 first:pt-0 last:pb-0">
+            <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-gray-800">{title}</p>
+                <p className="text-sm text-gray-500 mt-0.5">{text}</p>
+            </div>
+            <button
+                type="button"
+                onClick={onClick}
+                className="self-start sm:self-auto flex-shrink-0 px-4 py-2 rounded-xl text-sm font-semibold text-red-600 border border-red-200 hover:bg-red-50 transition-colors"
+            >
+                {action}
+            </button>
+        </div>
+    );
+}
+
 const Settings = ({
 
     userStats,
@@ -47,6 +87,19 @@ const Settings = ({
     const [theme, setThemeState] = useState(getTheme);
     const pickTheme = (id) => { setTheme(id); setThemeState(id); };
     const restartOnboarding = useAppStore((s) => s.restartOnboarding);
+    const [params, setParams] = useSearchParams();
+    const tab = TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'profile';
+    const openTab = (id) => setParams(id === 'profile' ? {} : { tab: id }, { replace: true });
+
+    const exportData = () => {
+        const st = useAppStore.getState();
+        downloadJSON(`winfinity-${new Date().toISOString().slice(0, 10)}.json`, {
+            exportedAt: new Date().toISOString(),
+            profile: { name: st.userName, totalXP: st.totalXP },
+            tasks: st.tasks, goals: st.goals, folders: st.folders,
+            completions: st.completions, moods: st.moods, notes: st.notes, achievements: st.achievements,
+        });
+    };
     const [profileName, setProfileName] = useState(userName || userStats?.name || '');
     const [savedNotice, setSavedNotice] = useState(false);
     // Локальный state для URL-инпута — не обновляем глобальный фон на каждую клавишу
@@ -146,23 +199,24 @@ const Settings = ({
 
     return (
         <div className="flex-1 flex flex-col p-3 sm:p-6 overflow-y-auto custom-scrollbar">
+            <div className="max-w-3xl mx-auto w-full space-y-4 sm:space-y-5">
 
-            <div className="max-w-4xl mx-auto w-full space-y-4 sm:space-y-6">
+                <div className="flex p-1 rounded-2xl bg-white/60 border border-white/70 shadow-sm" role="tablist" aria-label="Разделы настроек">
+                    {TABS.map((t) => (
+                        <button type="button"
+                            key={t.id}
+                            role="tab"
+                            aria-selected={tab === t.id}
+                            onClick={() => openTab(t.id)}
+                            className={`flex-1 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${tab === t.id ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                        >
+                            {t.label}
+                        </button>
+                    ))}
+                </div>
 
-                {/* Profile Section */}
-                <div
-                    className="settings-section p-4 sm:p-8 rounded-3xl"
-                    style={{
-                        background: 'rgb(var(--white) / 0.75)',
-                        border: '1px solid rgb(var(--white) / 0.8)',
-                        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.08)',
-                    }}
-                >
-                    <h3 className="text-base sm:text-lg font-semibold text-gray-700 mb-4 sm:mb-6 flex items-center gap-2">
-                        <span>👤</span>
-                        Профиль
-                    </h3>
-
+                {tab === 'profile' && (
+                    <section className={CARD} aria-label="Профиль">
                     {/* Avatar Upload Section */}
                     <div className="mb-6 pb-6 border-b border-gray-100">
                         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6 text-center sm:text-left">
@@ -244,72 +298,36 @@ const Settings = ({
                         </div>
                     </div>
 
-                    {/* Profile Form */}
                     <div className="space-y-4">
                         <div>
-                            <label className="text-sm font-medium text-gray-600 block mb-2">Имя</label>
-                            <input
-                                type="text"
-                                className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-brand-300 focus:bg-white transition-all placeholder:text-gray-400"
-                                value={profileName}
-                                onChange={(e) => setProfileName(e.target.value)}
-                                placeholder="Твоё имя"
-                                maxLength={50}
-                            />
-                        </div>
-                        {user?.isDemo ? (
-                            <div className="p-4 rounded-xl bg-brand-50 border border-brand-100">
-                                <p className="text-sm text-gray-700">Ты в демо-режиме: всё хранится только в этом браузере.</p>
-                                {supabase && (
-                                    <button type="button"
-                                        onClick={() => leaveDemo('signup')}
-                                        className="mt-3 px-4 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 transition-colors"
-                                    >
-                                        Создать аккаунт
-                                    </button>
-                                )}
-                            </div>
-                        ) : (
-                            <div>
-                                <label className="text-sm font-medium text-gray-600 block mb-2">Email</label>
+                            <label className="text-sm font-medium text-gray-600 block mb-2" htmlFor="profile-name">Имя</label>
+                            <div className="flex gap-2">
                                 <input
-                                    type="email"
-                                    readOnly
-                                    className="w-full px-4 py-3 text-base bg-gray-100 text-gray-500 border border-gray-200 rounded-xl cursor-not-allowed"
-                                    value={userEmail || ''}
+                                    id="profile-name"
+                                    type="text"
+                                    className="flex-1 min-w-0 px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-brand-400 focus:bg-white transition-all placeholder:text-gray-400"
+                                    value={profileName}
+                                    onChange={(e) => setProfileName(e.target.value)}
+                                    onKeyDown={(e) => e.key === 'Enter' && handleSaveProfile()}
+                                    placeholder="Твоё имя"
+                                    maxLength={50}
                                 />
-                                <p className="text-[11px] text-gray-400 mt-1">Привязан к учетной записи</p>
+                                <button type="button"
+                                    onClick={handleSaveProfile}
+                                    className="px-5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition-colors"
+                                >
+                                    {savedNotice ? 'Сохранено' : 'Сохранить'}
+                                </button>
                             </div>
-                        )}
-
-                        {savedNotice && (
-                            <div className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center font-medium transition-all">
-                                ✓ Профиль успешно сохранён!
-                            </div>
-                        )}
-
-                        <button type="button"
-                            onClick={handleSaveProfile}
-                            className="w-full py-3 bg-brand-600 hover:bg-brand-700 disabled:bg-gray-200 disabled:text-gray-400 text-white font-semibold text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow-md active:scale-[0.99]"
-                        >
-                            Сохранить профиль
-                        </button>
+                        </div>
                     </div>
-                </div>
+                    </section>
+                )}
 
-
-                {/* Background Section */}
-                <div
-                    className="settings-section"
-                    style={{
-                        background: 'rgb(var(--white) / 0.75)',
-                        borderRadius: '24px',
-                        border: '1px solid rgb(var(--white) / 0.8)',
-                        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.08)',
-                        padding: '32px',
-                    }}
-                >
-                    <h3 className="text-lg font-semibold text-gray-700 mb-4">Тема</h3>
+                {tab === 'look' && (
+                    <>
+                        <section className={CARD} aria-label="Тема и цвет">
+                    <h3 className={H3}>Тема</h3>
                     <div className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-gray-100 mb-8" role="radiogroup" aria-label="Тема">
                         {THEMES.map((t) => (
                             <button type="button"
@@ -324,7 +342,7 @@ const Settings = ({
                         ))}
                     </div>
 
-                    <h3 className="text-lg font-semibold text-gray-700 mb-4">Цвет акцента</h3>
+                    <h3 className={H3}>Цвет акцента</h3>
                     <div className="flex flex-wrap gap-2 mb-2" role="radiogroup" aria-label="Цвет акцента">
                         {ACCENTS.map((a) => (
                             <button type="button"
@@ -339,10 +357,11 @@ const Settings = ({
                             </button>
                         ))}
                     </div>
-                    <p className="text-[11px] text-gray-400 mb-8">Тема и цвет запоминаются на этом устройстве.</p>
+                    <p className="text-[11px] text-gray-400 mb-0">Тема и цвет запоминаются на этом устройстве.</p>
 
-                    <h3 className="text-lg font-semibold text-gray-700 mb-6">Фон приложения</h3>
-
+                        </section>
+                        <section className={CARD} aria-label="Фон приложения">
+                            <h3 className={H3}>Фон приложения</h3>
                     {/* Upload Custom Image */}
                     <div className="mb-6">
                         <label className="text-sm font-medium text-gray-600 block mb-3">
@@ -412,94 +431,85 @@ const Settings = ({
                             onKeyDown={(e) => e.key === 'Enter' && applyBgUrl()}
                         />
                     </div>
-                </div>
+                                        </section>
+                    </>
+                )}
 
-                {/* Гид для новичка */}
-                <div className="flex flex-wrap items-center gap-4 p-5 sm:p-6 rounded-3xl bg-white/70 border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)]">
-                    <Mascot mood="hint" className="w-14 h-14 flex-shrink-0" />
-                    <div className="flex-1 min-w-[180px]">
-                        <h3 className="text-base font-semibold text-gray-700">Гид по приложению</h3>
-                        <p className="text-sm text-gray-500 mt-0.5">{MASCOT_NAME} ещё раз покажет, что где лежит.</p>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={restartOnboarding}
-                        className="px-4 py-2.5 rounded-xl text-sm font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 transition-colors"
-                    >
-                        Пройти гид
-                    </button>
-                </div>
+                {tab === 'account' && (
+                    <>
+                        <section className={CARD} aria-label="Аккаунт">
+                            <h3 className={H3}>Аккаунт</h3>
+                            {user?.isDemo ? (
+                                <div className="p-4 rounded-xl bg-brand-50 border border-brand-100">
+                                    <p className="text-sm text-gray-700">Ты в демо-режиме: всё хранится только в этом браузере.</p>
+                                    {supabase && (
+                                        <button type="button"
+                                            onClick={() => leaveDemo('signup')}
+                                            className="mt-3 px-4 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 transition-colors"
+                                        >
+                                            Создать аккаунт
+                                        </button>
+                                    )}
+                                </div>
+                            ) : (
+                                <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+                                    <dt className="text-gray-500">Почта</dt>
+                                    <dd className="text-gray-800 font-medium break-all">{userEmail}</dd>
+                                    <dt className="text-gray-500">Уровень</dt>
+                                    <dd className="text-gray-800 font-medium">{userStats?.level || 1} · {userStats?.xp ?? 0} XP · {userStats?.title}</dd>
+                                </dl>
+                            )}
+                        </section>
 
-                {/* Danger Zone */}
-                <div
-                    className="settings-section"
-                    style={{
-                        background: 'linear-gradient(135deg, rgba(255, 245, 245, 0.9) 0%, rgba(254, 226, 226, 0.8) 100%)',
-                        borderRadius: '24px',
-                        border: '1px solid rgba(239, 68, 68, 0.3)',
-                        boxShadow: '0 8px 32px rgba(239, 68, 68, 0.1)',
-                        padding: '32px',
-                    }}
-                >
-                    <div className="flex items-start gap-4">
-                        <div className="w-12 h-12 rounded-xl bg-red-100 flex items-center justify-center flex-shrink-0">
-                            <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                            </svg>
-                        </div>
-                        <div className="flex-1">
-                            <h3 className="text-lg font-bold text-red-600 mb-2">
-                                Опасная зона
-                            </h3>
-                            <p className="text-sm text-red-700/80 mb-4 leading-relaxed">
-                                Сброс всех данных приложения приведёт к безвозвратному удалению:
-                            </p>
-                            <ul className="text-sm text-red-700/80 mb-6 space-y-1.5 ml-4">
-                                <li className="flex items-center gap-2">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                                    Задач, целей, привычек и идей
-                                </li>
-                                <li className="flex items-center gap-2">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                                    Опыта и уровня
-                                </li>
-                                <li className="flex items-center gap-2">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                                    Настроек профиля и фона
-                                </li>
-                                <li className="flex items-center gap-2">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                                    Фото профиля
-                                </li>
-                            </ul>
-                            <button type="button"
-                                onClick={handleResetAll}
-                                className="px-6 py-3 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-xl transition-all shadow-md hover:shadow-lg flex items-center gap-2"
-                            >
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                </svg>
-                                Сбросить все данные
-                            </button>
-                            {!user?.isDemo && (
-                                <div className="mt-6 pt-5 border-t border-red-200">
-                                    <p className="text-sm text-red-700/80 mb-3">
-                                        Удалить аккаунт целиком: вход, данные и картинки. Восстановить будет нельзя.
-                                    </p>
-                                    <button
-                                        type="button"
-                                        onClick={handleDeleteAccount}
-                                        className="px-5 py-2.5 rounded-xl text-sm font-semibold text-red-600 bg-white hover:bg-red-50 border border-red-300 transition-colors"
-                                    >
-                                        Удалить аккаунт
+                        <section className={CARD} aria-label="Данные и помощь">
+                            <h3 className={H3}>Данные и помощь</h3>
+                            <div className="divide-y divide-gray-200/70">
+                                <div className="flex flex-col sm:flex-row sm:items-center gap-3 pb-4">
+                                    <Mascot mood="hint" className="w-10 h-10 flex-shrink-0 hidden sm:block" />
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-sm font-semibold text-gray-800">Гид по приложению</p>
+                                        <p className="text-sm text-gray-500 mt-0.5">{MASCOT_NAME} ещё раз покажет, что где лежит.</p>
+                                    </div>
+                                    <button type="button" onClick={restartOnboarding}
+                                        className="self-start sm:self-auto px-4 py-2 rounded-xl text-sm font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 transition-colors">
+                                        Пройти гид
                                     </button>
                                 </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            </div>
+                                <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-4">
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-sm font-semibold text-gray-800">Скачать мои данные</p>
+                                        <p className="text-sm text-gray-500 mt-0.5">Задачи, привычки, настроение и заметки одним файлом JSON.</p>
+                                    </div>
+                                    <button type="button" onClick={exportData}
+                                        className="self-start sm:self-auto px-4 py-2 rounded-xl text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50 border border-gray-200 transition-colors">
+                                        Скачать
+                                    </button>
+                                </div>
+                            </div>
+                        </section>
 
+                        <section className={CARD} aria-label="Удаление">
+                            <h3 className={H3}>Удаление</h3>
+                            <div className="divide-y divide-gray-200/70">
+                                <DangerRow
+                                    title="Сбросить прогресс"
+                                    text="Удалятся задачи, цели, привычки, идеи, опыт и фото профиля. Аккаунт останется."
+                                    action="Сбросить"
+                                    onClick={handleResetAll}
+                                />
+                                {!user?.isDemo && (
+                                    <DangerRow
+                                        title="Удалить аккаунт"
+                                        text="Вход, все данные и картинки. Восстановить будет нельзя."
+                                        action="Удалить аккаунт"
+                                        onClick={handleDeleteAccount}
+                                    />
+                                )}
+                            </div>
+                        </section>
+                    </>
+                )}
+            </div>
         </div>
     );
 };
