@@ -142,13 +142,30 @@ export const rowToEvent = (r) => ({
 });
 
 // Заметка-идея: код <-> база.
+// Колонка position (порядок заметок) появилась миграцией «Этап 14». Пока база
+// не обновлена, её нельзя отправлять: Supabase отклонит всю запись. Флаг
+// выставляет загрузка данных, проверив колонку отдельным запросом.
+export const dbFeatures = { notePosition: false };
+
 export const noteToRow = (n, userId) => ({
   id: n.id,
   user_id: userId,
   title: n.title,
   content: n.content,
   created_at: n.createdAt ?? new Date().toISOString(),
+  ...(dbFeatures.notePosition ? { position: n.position ?? null } : {}),
 });
 export const rowToNote = (r) => ({
-  id: r.id, title: r.title, content: r.content, createdAt: r.created_at,
+  id: r.id, title: r.title, content: r.content, createdAt: r.created_at, position: r.position ?? null,
 });
+
+// Порядок заметок из базы: по position, а заметки без места (новые с устройства
+// со старой версией) — наверх, свежие первыми.
+export function sortNotesByPosition(notes) {
+  return [...notes].sort((a, b) => {
+    const pa = a.position ?? -1;
+    const pb = b.position ?? -1;
+    if (pa !== pb) return pa - pb;
+    return String(b.createdAt).localeCompare(String(a.createdAt));
+  });
+}
