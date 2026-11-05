@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IconCheck, IconEdit, IconTrash, IconPlus } from '../Icons';
 import { STATS } from '../../data/stats';
-import { dueDateLabel } from '../../lib/itemLogic';
+import { dueDateLabel, xpOf } from '../../lib/itemLogic';
 
 export default function TaskItem({
   item,
@@ -32,6 +32,7 @@ export default function TaskItem({
   const completedSubsCount = subtasks.filter(s => s.completed).length;
   const currentStat = STATS.find((s) => s.id === item.statType);
   const due = dueDateLabel(item);
+  const xp = xpOf(item);
 
   const handleCreateSubtask = (e) => {
     e.preventDefault();
@@ -100,8 +101,11 @@ export default function TaskItem({
         {/* Привычка: серия дней подряд */}
         {item.repeatDays?.length > 0 && (
           <span
-            className="text-[10px] sm:text-xs font-bold text-orange-600 bg-orange-50/90 px-1.5 py-0.5 rounded-md border border-orange-100 flex-shrink-0"
-            title="Привычка: серия выполнений подряд"
+            className={`text-[10px] sm:text-xs font-bold text-orange-600 bg-orange-50/90 px-1.5 py-0.5 rounded-md border border-orange-100 flex-shrink-0 transition-opacity ${
+              // Пустой значок повтора — подсказка, видна при наведении. Серия 🔥 видна всегда.
+              item.habitStreak > 0 ? '' : 'mouse:opacity-0 mouse:group-hover:opacity-100'
+            }`}
+            title="Привычка: повторяется по дням, серия выполнений подряд"
           >
             🔁 {item.habitStreak > 0 ? `🔥 ${item.habitStreak}` : ''}
           </span>
@@ -110,8 +114,9 @@ export default function TaskItem({
         {/* Дата: красная, если день прошёл, а задача не сделана */}
         {due && (
           <span
-            className={`text-[10px] sm:text-xs font-semibold px-1.5 py-0.5 rounded-md border flex-shrink-0 ${
-              due.overdue ? 'text-red-600 bg-red-50/90 border-red-100' : 'text-gray-600 bg-white/70 border-gray-200'
+            className={`text-[10px] sm:text-xs font-semibold px-1.5 py-0.5 rounded-md border flex-shrink-0 transition-opacity ${
+              // Просроченная дата важна — видна всегда, обычная — при наведении.
+              due.overdue ? 'text-red-600 bg-red-50/90 border-red-100' : 'text-gray-600 bg-white/70 border-gray-200 mouse:opacity-0 mouse:group-hover:opacity-100'
             }`}
             title={`Дата: ${item.dueDate}`}
           >
@@ -120,9 +125,9 @@ export default function TaskItem({
         )}
 
         {/* Мобильный компактный бейдж XP */}
-        {item.xpReward && (
+        {xp > 0 && (
           <span className="lg:hidden text-[11px] font-bold text-blue-600 bg-blue-50/90 px-1.5 py-0.5 rounded-md border border-blue-100 flex-shrink-0">
-            {item.xpReward} XP
+            {xp} XP
           </span>
         )}
 
@@ -132,7 +137,7 @@ export default function TaskItem({
             <span className="text-xs">{currentStat?.icon}</span>
             <span className="text-xs font-semibold text-brand-600">+{item.statBonus}</span>
             <span className="text-xs text-brand-300">|</span>
-            <span className="text-xs font-semibold text-blue-600">{item.xpReward} XP</span>
+            <span className="text-xs font-semibold text-blue-600">{xp} XP</span>
           </div>
         )}
 
@@ -259,9 +264,9 @@ export default function TaskItem({
                 </span>
               </button>
 
-              {/* Список подзадач */}
-              {!isCollapsed && (
-                <div className="space-y-1">
+              {/* Список подзадач: сворачивается плавно (анимация высоты) */}
+              <div className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${isCollapsed ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'}`}>
+                <div className="space-y-1 overflow-hidden min-h-0" inert={isCollapsed ? true : undefined}>
                   {subtasks.map(sub => {
                     const isEditing = editingSubId === sub.id;
 
@@ -341,7 +346,7 @@ export default function TaskItem({
                     );
                   })}
                 </div>
-              )}
+              </div>
             </>
           )}
 

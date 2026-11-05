@@ -11,6 +11,7 @@ import {
 import Modal from './ui/Modal';
 import { plural } from '../lib/plural';
 import { STAT_LABELS } from '../data/stats';
+import Select from './ui/Select';
 
 
 const RADIUS = 110;
@@ -69,19 +70,19 @@ function SettingsPanel({ timer, actions, idle, openItems, selected }) {
         <span className="block text-xs font-medium text-gray-500">Перерыв</span>
         <PresetButtons values={BREAK_PRESETS} current={timer.breakMinutes} disabled={!idle} onPick={actions.setBreakMinutes} suffix="мин" />
       </div>
-      <label className="block space-y-1.5">
+      <div className="space-y-1.5">
         <span className="block text-xs font-medium text-gray-500">Над чем работаю</span>
-        <select
+        <Select
+          ariaLabel="Над чем работаю"
           value={selected?.id ?? ''}
-          onChange={(e) => actions.setItemId(e.target.value || null)}
-          className="w-full px-3 py-2 rounded-xl bg-white/80 border border-gray-200 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-brand-300"
-        >
-          <option value="">Без задачи (качает 🧠 Разум)</option>
-          {openItems.map((i) => (
-            <option key={i.id} value={i.id}>{i.icon ? `${i.icon} ` : ''}{i.title}</option>
-          ))}
-        </select>
-      </label>
+          onChange={(id) => actions.setItemId(id || null)}
+          options={[
+            { value: '', label: 'Без задачи (качает Разум)', icon: '🧠' },
+            ...openItems.map((i) => ({ value: i.id, label: i.title, icon: i.icon || undefined })),
+          ]}
+          className="px-3 py-2.5 text-sm"
+        />
+      </div>
     </div>
   );
 }

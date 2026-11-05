@@ -24,64 +24,48 @@ export default function DailyQuests() {
     saveOpen(open);
   };
 
-  if (!expanded && !allDone) {
-    return (
-      <button
-        type="button"
-        onClick={() => setExpanded(true)}
-        data-guide="quests"
-        className="mb-4 w-full flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/70 hover:bg-white border border-white/80 shadow-[0_2px_8px_rgba(0,0,0,0.04)] text-sm text-left transition-colors"
-        aria-label="Показать квесты дня"
-      >
-        <span className="text-base leading-none">⚔️</span>
-        <span className="flex-1 min-w-0 truncate font-medium text-gray-700">Квесты дня</span>
-        <span className="text-xs font-semibold text-gray-500 tabular-nums">{doneCount}/{quests.length}</span>
-        <span className="text-xs font-semibold text-brand-600">бонус +{QUEST_ALL_BONUS_XP} XP</span>
-        <span className="text-gray-400" aria-hidden="true">▾</span>
-      </button>
-    );
-  }
-
-  // Все три выполнены — тоже одна строка. По клику можно развернуть и снять отметку.
-  if (allDone && !expanded) {
-    return (
-      <button
-        type="button"
-        onClick={() => setExpanded(true)}
-        data-guide="quests"
-        className="mb-4 w-full flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-green-50/80 hover:bg-green-50 border border-green-200/70 text-sm text-left transition-colors"
-        aria-label="Квесты дня выполнены, показать"
-      >
-        <span className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
-          <IconCheck className="w-3 h-3 text-white" />
-        </span>
-        <span className="flex-1 min-w-0 truncate font-medium text-green-800">Квесты дня выполнены</span>
-        <span className="text-xs font-semibold text-green-700">+{QUEST_ALL_BONUS_XP} XP бонус</span>
-        <span className="hidden sm:inline text-xs text-green-700/70">показать</span>
-      </button>
-    );
-  }
-
+  // Шапка одна и та же в свёрнутом и раскрытом виде: справа счётчик и стрелка,
+  // а список выезжает под ней плавно (анимация высоты через grid-template-rows).
   return (
     <section
       data-guide="quests"
-      className="mb-5 p-4 rounded-2xl border border-white/80 shadow-[0_4px_16px_rgba(0,0,0,0.05)]"
-      style={{ background: 'rgb(var(--white) / 0.7)' }}
+      className={`mb-4 rounded-2xl border shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-colors ${
+        allDone ? 'bg-green-50/80 border-green-200/70' : 'border-white/80'
+      }`}
+      style={allDone ? undefined : { background: 'rgb(var(--white) / 0.7)' }}
       aria-label="Квесты дня"
     >
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-semibold text-gray-700">⚔️ Квесты дня</h3>
-        <button type="button" onClick={() => setExpanded(false)} className="ml-auto mr-2 text-xs text-gray-500 hover:text-gray-700">
-          свернуть
-        </button>
-        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-          allDone ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'
-        }`}>
-          {allDone ? `Все выполнены · +${QUEST_ALL_BONUS_XP} XP` : `${doneCount}/${quests.length} · бонус +${QUEST_ALL_BONUS_XP} XP`}
+      <button
+        type="button"
+        onClick={() => setExpanded(!expanded)}
+        aria-expanded={expanded}
+        className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-left"
+      >
+        {allDone ? (
+          <span className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
+            <IconCheck className="w-3 h-3 text-white" />
+          </span>
+        ) : (
+          <span className="text-base leading-none" aria-hidden="true">⚔️</span>
+        )}
+        <span className={`flex-1 min-w-0 truncate font-medium ${allDone ? 'text-green-800' : 'text-gray-700'}`}>
+          {allDone ? 'Квесты дня выполнены' : 'Квесты дня'}
         </span>
-      </div>
+        {!allDone && <span className="text-xs font-semibold text-gray-500 tabular-nums">{doneCount}/{quests.length}</span>}
+        <span className={`text-xs font-semibold ${allDone ? 'text-green-700' : 'text-brand-600'}`}>
+          {allDone ? `+${QUEST_ALL_BONUS_XP} XP бонус` : `бонус +${QUEST_ALL_BONUS_XP} XP`}
+        </span>
+        <svg
+          className={`w-4 h-4 flex-shrink-0 text-gray-400 transition-transform duration-300 ${expanded ? 'rotate-180' : ''}`}
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
 
-      <ul className="space-y-2">
+      <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+        <div className="overflow-hidden min-h-0">
+      <ul className="space-y-2 px-3 pb-3" inert={expanded ? undefined : true}>
         {quests.map((quest) => {
           const done = doneIds.has(quest.id);
           return (
@@ -112,6 +96,8 @@ export default function DailyQuests() {
           );
         })}
       </ul>
+        </div>
+      </div>
     </section>
   );
 }
