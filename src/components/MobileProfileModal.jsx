@@ -1,10 +1,10 @@
 import StatBars from './StatBars';
-import { getInitials } from '../utils/initials';
 import {
   IconClose,
   IconSettings
 } from './Icons';
 import Modal from './ui/Modal';
+import AvatarRing from './AvatarRing';
 
 export default function MobileProfileModal({
   isOpen,
@@ -38,26 +38,7 @@ export default function MobileProfileModal({
 
       {/* Avatar & Level */}
       <div className="flex flex-col items-center mb-6">
-        <div className="relative">
-          <div className="w-24 h-24 rounded-full bg-brand-400 flex items-center justify-center border-4 border-white shadow-xl overflow-hidden">
-            {userAvatar ? (
-              <img
-                src={userAvatar}
-                alt={userStats?.name}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <span className="text-3xl font-extrabold text-white">
-                {getInitials(userStats?.name)}
-              </span>
-            )}
-          </div>
-          {/* Level Badge */}
-          <div className="absolute -bottom-2 -right-1 bg-gradient-to-b from-amber-400 to-amber-500 text-white font-extrabold w-10 h-10 rounded-full shadow-lg border-2 border-white flex flex-col items-center justify-center">
-            <span className="text-[9px] leading-none">УР.</span>
-            <span className="text-xs leading-none">{userStats?.level || 1}</span>
-          </div>
-        </div>
+        <AvatarRing xp={userStats?.xp || 0} name={userStats?.name} avatar={userAvatar} />
 
         <h3 className="text-xl font-bold text-gray-800 mt-3">{userStats?.name || 'Пользователь'}</h3>
         <span className="text-xs text-brand-600 font-semibold px-2.5 py-0.5 bg-brand-50 rounded-full border border-brand-200/60 mt-1">

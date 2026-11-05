@@ -5,20 +5,11 @@ import { useShallow } from 'zustand/react/shallow';
 import { IconPlus, IconClose } from './Icons';
 import Modal from './ui/Modal';
 import { useAppStore } from '../store/useAppStore';
+import EmojiField from './ui/EmojiField';
 
 const FOLDER_PRESET_ICONS = ['📁', '💼', '🚀', '📚', '🎯', '⭐', '💡', '🎨', '💻', '🎮', '🏠', '❤️', '🔥', '⚡'];
 
 
-const extractSingleEmoji = (text) => {
-  if (!text) return '';
-  try {
-    const segmenter = new Intl.Segmenter();
-    const segments = Array.from(segmenter.segment(text.trim()));
-    return segments[0]?.segment || '';
-  } catch {
-    return Array.from(text.trim())[0] || '';
-  }
-};
 
 const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }) => {
   // Данные берём прямо из хранилища, а не через 8 пропсов из App.
@@ -248,17 +239,9 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
             <div>
               <label className="block text-xs font-semibold text-gray-600 mb-2">Иконка папки</label>
               <div className="flex items-center gap-3 mb-2.5">
-                <input
-                  type="text"
-                  value={newFolderIcon}
-                  onChange={(e) => setNewFolderIcon(extractSingleEmoji(e.target.value) || '📁')}
-                  onFocus={(e) => e.target.select()}
-                  placeholder="📁"
-                  className="w-14 h-14 text-center text-3xl border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white/90 cursor-pointer"
-                  title="Нажми, чтобы сменить эмодзи"
-                />
+                <EmojiField value={newFolderIcon} onChange={setNewFolderIcon} label="Иконка папки" />
                 <div className="text-xs text-gray-500 leading-relaxed">
-                  Выбери иконку ниже или впиши свою в поле
+                  Выбери иконку ниже или нажми на большую, чтобы открыть все эмодзи
                 </div>
               </div>
 

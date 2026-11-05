@@ -52,6 +52,8 @@ export default function MainContent({
   // Журнал выполнений: у привычки «выполнено» = отмечена сегодня, плюс её серия.
   const completions = useAppStore((s) => s.completions);
   const folders = useAppStore((s) => s.folders);
+  // Пока хранилище не загрузило данные пользователя — вместо списка показываем скелетон.
+  const dataLoading = useAppStore((s) => s.loading || !s.user);
   const viewItems = useMemo(
     () => currentCollection.items.map((item) => {
       if (!isHabit(item)) return item;
@@ -173,10 +175,15 @@ export default function MainContent({
           className="max-w-3xl mx-auto animate-fade-in"
         >
           {/* Квесты дня — только на вкладке задач и не во время поиска */}
-          {activeTab === 'tasks' && !searchQuery.trim() && <DailyQuests />}
+          {activeTab === 'tasks' && !searchQuery.trim() && (
+            dataLoading
+              ? <div className="mb-4 h-11 rounded-2xl skeleton" aria-hidden="true" />
+              : <DailyQuests />
+          )}
 
           <TaskList
             items={filteredItems}
+            loading={dataLoading}
             activeTab={activeTab}
             draggedItemId={draggedItemId}
             dragOverItemId={dragOverItemId}

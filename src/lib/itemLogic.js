@@ -1,12 +1,12 @@
 // Чистые функции бизнес-логики задач: на вход объект, на выход новый объект.
 // Ничего не сохраняют и не трогают React — поэтому их легко тестировать.
 
-import { clampXP, clampStatBonus, DEFAULT_TASK_SIZE, localDay, addDays, parseDay } from './gameRules';
+import { clampXP, clampStatBonus, DEFAULT_TASK_SIZE, localDay, addDays, parseDay, rewardXP } from './gameRules';
 import { createId } from '../utils/id';
 
-// Сколько опыта даёт элемент (то же значение использует триггер в базе).
-// Старые задачи могли иметь до 100 XP — режем до текущего потолка, как база.
-export const xpOf = (item) => clampXP(item.xpReward || 10);
+// Сколько опыта даёт элемент. Базовую награду режем до потолка, как база
+// (старые задачи могли иметь до 100 XP), а цели получают свой множитель.
+export const xpOf = (item) => rewardXP(item.type, clampXP(item.xpReward || 10));
 
 // Переключить «выполнено». Вместе с задачей отмечаются/снимаются все подзадачи.
 // Возвращает новый элемент и изменение опыта (+xp или -xp).

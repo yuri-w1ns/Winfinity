@@ -140,17 +140,24 @@ textarea {
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(107, 114, 128, 0.1);
-  border-radius: 3px;
+  background: transparent;
 }
 
+/* Полоса прокрутки появляется, только когда курсор над прокручиваемой областью:
+   постоянная серая полоса посреди окна отвлекала (особенно при сворачивании сайдбара). */
 ::-webkit-scrollbar-thumb {
-  background: rgba(107, 114, 128, 0.3);
+  background: transparent;
   border-radius: 3px;
 }
-
+:hover::-webkit-scrollbar-thumb {
+  background: rgba(107, 114, 128, 0.35);
+}
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(107, 114, 128, 0.5);
+  background: rgba(107, 114, 128, 0.55);
+}
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  *:hover { scrollbar-color: rgba(107, 114, 128, 0.35) transparent; }
 }
 
 @layer components {
@@ -235,6 +242,24 @@ textarea {
   animation: modalSlideIn 0.25s ease-out;
 }
 
+/* Содержимое сайдбара проявляется, когда панель уже почти раскрылась */
+@keyframes sidebarIn {
+  from { opacity: 0; transform: translateX(-6px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-sidebar-in {
+  animation: sidebarIn 0.28s ease-out 0.12s both;
+}
+
+/* Всплывающая панель (селектор, эмодзи) */
+@keyframes popoverIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animate-popover-in {
+  animation: popoverIn 0.16s ease-out;
+}
+
 /* Строка списка (задача в папке) */
 @keyframes itemSlideIn {
   from { opacity: 0; transform: translateY(6px); }
@@ -287,4 +312,21 @@ textarea {
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Скелетон загрузки: мягкий «блик» пробегает по серой плашке. */
+.skeleton {
+  background: linear-gradient(90deg,
+    rgb(var(--gray-200) / 0.7) 25%,
+    rgb(var(--gray-100) / 0.9) 50%,
+    rgb(var(--gray-200) / 0.7) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
 }

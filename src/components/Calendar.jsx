@@ -130,7 +130,7 @@ const Calendar = () => {
         
         {/* Calendar Container */}
         <div 
-          className="flex-1 flex flex-col p-4 sm:p-8 rounded-3xl"
+          className="flex-1 flex flex-col p-4 sm:p-6 rounded-3xl"
           style={{
             background: 'rgb(var(--white) / 0.75)',
             border: '1px solid rgb(var(--white) / 0.8)',
@@ -139,7 +139,7 @@ const Calendar = () => {
           }}
         >
           {/* Month Navigation */}
-          <div className="flex items-center justify-between mb-4 sm:mb-8 px-1 sm:px-2 flex-shrink-0">
+          <div className="flex items-center justify-between mb-3 sm:mb-5 px-1 sm:px-2 flex-shrink-0">
             <button type="button" 
               onClick={prevMonth}
               className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 transition-all text-gray-400 hover:text-gray-600"
@@ -187,13 +187,13 @@ const Calendar = () => {
           <div className="flex-1 overflow-hidden">
             <div 
               key={`grid-${monthKey}`}
-              className="grid grid-cols-7 gap-1 sm:gap-2 h-full calendar-grid-animation"
+              className="grid grid-cols-7 gap-1 sm:gap-2 justify-items-center content-start calendar-grid-animation"
             >
               {/* Previous month days */}
               {Array.from({ length: startDay }).map((_, i) => (
                 <div 
                   key={`prev-${i}`} 
-                  className="aspect-square flex items-center justify-center text-sm text-gray-300"
+                  className="w-full max-w-[52px] [@media(max-height:820px)]:max-w-[40px] aspect-square flex items-center justify-center text-sm text-gray-300"
                 >
                   {prevMonthDays - startDay + i + 1}
                 </div>
@@ -215,10 +215,10 @@ const Calendar = () => {
                     key={day}
                     onClick={() => setSelectedDate(day)}
                     className={`
-                      aspect-square flex items-center justify-center text-sm font-medium
+                      w-full max-w-[52px] [@media(max-height:820px)]:max-w-[40px] aspect-square flex items-center justify-center text-sm font-medium
                       rounded-full transition-all duration-200 relative
                       ${isTodayDate 
-                        ? 'bg-brand-300 text-white shadow-md' 
+                        ? 'bg-brand-500 text-white shadow-md' 
                         : isSelected
                           ? 'bg-brand-100 text-brand-600'
                           : isWeekendDay 
@@ -241,7 +241,7 @@ const Calendar = () => {
               {Array.from({ length: Math.max(0, 42 - startDay - daysInMonth) }).map((_, i) => (
                 <div 
                   key={`next-${i}`} 
-                  className={`aspect-square flex items-center justify-center text-sm ${
+                  className={`w-full max-w-[52px] [@media(max-height:820px)]:max-w-[40px] aspect-square flex items-center justify-center text-sm ${
                     (startDay + daysInMonth + i) % 7 >= 5
                       ? 'text-pink-200'
                       : 'text-gray-300'
