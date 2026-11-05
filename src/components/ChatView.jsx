@@ -11,6 +11,7 @@ import { sizeForXP } from '../lib/gameRules';
 import { createItem } from '../lib/itemLogic';
 import Mascot from './onboarding/Mascot';
 import { useAuth } from '../context/authContext';
+import { confirmDialog } from '../lib/dialog';
 
 const QUICK_PROMPTS = ['Дай задания на сегодня', 'Что у меня проседает?', 'Разбери мою неделю'];
 
@@ -132,7 +133,10 @@ export default function ChatView() {
   };
 
   const clearHistory = async () => {
-    if (!window.confirm('Начать заново? Вся переписка с Гиром удалится.')) return;
+    const ok = await confirmDialog({
+      title: 'Начать новый разговор?', message: 'Вся переписка с Гиром удалится.', confirmText: 'Начать заново', danger: true,
+    });
+    if (!ok) return;
     const { error: delError } = await supabase.from('chat_messages').delete().eq('user_id', user.id);
     if (delError) setError({ text: 'Не удалось очистить историю.', detail: delError.message });
     else setMessages([]);
@@ -283,14 +287,14 @@ export default function ChatView() {
               {messages.map((m) => (
                 m.role === 'user' ? (
                   <div key={m.id} className="flex justify-end">
-                    <div className="max-w-[85%] rounded-3xl rounded-br-lg px-4 py-2.5 bg-white/90 text-gray-800 whitespace-pre-wrap break-words">
+                    <div className="selectable max-w-[85%] rounded-3xl rounded-br-lg px-4 py-2.5 bg-white/90 text-gray-800 whitespace-pre-wrap break-words">
                       {m.content}
                     </div>
                   </div>
                 ) : (
                   <div key={m.id} className="flex items-start gap-3">
                     <Mascot mood="hint" className="w-8 h-8 flex-shrink-0" />
-                    <div className="min-w-0 flex-1 pt-1 text-gray-800 leading-relaxed whitespace-pre-wrap break-words">
+                    <div className="selectable min-w-0 flex-1 pt-1 text-gray-800 leading-relaxed whitespace-pre-wrap break-words">
                       {m.content}
                       {m.tasks?.length > 0 && (
                         <ul className="mt-3 space-y-2">

@@ -123,10 +123,7 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
       e.stopPropagation();
     }
     
-    if (!newFolderName.trim()) {
-      alert('Введи название папки');
-      return;
-    }
+    if (!newFolderName.trim()) return; // без названия кнопка неактивна
 
     const newFolder = {
       id: createId(),
@@ -321,7 +318,8 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
             <button
               type="button"
               onClick={handleCreateFolder}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-brand-600 text-white hover:bg-brand-700 text-sm font-semibold shadow-md transition-colors"
+              disabled={!newFolderName.trim()}
+              className="flex-1 px-4 py-2.5 rounded-xl bg-brand-600 text-white hover:bg-brand-700 disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none text-sm font-semibold shadow-md transition-colors"
             >
               Создать
             </button>

@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import {
   itemToRow, rowToItem, folderToRow, rowToFolder, syncCollection,
   completionToRow, rowToCompletion, moodToRow, rowToMood,
-  rowToEvent, noteToRow, rowToNote,
+  rowToEvent, noteToRow, rowToNote, dbFeatures, sortNotesByPosition,
 } from '../lib/dbSync';
 import {
   legacyKeys, legacyEventsToList, legacyNotesToList, legacyAchievementsToList, mergeById,
@@ -234,7 +234,7 @@ export const useAppStore = create((set, get) => ({
       return;
     }
 
-    const [itemsRes, foldersRes, profileRes, completionsRes, moodsRes, eventsRes, notesRes, achievementsRes] = await Promise.all([
+    const [itemsRes, foldersRes, profileRes, completionsRes, moodsRes, eventsRes, notesRes, achievementsRes, notePositionRes] = await Promise.all([
       fetchAll(() => supabase.from('items').select('*').order('sort_order', { ascending: true })),
       supabase.from('folders').select('*').order('created_at', { ascending: true }),
       // '*', а не список колонок: если фронт выкатился раньше миграции базы, запрос не упадёт.
@@ -244,6 +244,8 @@ export const useAppStore = create((set, get) => ({
       fetchAll(() => supabase.from('calendar_events').select('*').order('created_at', { ascending: true })),
       fetchAll(() => supabase.from('notes').select('*').order('created_at', { ascending: false })),
       supabase.from('achievements').select('achievement_id'),
+      // Есть ли в базе колонка порядка заметок (миграция «Этап 14»).
+      supabase.from('notes').select('position').limit(1),
     ]);
 
     // Пока грузили, пользователь мог выйти или смениться — тогда результат не нужен.
@@ -252,12 +254,17 @@ export const useAppStore = create((set, get) => ({
     const error = itemsRes.error || foldersRes.error || profileRes.error || completionsRes.error || moodsRes.error
       || eventsRes.error || notesRes.error || achievementsRes.error;
     const profile = profileRes.data || {};
+    dbFeatures.notePosition = !notePositionRes?.error;
+    const loadedNotes = (notesRes.data || []).map(rowToNote);
     set({
       ...applyItems((itemsRes.data || []).map(rowToItem)),
       completions: (completionsRes.data || []).map(rowToCompletion),
       moods: (moodsRes.data || []).map(rowToMood),
-      // Новые заметки без места в сохранённом порядке — наверх, как свежие.
-      notes: sortBySavedOrder((notesRes.data || []).map(rowToNote), readJSON(noteOrderKey(user.id), null), -1),
+      // Порядок заметок — из базы; пока миграции нет, из этого браузера.
+      // Новые заметки без места в порядке — наверх, как свежие.
+      notes: dbFeatures.notePosition
+        ? sortNotesByPosition(loadedNotes)
+        : sortBySavedOrder(loadedNotes, readJSON(noteOrderKey(user.id), null), -1),
       achievements: (achievementsRes.data || []).map((r) => r.achievement_id),
       folders: sortBySavedOrder(
         (foldersRes.data || []).map(rowToFolder),
@@ -451,7 +458,13 @@ export const useAppStore = create((set, get) => ({
   // ---------- Идеи ----------
   // Работают как setState: значение или функция (prev) => next. В базу уходит только разница.
   setNotes: (valueOrFn) => {
-    get().setSimpleCollection('notes', 'notes', noteToRow, valueOrFn);
+    const prev = get().notes;
+    const raw = typeof valueOrFn === 'function' ? valueOrFn(prev) : valueOrFn;
+    if (raw === prev) return;
+    // Место в списке хранится в самой заметке: при перестановке меняются
+    // position, и синхронизация отправляет в базу только сдвинутые заметки.
+    const next = raw.map((n, i) => (n.position === i ? n : { ...n, position: i }));
+    get().setSimpleCollection('notes', 'notes', noteToRow, next);
     const { user, isLocal, notes } = get();
     if (user && !isLocal) writeJSON(noteOrderKey(user.id), notes.map((n) => n.id));
   },
