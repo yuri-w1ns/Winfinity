@@ -27,10 +27,14 @@ export default function TaskSearchBar({ searchQuery, onSearchChange, placeholder
 
           <input
             type="text"
+            data-hotkey="search"
+            aria-label="Поиск задач"
             className="flex-1 bg-transparent text-gray-800 placeholder-gray-500/70 outline-none text-sm sm:text-base font-medium relative z-10"
             placeholder={placeholder || 'Поиск...'}
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
+            // Esc в поиске: очистить и убрать фокус
+            onKeyDown={(e) => { if (e.key === 'Escape') { onSearchChange(''); e.currentTarget.blur(); } }}
             onFocus={() => setIsSearchFocused(true)}
             onBlur={() => setIsSearchFocused(false)}
           />
@@ -46,7 +50,7 @@ export default function TaskSearchBar({ searchQuery, onSearchChange, placeholder
           data-guide="add"
           aria-label="Создать"
           className="relative w-[48px] h-[48px] sm:w-[60px] sm:h-[60px] rounded-full flex items-center justify-center bg-brand-500 text-white shadow-lg shadow-brand-500/30 active:scale-95 transition-all duration-200 flex-shrink-0 group"
-          title="Добавить"
+          title="Добавить (N)"
         >
           {/* Главное действие на экране — поэтому яркая кнопка, а не стеклянная */}
           <IconPlus className="w-6 h-6 transition-transform duration-300 group-hover:rotate-90" />

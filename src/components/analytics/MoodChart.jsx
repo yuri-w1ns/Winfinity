@@ -23,6 +23,7 @@ export default function MoodChart({ days, moodsByDay, selected, onSelect, labelE
   if (current.length) segments.push(current);
 
   const dot = n <= 14 ? 12 : n <= 31 ? 9 : 6;
+  const marked = days.filter((d) => moodsByDay.has(d)).length;
 
   return (
     <div className="flex gap-2 select-none">
@@ -35,6 +36,14 @@ export default function MoodChart({ days, moodsByDay, selected, onSelect, labelE
 
       <div className="flex-1 min-w-0">
         <div className="relative" style={{ height: HEIGHT }}>
+          {/* Пока отметок мало, пустая сетка выглядит сломанной — объясняем, что тут будет */}
+          {marked < 2 && (
+            <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+              <p className="px-4 py-2 rounded-xl text-xs text-gray-500 text-center" style={{ background: 'rgb(var(--white) / 0.75)' }}>
+                {marked === 0 ? 'Отмечай настроение каждый день — тут появится график' : 'Ещё одна отметка, и появится линия'}
+              </p>
+            </div>
+          )}
           {/* Сетка */}
           {[1, 3, 5].map((v) => (
             <div key={v} className="absolute inset-x-0 border-t border-dashed border-gray-200" style={{ top: yOf(v) }} aria-hidden="true" />

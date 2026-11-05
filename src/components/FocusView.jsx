@@ -87,6 +87,46 @@ function SettingsPanel({ timer, actions, idle, openItems, selected }) {
   );
 }
 
+// Фокус за последние 7 дней: маленькие столбики, сегодня подсвечен.
+const WEEKDAYS = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+function WeekPanel({ completions, today }) {
+  const days = useMemo(() => {
+    const byDay = new Map();
+    completions.forEach((c) => {
+      if (isFocus(c)) byDay.set(c.day, (byDay.get(c.day) || 0) + (c.minutes || 0));
+    });
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date();
+      d.setDate(d.getDate() - (6 - i));
+      const key = localDay(d);
+      return { key, label: WEEKDAYS[d.getDay()], minutes: byDay.get(key) || 0 };
+    });
+  }, [completions]);
+  const max = Math.max(60, ...days.map((d) => d.minutes));
+  const total = days.reduce((sum, d) => sum + d.minutes, 0);
+  return (
+    <div className="mb-5">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="text-sm font-semibold text-gray-700">Неделя</h3>
+        <span className="text-xs text-gray-500">{total} мин</span>
+      </div>
+      <div className="flex items-end gap-2 h-24">
+        {days.map((d) => (
+          <div key={d.key} className="flex-1 flex flex-col items-center gap-1.5 h-full" title={`${d.minutes} мин`}>
+            <div className="w-full flex-1 flex items-end rounded-lg bg-gray-200/40 overflow-hidden">
+              <div
+                className={`w-full rounded-lg transition-[height] duration-700 ${d.key === today ? 'bg-brand-500' : 'bg-brand-400/60'}`}
+                style={{ height: `${(d.minutes / max) * 100}%` }}
+              />
+            </div>
+            <span className={`text-[10px] ${d.key === today ? 'font-bold text-brand-600' : 'text-gray-400'}`}>{d.label}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // Сессии за сегодня.
 function TodayPanel({ sessions, minutes }) {
   return (
@@ -178,6 +218,7 @@ export default function FocusView() {
     <>
       <SettingsPanel timer={timer} actions={actions} idle={idle} openItems={openItems} selected={selected} />
       <div className="border-t border-gray-200/70 pt-4">
+        <WeekPanel completions={completions} today={today} />
         <TodayPanel sessions={todaySessions} minutes={todayMinutes} />
       </div>
     </>
@@ -292,6 +333,7 @@ export default function FocusView() {
             <SettingsPanel timer={timer} actions={actions} idle={idle} openItems={openItems} selected={selected} />
           </section>
           <section className="flex-1 p-6 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)]" style={cardStyle}>
+            <WeekPanel completions={completions} today={today} />
             <TodayPanel sessions={todaySessions} minutes={todayMinutes} />
           </section>
         </aside>

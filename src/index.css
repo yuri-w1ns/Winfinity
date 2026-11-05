@@ -330,3 +330,25 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }
 }
+
+/* Новый уровень: карточка «выпрыгивает», кольцо светится, сыплется конфетти. */
+@keyframes levelup-pop {
+  0% { opacity: 0; transform: scale(0.7); }
+  60% { opacity: 1; transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+@keyframes levelup-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(251 191 36 / 0.6); }
+  50% { box-shadow: 0 0 0 14px rgb(251 191 36 / 0); }
+}
+@keyframes confetti {
+  0% { opacity: 1; transform: translate(0, -10px) rotate(0deg); }
+  100% { opacity: 0; transform: translate(var(--drift), 320px) rotate(var(--rot)); }
+}
+.animate-levelup-pop { animation: levelup-pop 0.5s cubic-bezier(.2,.9,.3,1.2) both; }
+.animate-levelup-glow { animation: levelup-glow 1.2s ease-out 0.3s 2; }
+.animate-confetti { animation: confetti 1.6s ease-in both; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-levelup-pop, .animate-levelup-glow, .animate-confetti { animation: none; }
+  .animate-confetti { display: none; }
+}

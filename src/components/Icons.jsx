@@ -136,3 +136,40 @@ export const IconClose = ({ className, ...props }) => (
     </svg>
 );
 
+
+export const IconTarget = ({ className, ...props }) => (
+    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}>
+        <g strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="8.5" />
+            <circle cx="12" cy="12" r="4.5" />
+            <circle cx="12" cy="12" r="0.8" fill="currentColor" />
+        </g>
+    </svg>
+);
+
+export const IconFlame = ({ className, ...props }) => (
+    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}>
+        <g strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 21c-3.6 0-6.5-2.7-6.5-6.2 0-2.6 1.6-4.6 3.2-6.3.4 1.6 1.3 2.6 2.3 3 0-3.2 1.4-6 3.6-8 .5 2.8 2.1 4.4 3.3 6.1.9 1.3 1.6 3 1.6 5.2 0 3.5-2.9 6.2-7.5 6.2Z" />
+            <path d="M12 21c-1.6 0-2.8-1.2-2.8-2.8 0-1.5 1.1-2.5 2.2-3.5.3 1 .9 1.5 1.5 1.7.9-.8 1.9-1.4 1.9-.2 0 2.8-1.2 4.8-2.8 4.8Z" />
+        </g>
+    </svg>
+);
+
+export const IconSparkle = ({ className, ...props }) => (
+    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}>
+        <g strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 3.5 13.9 9l5.6 1.9-5.6 1.9L12 18.5l-1.9-5.7L4.5 11 10.1 9 12 3.5Z" />
+            <path d="M18.5 3v3M17 4.5h3" />
+        </g>
+    </svg>
+);
+
+export const IconBell = ({ className, ...props }) => (
+    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}>
+        <g strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15l1.5-2Z" />
+            <path d="M10 20.5a2 2 0 0 0 4 0" />
+        </g>
+    </svg>
+);

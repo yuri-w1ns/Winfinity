@@ -168,7 +168,7 @@ export default function ChatView() {
                   У меня есть аккаунт
                 </button>
               </div>
-              <p className="text-xs text-gray-400 mt-2">Задачи из демо-режима в аккаунт пока не переносятся.</p>
+              <p className="text-xs text-gray-400 mt-2">Задачи из демо-режима можно будет перенести в аккаунт сразу после входа.</p>
             </>
           )}
         </div>

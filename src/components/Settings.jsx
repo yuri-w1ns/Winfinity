@@ -6,7 +6,9 @@ import { supabase } from '../lib/supabaseClient';
 import { uploadImage, removeOwnImage, MAX_UPLOAD_BYTES, IMAGE_ACCEPT, isAllowedImage } from '../lib/imageUpload';
 import { DEFAULT_BACKGROUND, GRADIENT_BACKGROUND, useAppStore } from '../store/useAppStore';
 import Mascot, { MASCOT_NAME } from './onboarding/Mascot';
-import { getInitials } from '../utils/initials';
+import Avatar from './ui/Avatar';
+import AvatarPromptCard from './settings/AvatarPromptCard';
+import RemindersCard from './settings/RemindersCard';
 import { ACCENTS, THEMES, getAccent, setAccent, getTheme, setTheme } from '../lib/appearance';
 import { alertDialog, confirmDialog } from '../lib/dialog';
 
@@ -236,25 +238,13 @@ const Settings = ({
                             {/* Current Avatar */}
                             <div className="flex-shrink-0">
                                 <div className="relative group" style={{ width: '112px', height: '112px' }}>
-                                    <div className="w-full h-full rounded-full bg-brand-400 flex items-center justify-center border-4 border-white shadow-lg overflow-hidden">
-                                        {userAvatar ? (
-                                            <img
-                                                src={userAvatar}
-                                                alt="Avatar"
-                                                className="w-full h-full object-cover"
-                                            />
-                                        ) : (
-                                            <span className="text-4xl font-bold text-white">
-                                                {getInitials(profileName)}
-                                            </span>
-                                        )}
-                                    </div>
+                                    <Avatar src={userAvatar} name={profileName} className="w-full h-full border-4 border-white shadow-lg" textClassName="text-4xl" />
                                     {/* Hover overlay */}
                                     <label
-                                        className="absolute top-0 left-0 w-full h-full rounded-full flex items-center justify-center bg-black/25 mouse:bg-black/50 mouse:opacity-0 mouse:group-hover:opacity-100 transition-opacity cursor-pointer"
+                                        className="absolute top-0 left-0 w-full h-full rounded-full flex items-end justify-end mouse:items-center mouse:justify-center mouse:bg-black/50 mouse:opacity-0 mouse:group-hover:opacity-100 transition-opacity cursor-pointer"
                                         style={{ width: '112px', height: '112px' }}
                                     >
-                                        <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg className="w-9 h-9 p-2 rounded-full bg-gray-900/70 mouse:bg-transparent mouse:w-8 mouse:h-8 mouse:p-0 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                                         </svg>
@@ -309,6 +299,7 @@ const Settings = ({
                                 </div>
                             </div>
                         </div>
+                        <AvatarPromptCard />
                     </div>
 
                     <div className="space-y-4">
@@ -473,6 +464,8 @@ const Settings = ({
                                 </dl>
                             )}
                         </section>
+
+                        <RemindersCard className={CARD} h3={H3} />
 
                         <section className={CARD} aria-label="Данные и помощь">
                             <h3 className={H3}>Данные и помощь</h3>

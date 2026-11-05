@@ -1,5 +1,5 @@
 import { calculateLevel } from '../utils/statsCalculator';
-import { getInitials } from '../utils/initials';
+import Avatar from './ui/Avatar';
 
 // Аватар с кольцом опыта. Кольцо — прогресс до следующего уровня:
 // начинается у левого края значка «УР.» внизу, идёт по часовой через верх
@@ -43,15 +43,8 @@ export default function AvatarRing({ xp = 0, name, avatar, size = 'lg' }) {
           />
         </g>
       </svg>
-      <div
-        className="absolute rounded-full overflow-hidden bg-gradient-to-br from-gray-400 to-gray-600 flex items-center justify-center shadow-lg"
-        style={{ width: s.avatar, height: s.avatar, left: c - s.avatar / 2, top: c - s.avatar / 2 }}
-      >
-        {avatar ? (
-          <img src={avatar} alt={name} className="w-full h-full object-cover" />
-        ) : (
-          <span className={`${s.text} font-bold text-white`}>{getInitials(name)}</span>
-        )}
+      <div className="absolute shadow-lg rounded-full" style={{ width: s.avatar, height: s.avatar, left: c - s.avatar / 2, top: c - s.avatar / 2 }}>
+        <Avatar src={avatar} name={name} className="w-full h-full" textClassName={s.text} />
       </div>
       <div
         className="absolute rounded-full bg-gradient-to-b from-amber-400 to-amber-500 text-white font-bold shadow-md flex flex-col items-center justify-center"

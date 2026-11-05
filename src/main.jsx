@@ -7,9 +7,12 @@ import App from './App.jsx'
 import { AuthProvider } from './context/AuthProvider.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { initAppearance } from './lib/appearance'
+import { registerServiceWorker } from './lib/pwa'
 
 // Акцент и тема из настроек — до рендера, без вспышки.
 initAppearance()
+// Работа без сети и обновления как у приложения (только в продакшене).
+registerServiceWorker()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
