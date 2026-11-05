@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { createItem, applyItemEdit } from '../lib/itemLogic';
 import TaskTabs from './tasks/TaskTabs';
 import TaskList from './tasks/TaskList';
+import { showToast } from '../lib/toast';
 import TaskModal from './tasks/TaskModal';
 import ArchiveModal from './tasks/ArchiveModal';
 import TaskSearchBar from './tasks/TaskSearchBar';
@@ -87,8 +88,23 @@ export default function MainContent({
 
 
   // Удаление задачи
+  // Удаляем сразу, но 5 секунд можно передумать: тост «Отменить» вернёт задачу на место.
   const handleDelete = (itemId) => {
-    currentCollection.setItems(prev => prev.filter(item => item.id !== itemId));
+    const { items, setItems } = currentCollection;
+    const index = items.findIndex((item) => item.id === itemId);
+    if (index === -1) return;
+    const removed = items[index];
+    setItems(prev => prev.filter(item => item.id !== itemId));
+    showToast({
+      message: removed.type === 'goal' ? 'Цель удалена' : 'Задача удалена',
+      actionText: 'Отменить',
+      onAction: () => setItems(prev => {
+        if (prev.some((item) => item.id === itemId)) return prev;
+        const next = [...prev];
+        next.splice(Math.min(index, next.length), 0, removed);
+        return next;
+      }),
+    });
   };
 
   // Сохранение задачи (создание или редактирование)
@@ -200,6 +216,7 @@ export default function MainContent({
             onEditSubtask={onEditSubtask}
             onDeleteSubtask={onDeleteSubtask}
             onOpenArchive={() => setIsArchiveOpen(true)}
+            onQuickAdd={searchQuery.trim() ? undefined : handleSaveItem}
           />
         </div>
       </div>

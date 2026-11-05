@@ -1,5 +1,19 @@
 import TaskItem from './TaskItem';
 
+// Готовые первые дела для пустого экрана: новичку не нужно придумывать, с чего начать.
+const STARTERS = {
+  tasks: [
+    { title: 'Выпить 2 литра воды', icon: '💧', statType: 'health' },
+    { title: 'Прогулка 30 минут', icon: '🚶', statType: 'strength' },
+    { title: 'Почитать 20 минут', icon: '📚', statType: 'mind' },
+  ],
+  goals: [
+    { title: 'Прочитать 5 книг', icon: '📚', statType: 'mind', xpReward: 40 },
+    { title: 'Пробежать 5 км без остановки', icon: '🏃', statType: 'strength', xpReward: 40 },
+    { title: 'Отложить первую подушку денег', icon: '💰', statType: 'success', xpReward: 40 },
+  ],
+};
+
 export default function TaskList({
   items = [],
   loading = false,
@@ -19,6 +33,7 @@ export default function TaskList({
   onEditSubtask,
   onDeleteSubtask,
   onOpenArchive,
+  onQuickAdd,
 }) {
   const activeItems = items.filter(item => !item.completed);
   const completedItems = items.filter(item => item.completed);
@@ -63,7 +78,21 @@ export default function TaskList({
       >
         <div className="text-6xl mb-4 select-none">{emptyIcon}</div>
         <p className="text-gray-500 font-medium text-base">{emptyLabel}</p>
-        <p className="text-gray-400 text-xs mt-1">Нажми «+» внизу, чтобы добавить первую запись</p>
+        <p className="text-gray-400 text-xs mt-1">Нажми «+» внизу или начни с готового:</p>
+        {onQuickAdd && (
+          <div className="mt-4 flex flex-wrap justify-center gap-2 px-4">
+            {(STARTERS[activeTab] || STARTERS.tasks).map((s) => (
+              <button
+                key={s.title}
+                type="button"
+                onClick={() => onQuickAdd(s)}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm text-gray-700 bg-white/70 hover:bg-white border border-white shadow-xs transition-all active:scale-95"
+              >
+                <span>{s.icon}</span>{s.title}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     );
   }

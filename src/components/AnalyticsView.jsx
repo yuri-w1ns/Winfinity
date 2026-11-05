@@ -12,6 +12,9 @@ import {
 import { parseDay, localDay } from '../lib/gameRules';
 import { moodEmoji } from '../data/moods';
 import { STATS } from '../data/stats';
+import { plural } from '../lib/plural';
+import { weekStart } from '../lib/weekSummary';
+import { useWeekSummaryStore } from '../lib/weekSummaryStore';
 
 const PERIODS = [
   { days: 7, label: '7 дней' },
@@ -54,6 +57,7 @@ function Tile({ icon, tone, label, value, hint }) {
 
 // Экран «Аналитика»: что сделано, где (характеристики), когда (дни и часы), почему (настроение).
 export default function AnalyticsView() {
+  const openWeek = useWeekSummaryStore((s) => s.open);
   const [period, setPeriod] = useState(30);
   const today = localDay();
   const [selectedDay, setSelectedDay] = useState(today);
@@ -95,7 +99,14 @@ export default function AnalyticsView() {
   return (
     <div className="flex-1 h-full overflow-y-auto p-3 sm:p-6 custom-scrollbar">
       <div className="max-w-4xl mx-auto space-y-4">
-        <div className="flex flex-wrap items-center justify-end gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => openWeek(weekStart(localDay()))}
+            className="px-3.5 py-2 rounded-2xl text-sm font-semibold text-brand-700 bg-white/70 hover:bg-white border border-white/80 shadow-sm transition-colors"
+          >
+            🏆 Итоги недели
+          </button>
           <div className="flex gap-1 p-1 rounded-2xl bg-white/70 border border-white/80 shadow-sm" role="tablist" aria-label="Период">
             {PERIODS.map((p) => (
               <button
@@ -150,7 +161,10 @@ export default function AnalyticsView() {
           </Card>
         ) : (
           <>
-            {/* Ключевые цифры */}
+            {/* Ключевые цифры за весь период (карточка выше — только выбранный день) */}
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500 px-1 -mb-1">
+              За {period} {plural(period, 'день', 'дня', 'дней')}
+            </h3>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               <Tile icon="⭐" tone="from-brand-400 to-brand-500" label="Опыт" value={`${summary.xp >= 0 ? '+' : ''}${summary.xp} XP`} hint={summary.penalties ? `штрафы: ${summary.penaltyXP} XP` : 'без штрафов'} />
               <Tile icon="✓" tone="from-emerald-400 to-teal-500" label="Сделано дел" value={summary.done} hint={`активных дней: ${summary.activeDays} из ${period}`} />
