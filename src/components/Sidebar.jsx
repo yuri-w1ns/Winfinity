@@ -10,8 +10,13 @@ import {
   IconCalendar,
   IconIdeas,
   IconAchievements,
-  IconSettings
+  IconSettings,
+  IconTarget,
+  IconFlame,
+  IconSparkle,
 } from './Icons';
+import { useScrollFade } from '../hooks/useScrollFade';
+import { calculateLevel } from '../utils/statsCalculator';
 
 // Пункты навигации — один список вместо двух скопированных блоков кнопок.
 const NAV_ITEMS = [
@@ -57,6 +62,10 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
   const [isExpanded, setIsExpanded] = useState(
     () => typeof window === 'undefined' || !window.matchMedia || window.matchMedia('(min-width: 1024px)').matches
   );
+  const [scrollRef, hasMore] = useScrollFade(isExpanded);
+  const xp = userStats.xp || 0;
+  const level = calculateLevel(xp);
+  const xpToNext = level ** 2 * 100 - xp;
 
   // RPG статы персонажа - берём из userStats (динамически)
 
@@ -95,7 +104,8 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
           {/* Профиль и статы прокручиваются, а меню всегда видно внизу:
               на ноутбуке высотой 900px нижний ряд кнопок раньше обрезался.
               Полоса прокрутки скрыта: колёсиком и пальцем листается как обычно. */}
-          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]">
+          <div ref={scrollRef} className={`flex-1 min-h-0 overflow-y-auto no-scrollbar ${hasMore ? '[mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]' : ''}`}>
+          <div>
           {/* User Profile */}
           <div className="flex flex-col items-center mb-4 mt-8 [@media(max-height:820px)]:mt-5 [@media(max-height:820px)]:mb-2">
             <AvatarRing xp={userStats.xp || 0} name={userStats.name} avatar={userAvatar} />
@@ -105,7 +115,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
           </div>
 
           {/* Character Stats */}
-          <div className="mb-4" data-guide="stats">
+          <div className="mb-3" data-guide="stats">
             <h4 className="text-xs font-medium text-gray-500 mb-3 uppercase tracking-wider text-center">
               Характеристики
             </h4>
@@ -114,10 +124,10 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
           </div>
 
           {/* Divider */}
-          <div className="border-t border-gray-300/30 my-3"></div>
+          <div className="border-t border-gray-300/30 my-2"></div>
 
           {/* Progress Stats */}
-          <div className="mb-4">
+          <div className="mb-1">
             <h4 className="text-xs font-medium text-gray-500 mb-3 uppercase tracking-wider text-center">
               Прогресс
             </h4>
@@ -125,7 +135,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
             <div className="space-y-3">
               <div>
                 <div className="flex justify-between text-xs text-gray-600 mb-1">
-                  <span>📈 Сегодня</span>
+                  <span className="flex items-center gap-1.5 font-medium"><IconTarget className="w-4 h-4" />Сегодня</span>
                   <span className="font-medium">{userStats.completedToday}/{userStats.totalToday}</span>
                 </div>
                 <div className="h-2 bg-gray-200/50 rounded-full overflow-hidden">
@@ -138,7 +148,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
 
               <div>
                 <div className="flex justify-between text-xs text-gray-600 mb-1">
-                  <span>🔥 Серия</span>
+                  <span className="flex items-center gap-1.5 font-medium"><IconFlame className="w-4 h-4" />Серия</span>
                   <span className="font-medium">{Math.floor(userStats.weekStreak)} {plural(Math.floor(userStats.weekStreak), 'день', 'дня', 'дней')}</span>
                 </div>
                 <div className="h-2 bg-gray-200/50 rounded-full overflow-hidden">
@@ -151,12 +161,12 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
 
               <div>
                 <div className="flex justify-between text-xs text-gray-600 mb-1">
-                  <span>✨ Опыт</span>
-                  <span className="font-medium">{userStats.xp || 0} XP</span>
+                  <span className="flex items-center gap-1.5 font-medium"><IconSparkle className="w-4 h-4" />До ур. {level + 1}</span>
+                  <span className="font-medium">ещё {xpToNext} XP</span>
                 </div>
                 <div className="h-2 bg-gray-200/50 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-blue-400 to-indigo-600 rounded-full transition-all duration-700"
+                    className="h-full bg-amber-400 rounded-full transition-all duration-700"
                     style={{ width: `${userStats.levelProgress || 0}%` }}
                   />
                 </div>
@@ -164,6 +174,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
             </div>
           </div>
 
+          </div>
           </div>
 
           {/* Bottom Navigation - Expanded */}

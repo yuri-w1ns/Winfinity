@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './context/authContext';
 import AuthScreen from './components/AuthScreen';
@@ -28,6 +28,7 @@ import { useGamification } from './hooks/useGamification';
 import { useAppNavigation } from './hooks/useAppNavigation';
 import { useAchievements } from './hooks/useAchievements';
 import { usePomodoroTicker } from './hooks/usePomodoroTicker';
+import { useHotkeys } from './hooks/useHotkeys';
 import { useAppStore } from './store/useAppStore';
 import SyncErrorBanner from './components/SyncErrorBanner';
 import AppBackground from './components/shell/AppBackground';
@@ -35,8 +36,14 @@ import { DailyMoodPrompt } from './components/tasks/MoodCheckIn';
 import AwayReport from './components/AwayReport';
 import OnboardingGuide from './components/onboarding/OnboardingGuide';
 import WindowNotch, { NOTCH_BAND_HEIGHT } from './components/shell/WindowNotch';
-import { getInitials } from './utils/initials';
+import Avatar, { MiniLevelRing } from './components/ui/Avatar';
 import DialogHost from './components/ui/DialogHost';
+import ToastHost from './components/ui/ToastHost';
+import LevelUpCelebration from './components/LevelUpCelebration';
+import GuestImportPrompt from './components/GuestImportPrompt';
+import NotifyPrompt from './components/NotifyPrompt';
+import WeeklySummary from './components/WeeklySummary';
+import { useReminders } from './hooks/useReminders';
 import { confirmDialog } from './lib/dialog';
 
 // AppShell — само приложение. Монтируется ТОЛЬКО когда пользователь вошёл,
@@ -60,7 +67,9 @@ function AppShell() {
   const activeView = location.pathname === '/' ? 'tasks' : location.pathname.slice(1);
 
   // Переход в раздел = смена адреса. Так работают «назад/вперёд» и ссылки.
-  const handleViewChange = (view) => navigate(view === 'tasks' ? '/' : `/${view}`);
+  const handleViewChange = useCallback((view) => navigate(view === 'tasks' ? '/' : `/${view}`), [navigate]);
+  useHotkeys({ onViewChange: handleViewChange, isHome: location.pathname === '/' });
+  useReminders();
 
   // UI-состояние, не связанное с навигацией (правая панель, drag).
   const {
@@ -197,13 +206,9 @@ function AppShell() {
               className="justify-self-start flex items-center gap-1.5 p-1 rounded-full bg-white/60 hover:bg-white/80 border border-white/70 shadow-xs transition-transform active:scale-95"
               title="Профиль и характеристики"
             >
-              <div className="w-8 h-8 rounded-full bg-brand-400 flex items-center justify-center overflow-hidden text-xs font-bold text-white shadow-xs">
-                {userAvatar ? (
-                  <img src={userAvatar} alt="Avatar" className="w-full h-full object-cover" />
-                ) : (
-                  getInitials(userName)
-                )}
-              </div>
+              <MiniLevelRing progress={(userStats?.levelProgress || 0) / 100} size={38}>
+                <Avatar src={userAvatar} name={userName} className="w-[30px] h-[30px]" textClassName="text-xs" />
+              </MiniLevelRing>
               <span className="text-xs font-bold text-brand-700 pr-1">
                 Ур. {userStats?.level || 1}
               </span>
@@ -367,6 +372,11 @@ function AppShell() {
       <DailyMoodPrompt />
       <OnboardingGuide />
       <DialogHost />
+      <ToastHost />
+      <GuestImportPrompt />
+      <NotifyPrompt />
+      <WeeklySummary />
+      <LevelUpCelebration level={userStats?.level || 1} title={userStats?.title} name={userName} avatar={userAvatar} />
 
       {/* Ошибка сохранения в базу — показываем, а не теряем данные молча */}
       <SyncErrorBanner />

@@ -80,6 +80,8 @@ export default function TaskItem({
               : 'border-gray-300 hover:border-brand-400'
           }`}
           title={item.completed ? 'Отметить как невыполненное' : 'Отметить как выполненное'}
+          aria-label={item.completed ? 'Отметить как невыполненное' : 'Отметить как выполненное'}
+          aria-pressed={item.completed}
         >
           {item.completed && <IconCheck className="w-3.5 h-3.5 text-white" />}
         </button>
@@ -98,10 +100,11 @@ export default function TaskItem({
           {item.title}
         </span>
 
-        {/* Привычка: серия дней подряд */}
+        {/* Привычка: серия дней подряд. На компе значки повтора и даты стоят у правого края
+            (sm:order-last), а кнопки по наведению появляются левее — так дата не висит посреди строки. */}
         {item.repeatDays?.length > 0 && (
           <span
-            className={`text-[10px] sm:text-xs font-bold text-orange-600 bg-orange-50/90 px-1.5 py-0.5 rounded-md border border-orange-100 flex-shrink-0 transition-opacity ${
+            className={`text-[10px] sm:text-xs font-bold text-orange-600 bg-orange-50/90 px-1.5 py-0.5 rounded-md border border-orange-100 flex-shrink-0 sm:order-last transition-opacity ${
               // Пустой значок повтора — подсказка, видна при наведении. Серия 🔥 видна всегда.
               item.habitStreak > 0 ? '' : 'mouse:opacity-0 mouse:group-hover:opacity-100'
             }`}
@@ -114,7 +117,7 @@ export default function TaskItem({
         {/* Дата: красная, если день прошёл, а задача не сделана */}
         {due && (
           <span
-            className={`text-[10px] sm:text-xs font-semibold px-1.5 py-0.5 rounded-md border flex-shrink-0 transition-opacity ${
+            className={`text-[10px] sm:text-xs font-semibold px-1.5 py-0.5 rounded-md border flex-shrink-0 sm:order-last transition-opacity ${
               // Просроченная дата важна — видна всегда, обычная — при наведении.
               due.overdue ? 'text-red-600 bg-red-50/90 border-red-100' : 'text-gray-600 bg-white/70 border-gray-200 mouse:opacity-0 mouse:group-hover:opacity-100'
             }`}

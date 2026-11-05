@@ -12,6 +12,7 @@ import { completionForItem, findMissedHabitPenalties } from '../lib/completions'
 import { readJSON, writeJSON, GUEST_KEYS } from '../lib/localStore';
 import { capXP } from '../lib/gameRules';
 import { eventToTask } from '../lib/itemLogic';
+import { readGuestData, importableCompletions } from '../lib/guestImport';
 
 // ============================================================
 //  Единое хранилище данных приложения (Zustand).
@@ -337,6 +338,69 @@ export const useAppStore = create((set, get) => ({
       removeKeys([...keys.events, ...keys.notes, ...keys.achievements]);
     });
   },
+
+  // Перенос демо-прогресса в аккаунт (после явного согласия человека).
+  // Порядок важен: сначала папки (на них ссылаются задачи), потом задачи,
+  // потом отметки (ссылаются на задачи). Уже существующее по id не трогаем.
+  importGuestData: async () => {
+    const { user, isLocal } = get();
+    if (!user || isLocal || !supabase) return { ok: false };
+    const data = readGuestData();
+    const known = (list) => new Set(list.map((x) => x.id));
+    const fresh = (incoming, existing) => incoming.filter((x) => x && x.id && !known(existing).has(x.id));
+
+    const folders = fresh(data.folders, get().folders);
+    const tasks = fresh(data.tasks, get().tasks);
+    const goals = fresh(data.goals, get().goals);
+    const notes = fresh(data.notes, get().notes);
+    const itemIds = new Set([...tasks, ...goals, ...get().tasks, ...get().goals].map((i) => i.id));
+    const completions = fresh(importableCompletions(data.completions), get().completions)
+      .filter((c) => !c.itemId || itemIds.has(c.itemId));
+    const moodDays = new Set(get().moods.map((m) => m.day));
+    const moods = data.moods.filter((m) => m?.day && !moodDays.has(m.day));
+    const achievements = data.achievements.filter((id) => !get().achievements.includes(id));
+
+    const write = async (table, rows, opts) => {
+      if (!rows.length) return;
+      const { error } = await supabase.from(table).upsert(rows, opts);
+      if (error) throw new Error(`Перенос из демо (${table}): ${error.message}`);
+    };
+    try {
+      await write('folders', folders.map((f) => folderToRow(f, user.id)));
+      await write('items', [
+        ...tasks.map((t) => itemToRow(t, user.id, 'task')),
+        ...goals.map((g) => itemToRow(g, user.id, 'goal')),
+      ]);
+      await write('notes', notes.map((n) => noteToRow(n, user.id)));
+      await write('moods', moods.map((m) => moodToRow(m, user.id)), { onConflict: 'user_id,day', ignoreDuplicates: true });
+      await write('achievements', achievements.map((id) => ({ user_id: user.id, achievement_id: id })),
+        { onConflict: 'user_id,achievement_id', ignoreDuplicates: true });
+      // Отметки по одной: если база отклонит какую-то (правила опыта), остальные всё равно сохранятся.
+      const saved = [];
+      for (const c of completions) {
+        const { error } = await supabase.from('completions').insert(completionToRow(c, user.id));
+        if (!error) saved.push(c);
+      }
+      set({
+        folders: [...get().folders, ...folders],
+        tasks: [...tasks, ...get().tasks],
+        goals: [...goals, ...get().goals],
+        notes: [...notes, ...get().notes],
+        moods: [...get().moods, ...moods],
+        achievements: [...get().achievements, ...achievements],
+        completions: [...get().completions, ...saved],
+        totalXP: get().totalXP + saved.reduce((sum, c) => sum + (c.xp || 0), 0),
+      });
+      removeKeys(Object.values(GUEST_KEYS));
+      return { ok: true, items: tasks.length + goals.length, xp: saved.reduce((sum, c) => sum + (c.xp || 0), 0) };
+    } catch (err) {
+      set({ syncError: err.message });
+      return { ok: false };
+    }
+  },
+
+  // Человек отказался переносить демо-данные — больше не спрашиваем.
+  discardGuestData: () => removeKeys(Object.values(GUEST_KEYS)),
 
   // ---------- Задачи и цели ----------
   // key: 'tasks' | 'goals'. Принимает значение или функцию (prev) => next,
