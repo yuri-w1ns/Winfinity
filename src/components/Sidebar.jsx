@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import AvatarRing from './AvatarRing';
 import StatBars from './StatBars';
-import { getInitials } from '../utils/initials';
 import { plural } from '../lib/plural';
 import {
   IconHome,
@@ -89,31 +89,16 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
 
       {/* ===== EXPANDED STATE ===== */}
       {isExpanded && (
-        <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+        // Ширина содержимого фиксирована (w-64 минус отступы): пока панель
+        // расширяется, оно не сжимается в кашу, а проявляется уже готовым.
+        <div className="flex flex-col flex-1 min-h-0 overflow-hidden w-56 animate-sidebar-in">
           {/* Профиль и статы прокручиваются, а меню всегда видно внизу:
-              на ноутбуке высотой 900px нижний ряд кнопок раньше обрезался. */}
-          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+              на ноутбуке высотой 900px нижний ряд кнопок раньше обрезался.
+              Полоса прокрутки скрыта: колёсиком и пальцем листается как обычно. */}
+          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]">
           {/* User Profile */}
-          <div className="flex flex-col items-center mb-4 mt-8">
-            <div className="w-28 h-28 rounded-full bg-gradient-to-br from-gray-400 to-gray-600 flex items-center justify-center border-4 border-white/40 shadow-lg overflow-hidden">
-              {userAvatar ? (
-                <img
-                  src={userAvatar}
-                  alt={userStats.name}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span className="text-4xl font-bold text-white">
-                  {getInitials(userStats?.name)}
-                </span>
-              )}
-            </div>
-
-            {/* Level Badge - теперь динамический */}
-            <div className="-mt-4 bg-gradient-to-b from-amber-400 to-amber-500 text-white text-xs font-bold w-12 h-12 rounded-full shadow-lg border-2 border-white/60 flex flex-col items-center justify-center z-10">
-              <span className="leading-none text-[10px]">УР.</span>
-              <span className="leading-none text-sm font-extrabold">{userStats.level || 1}</span>
-            </div>
+          <div className="flex flex-col items-center mb-4 mt-8 [@media(max-height:820px)]:mt-5 [@media(max-height:820px)]:mb-2">
+            <AvatarRing xp={userStats.xp || 0} name={userStats.name} avatar={userAvatar} />
 
             <h3 className="text-lg font-semibold text-gray-700 mt-2">{userStats.name}</h3>
             <span className="text-xs text-gray-500">{userStats.title}</span>
@@ -190,27 +175,10 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
 
       {/* ===== COLLAPSED STATE ===== */}
       {!isExpanded && (
-        <div className="flex flex-col items-center flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+        <div className="flex flex-col items-center flex-1 min-h-0 overflow-y-auto no-scrollbar animate-sidebar-in">
           {/* Mini Avatar */}
           <div className="flex flex-col items-center mt-10 mb-4" data-guide="stats" data-guide-hint="collapsed">
-            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-gray-400 to-gray-600 flex items-center justify-center border-2 border-white/40 shadow-lg overflow-hidden">
-              {userAvatar ? (
-                <img
-                  src={userAvatar}
-                  alt={userStats.name}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span className="text-lg font-bold text-white">
-                  {getInitials(userStats?.name)}
-                </span>
-              )}
-            </div>
-
-            {/* Mini Level Badge - динамический */}
-            <div className="-mt-2 bg-gradient-to-b from-amber-400 to-amber-500 text-white text-[8px] font-bold w-6 h-6 rounded-full shadow-md border border-white/60 flex items-center justify-center z-10">
-              {userStats.level || 1}
-            </div>
+            <AvatarRing xp={userStats.xp || 0} name={userStats.name} avatar={userAvatar} size="sm" />
           </div>
 
           {/* Spacer */}

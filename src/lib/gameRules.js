@@ -15,6 +15,13 @@ export const TASK_SIZES = [
 ];
 export const DEFAULT_TASK_SIZE = TASK_SIZES[1];
 
+// Цель — большой результат, к которому идёшь неделями, поэтому за неё
+// опыта в 2,5 раза больше, чем за задачу того же размера (25 / 50 / 100).
+// В базе у элемента хранится базовая награда (1–40), множитель применяется
+// при выполнении, а журнал выполнений принимает до 100 XP.
+export const GOAL_XP_MULTIPLIER = 2.5;
+export const rewardXP = (type, baseXP) => (type === 'goal' ? Math.round(baseXP * GOAL_XP_MULTIPLIER) : baseXP);
+
 // Размер, ближайший к награде (старые задачи с произвольным XP и задания от ИИ).
 export function sizeForXP(xp) {
   const n = Number(xp);

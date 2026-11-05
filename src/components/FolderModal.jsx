@@ -6,20 +6,11 @@ import Modal from './ui/Modal';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store/useAppStore';
 import { confirmDialog } from '../lib/dialog';
+import EmojiField from './ui/EmojiField';
 
 const FOLDER_PRESET_ICONS = ['📁', '💼', '🚀', '📚', '🎯', '⭐', '💡', '🎨', '💻', '🎮', '🏠', '❤️', '🔥', '⚡'];
 
 
-const extractSingleEmoji = (text) => {
-    if (!text) return '';
-    try {
-        const segmenter = new Intl.Segmenter();
-        const segments = Array.from(segmenter.segment(text.trim()));
-        return segments[0]?.segment || '';
-    } catch {
-        return Array.from(text.trim())[0] || '';
-    }
-};
 
 export default function FolderModal({
     folder,
@@ -100,15 +91,7 @@ export default function FolderModal({
                             {/* flex-wrap: на узком экране кнопки уходят на свою строку,
                                 а не сжимают поле названия до нуля */}
                             <div className="flex flex-wrap items-center gap-3">
-                                <input
-                                    type="text"
-                                    value={draftIcon}
-                                    onChange={(e) => setDraftIcon(extractSingleEmoji(e.target.value) || '📁')}
-                                    onFocus={(e) => e.target.select()}
-                                    placeholder="📁"
-                                    className="w-14 h-14 text-3xl text-center bg-brand-50 border-2 border-brand-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all cursor-pointer"
-                                    title="Нажми, чтобы сменить эмодзи"
-                                />
+                                <EmojiField value={draftIcon} onChange={setDraftIcon} label="Иконка папки" />
                                 <div className="flex-1 min-w-0 basis-40">
                                     <input
                                         type="text"

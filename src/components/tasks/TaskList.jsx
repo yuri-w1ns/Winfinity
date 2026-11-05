@@ -2,6 +2,7 @@ import TaskItem from './TaskItem';
 
 export default function TaskList({
   items = [],
+  loading = false,
   activeTab = 'tasks',
   draggedItemId,
   dragOverItemId,
@@ -27,6 +28,27 @@ export default function TaskList({
 
   const emptyIcon = activeTab === 'goals' ? '🎯' : activeTab === 'tasks' ? '✅' : '📋';
   const emptyLabel = activeTab === 'goals' ? 'Нет целей' : activeTab === 'tasks' ? 'Нет задач' : 'Нет планов';
+
+  // Данные ещё грузятся — показываем «скелет» карточек, а не «Нет задач»,
+  // иначе после перезагрузки на секунду мелькает пустой экран.
+  if (loading) {
+    return (
+      <div className="space-y-3 pb-8" role="status" aria-label="Загрузка задач">
+        {[72, 56, 64, 48].map((w, i) => (
+          <div
+            key={i}
+            className="flex items-center gap-3 p-4 rounded-2xl border border-white/80"
+            style={{ background: 'rgb(var(--white) / 0.6)' }}
+          >
+            <span className="w-5 h-5 rounded-full skeleton flex-shrink-0" />
+            <span className="w-7 h-7 rounded-lg skeleton flex-shrink-0" />
+            <span className="h-3.5 rounded-full skeleton" style={{ width: `${w}%` }} />
+            <span className="ml-auto w-10 h-3 rounded-full skeleton flex-shrink-0" />
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (

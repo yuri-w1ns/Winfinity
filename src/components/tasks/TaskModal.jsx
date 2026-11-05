@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { IconClose } from '../Icons';
-import { TITLE_MAX_LENGTH, TASK_SIZES, DEFAULT_TASK_SIZE, sizeForXP } from '../../lib/gameRules';
+import { TITLE_MAX_LENGTH, TASK_SIZES, DEFAULT_TASK_SIZE, sizeForXP, rewardXP } from '../../lib/gameRules';
 import { STATS } from '../../data/stats';
 import { guessFromTitle } from '../../lib/itemLogic';
 import Modal from '../ui/Modal';
+import EmojiField from '../ui/EmojiField';
+import Select from '../ui/Select';
 
 const DEFAULT_ICONS = ['🎯', '✅', '📋', '💡', '🚀', '⭐', '🔥', '💪', '📝', '💼', '🏆', '📚', '🎓', '⚡'];
 
@@ -17,16 +19,6 @@ const WEEKDAYS = [
 ];
 const ALL_DAYS = WEEKDAYS.map((d) => d.value);
 
-const extractSingleEmoji = (text) => {
-  if (!text) return '';
-  try {
-    const segmenter = new Intl.Segmenter();
-    const segments = Array.from(segmenter.segment(text.trim()));
-    return segments[0]?.segment || '';
-  } catch {
-    return Array.from(text.trim())[0] || '';
-  }
-};
 
 export default function TaskModal({
   isOpen,
@@ -79,7 +71,6 @@ export default function TaskModal({
     setFormData(prev => ({ ...prev, icon }));
   };
 
-  const handleCustomIconChange = (e) => pickIcon(extractSingleEmoji(e.target.value));
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -161,7 +152,7 @@ export default function TaskModal({
                   <span className="block text-xs min-[400px]:text-[13px] sm:text-sm font-semibold text-gray-800 truncate">{size.label}</span>
                   <span className="block text-[11px] text-gray-500">{size.hint}</span>
                   <span className="block mt-1 text-xs font-bold text-blue-600">
-                    {size.xp} XP <span className="text-brand-600">· +{size.statBonus}</span>
+                    {rewardXP(activeTab === 'goals' ? 'goal' : 'task', size.xp)} XP <span className="text-brand-600">· +{size.statBonus}</span>
                   </span>
                 </button>
               );
@@ -243,16 +234,8 @@ export default function TaskModal({
             <label className="text-sm font-medium text-gray-600 block mb-2">Иконка</label>
             <div className="flex items-start gap-3">
               <div className="flex-shrink-0">
-                <input
-                  type="text"
-                  value={formData.icon}
-                  onChange={handleCustomIconChange}
-                  onFocus={(e) => e.target.select()}
-                  placeholder="😀"
-                  className="w-14 h-14 text-2xl text-center bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-200 transition-all cursor-pointer hover:bg-white"
-                  title="Нажми и впиши свой эмодзи (один символ)"
-                />
-                <p className="text-[10px] text-gray-400 text-center mt-1">Своя</p>
+                <EmojiField value={formData.icon} onChange={pickIcon} fallback={defaultIcon} label="Иконка задачи" />
+                <p className="text-[10px] text-gray-400 text-center mt-1">Все</p>
               </div>
 
               <div className="flex-1 min-w-0 grid grid-cols-7 gap-1 sm:gap-1.5">
@@ -322,17 +305,13 @@ export default function TaskModal({
           {folders.length > 0 && (
             <div>
               <label htmlFor="task-folder" className="text-sm font-medium text-gray-600 block mb-2">Папка</label>
-              <select
+              <Select
                 id="task-folder"
                 value={formData.folder}
-                onChange={(e) => setFormData(prev => ({ ...prev, folder: e.target.value }))}
-                className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-brand-400 focus:bg-white transition-all"
-              >
-                <option value="">Без папки</option>
-                {folders.map((f) => (
-                  <option key={f.id} value={f.id}>{f.icon} {f.name}</option>
-                ))}
-              </select>
+                onChange={(folder) => setFormData(prev => ({ ...prev, folder }))}
+                options={[{ value: '', label: 'Без папки' }, ...folders.map((f) => ({ value: f.id, label: f.name, icon: f.icon }))]}
+                className="px-4 py-3 text-base"
+              />
             </div>
           )}
           </div>
