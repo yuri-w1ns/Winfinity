@@ -36,6 +36,8 @@ import AwayReport from './components/AwayReport';
 import OnboardingGuide from './components/onboarding/OnboardingGuide';
 import WindowNotch, { NOTCH_BAND_HEIGHT } from './components/shell/WindowNotch';
 import { getInitials } from './utils/initials';
+import DialogHost from './components/ui/DialogHost';
+import { confirmDialog } from './lib/dialog';
 
 // AppShell — само приложение. Монтируется ТОЛЬКО когда пользователь вошёл,
 // поэтому все хуки данных всегда выполняются в стабильном порядке.
@@ -44,7 +46,7 @@ function AppShell() {
   const { signOut, user } = useAuth();
   // Выход с одного случайного тапа раздражает: сначала спрашиваем.
   const confirmSignOut = () => {
-    if (window.confirm('Выйти из аккаунта?')) signOut();
+    confirmDialog({ title: 'Выйти из аккаунта?', confirmText: 'Выйти' }).then((ok) => ok && signOut());
   };
   const [isMobileProfileOpen, setIsMobileProfileOpen] = useState(false);
   const [isMobileFoldersOpen, setIsMobileFoldersOpen] = useState(false);
@@ -364,6 +366,7 @@ function AppShell() {
       <AwayReport />
       <DailyMoodPrompt />
       <OnboardingGuide />
+      <DialogHost />
 
       {/* Ошибка сохранения в базу — показываем, а не теряем данные молча */}
       <SyncErrorBanner />

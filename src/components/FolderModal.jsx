@@ -5,6 +5,7 @@ import { plural } from '../lib/plural';
 import Modal from './ui/Modal';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store/useAppStore';
+import { confirmDialog } from '../lib/dialog';
 
 const FOLDER_PRESET_ICONS = ['📁', '💼', '🚀', '📚', '🎯', '⭐', '💡', '🎨', '💻', '🎮', '🏠', '❤️', '🔥', '⚡'];
 
@@ -63,16 +64,19 @@ export default function FolderModal({
 
     const saveEdit = () => {
         const name = draftName.trim();
-        if (!name) {
-            alert('Введи название папки');
-            return;
-        }
+        if (!name) return; // кнопка «Сохранить» и так неактивна без названия
         setFolders(prev => prev.map(f => (f.id === folder.id ? { ...f, name, icon: draftIcon || '📁' } : f)));
         setIsEditing(false);
     };
 
-    const deleteFolder = () => {
-        if (!window.confirm(`Удалить папку "${folder.name}"?\n\nЗадачи из папки не будут удалены, они станут без папки.`)) return;
+    const deleteFolder = async () => {
+        const ok = await confirmDialog({
+            title: `Удалить папку «${folder.name}»?`,
+            message: 'Задачи из папки останутся, просто будут без папки.',
+            confirmText: 'Удалить',
+            danger: true,
+        });
+        if (!ok) return;
         updateAllItems(item => (item.folder === folder.id ? { ...item, folder: null } : item));
         setFolders(prev => prev.filter(f => f.id !== folder.id));
         onClose();
@@ -127,7 +131,8 @@ export default function FolderModal({
                                     <button
                                         type="button"
                                         onClick={saveEdit}
-                                        className="flex-1 sm:flex-none px-4 py-2 bg-brand-600 text-white text-sm font-semibold rounded-xl hover:bg-brand-700 transition-colors shadow-sm"
+                                        disabled={!draftName.trim()}
+                                        className="flex-1 sm:flex-none px-4 py-2 bg-brand-600 text-white text-sm font-semibold rounded-xl hover:bg-brand-700 disabled:bg-gray-200 disabled:text-gray-400 transition-colors shadow-sm"
                                     >
                                         Сохранить
                                     </button>

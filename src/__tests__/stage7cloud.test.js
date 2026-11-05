@@ -6,7 +6,7 @@ const writes = [];
 vi.mock('../lib/supabaseClient', () => {
   const builder = (table) => {
     const q = {
-      select: () => q, order: () => q, eq: () => q,
+      select: () => q, order: () => q, eq: () => q, limit: () => q,
       range: () => Promise.resolve({ data: [], error: null }),
       maybeSingle: () => Promise.resolve({ data: { name: 'W1ns', total_xp: 0 }, error: null }),
       then: (resolve) => resolve({ data: [{ achievement_id: 'first_task' }], error: null }),

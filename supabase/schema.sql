@@ -976,3 +976,11 @@ $$;
 
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- ============================================================
+--  ЭТАП 14: ПОРЯДОК ЗАМЕТОК
+--  Закреп и перетаскивание в «Идеях» сохраняются в базе, поэтому
+--  порядок одинаковый на всех устройствах. Пустое значение — заметка
+--  ещё без места (старые записи): такие показываются сверху.
+-- ============================================================
+alter table public.notes add column if not exists position integer;

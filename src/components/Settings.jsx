@@ -8,6 +8,7 @@ import { DEFAULT_BACKGROUND, GRADIENT_BACKGROUND, useAppStore } from '../store/u
 import Mascot, { MASCOT_NAME } from './onboarding/Mascot';
 import { getInitials } from '../utils/initials';
 import { ACCENTS, THEMES, getAccent, setAccent, getTheme, setTheme } from '../lib/appearance';
+import { alertDialog, confirmDialog } from '../lib/dialog';
 
 // У аккаунта картинки уходят файлами в Storage (см. imageUpload.js).
 // У гостя (или если Storage недоступен) — хранятся в профиле как data URL,
@@ -19,11 +20,11 @@ const MAX_BACKGROUND_BYTES = 2 * 1024 * 1024;
 const readImageFile = (file, maxBytes, onLoad) => {
     if (!file) return;
     if (!isAllowedImage(file)) {
-        alert('Подойдёт картинка JPG, PNG, WebP или GIF.');
+        alertDialog({ title: 'Этот файл не подойдёт', message: 'Нужна картинка JPG, PNG, WebP или GIF.' });
         return;
     }
     if (file.size > maxBytes) {
-        alert(`Файл слишком большой. Максимум ${Math.round(maxBytes / 1024)} КБ.`);
+        alertDialog({ title: 'Файл слишком большой', message: `Максимум ${Math.round(maxBytes / 1024)} КБ.` });
         return;
     }
     const reader = new FileReader();
@@ -127,12 +128,12 @@ const Settings = ({
     const handleImage = async (file, kind, maxInlineBytes, previous, apply) => {
         if (!file) return;
         if (!isAllowedImage(file)) {
-            alert('Подойдёт картинка JPG, PNG, WebP или GIF.');
+            alertDialog({ title: 'Этот файл не подойдёт', message: 'Нужна картинка JPG, PNG, WebP или GIF.' });
             return;
         }
         if (canUseStorage) {
             if (file.size > MAX_UPLOAD_BYTES) {
-                alert(`Файл слишком большой. Максимум ${MAX_UPLOAD_BYTES / 1024 / 1024} МБ.`);
+                alertDialog({ title: 'Файл слишком большой', message: `Максимум ${MAX_UPLOAD_BYTES / 1024 / 1024} МБ.` });
                 return;
             }
             setUploading(true);
@@ -160,23 +161,35 @@ const Settings = ({
     };
 
     const handleResetAll = async () => {
-        if (!confirm('⚠️ Точно? Все данные удалятся навсегда!\n\nЭто действие нельзя отменить.')) return;
+        const ok = await confirmDialog({
+            title: 'Сбросить весь прогресс?',
+            message: 'Задачи, цели, опыт и история удалятся навсегда. Отменить это нельзя.',
+            confirmText: 'Сбросить',
+            danger: true,
+        });
+        if (!ok) return;
         try {
             await resetUserData(user);
             window.location.reload();
         } catch (err) {
-            alert(`Не удалось удалить данные: ${err.message}`);
+            alertDialog({ title: 'Не удалось удалить данные', message: err.message });
         }
     };
 
     const handleDeleteAccount = async () => {
-        const answer = prompt('Аккаунт и все данные удалятся навсегда. Чтобы подтвердить, напиши: УДАЛИТЬ');
-        if (answer?.trim().toUpperCase() !== 'УДАЛИТЬ') return;
+        const ok = await confirmDialog({
+            title: 'Удалить аккаунт?',
+            message: 'Аккаунт и все данные удалятся навсегда. Чтобы подтвердить, впиши слово УДАЛИТЬ.',
+            confirmText: 'Удалить навсегда',
+            requireText: 'УДАЛИТЬ',
+            danger: true,
+        });
+        if (!ok) return;
         try {
             await deleteAccount(user);
             window.location.assign('/');
         } catch (err) {
-            alert(`Не удалось удалить аккаунт: ${err.message}`);
+            alertDialog({ title: 'Не удалось удалить аккаунт', message: err.message });
         }
     };
 
