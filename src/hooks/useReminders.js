@@ -30,7 +30,7 @@ export function deliver({ title, body }) {
   const canNotify = typeof Notification !== 'undefined' && Notification.permission === 'granted';
   if (canNotify && document.hidden) {
     try {
-      const n = new Notification(title, { body, icon: '/icon/logo-wins.png', tag: 'winfinity-reminder', silent: true });
+      const n = new Notification(title, { body, icon: '/icon/app-192.png', tag: 'winfinity-reminder', silent: true });
       n.onclick = () => { window.focus(); n.close(); };
       return;
     } catch {

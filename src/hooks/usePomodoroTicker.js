@@ -63,7 +63,8 @@ export function usePomodoroTicker() {
           notify('Фокус завершён 🍅', xp ? `+${xp} XP. Время перерыва.` : 'Время перерыва.');
         } else {
           playChime();
-          notify('Перерыв окончен', 'Готов к следующему подходу?');
+          if (s.breakMinutes <= 2) notify('Разогрев окончен', 'Внимание собрано. Жми «Старт» и 90 минут без отвлечений.');
+          else notify('Перерыв окончен', 'Готов к следующему подходу?');
         }
         s.finishPhase(endedAt);
       }

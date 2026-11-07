@@ -115,11 +115,14 @@ const Settings = ({
     };
 
     // Массив предустановленных иконок
+    // Зима убрали: персонаж чужого мультфильма. У кого он уже стоит — файл остался и не сломается.
     const presetAvatars = [
+        '/icon/avatar-axolotl.webp',
+        '/icon/avatar-monster.webp',
+        '/icon/avatar-chameleon.webp',
         '/icon/logo-alien.png',
         '/icon/logo-bear.png',
         '/icon/logo-ares.png',
-        '/icon/logo-zim.png',
         '/icon/logo-wins.png'
     ];
 
@@ -276,14 +279,15 @@ const Settings = ({
                                 <label className="text-sm font-medium text-gray-600 block mb-3">
                                     Или выбери готовую
                                 </label>
-                                <div className="grid grid-cols-5 gap-3">
+                                <div className="grid grid-cols-4 sm:grid-cols-7 gap-2.5">
                                     {presetAvatars.map((avatar, index) => (
                                         <button type="button"
-                                            key={index}
+                                            key={avatar}
                                             onClick={() => setUserAvatar(avatar)}
-                                            className={`aspect-square rounded-2xl overflow-hidden border-2 transition-all ${userAvatar === avatar
-                                                ? 'border-brand-400 shadow-lg shadow-brand-200'
-                                                : 'border-gray-200 hover:border-brand-300'
+                                            aria-pressed={userAvatar === avatar}
+                                            className={`aspect-square rounded-full overflow-hidden ring-2 ring-offset-2 ring-offset-transparent transition-all ${userAvatar === avatar
+                                                ? 'ring-brand-400 shadow-lg shadow-brand-200'
+                                                : 'ring-transparent hover:ring-brand-300'
                                                 }`}
                                             style={{
                                                 animation: `iconFadeIn 0.3s ease-out ${index * 0.05}s both`
@@ -291,7 +295,8 @@ const Settings = ({
                                         >
                                             <img
                                                 src={avatar}
-                                                alt={`Avatar ${index + 1}`}
+                                                alt={`Аватарка ${index + 1}`}
+                                                loading="lazy"
                                                 className="w-full h-full object-cover"
                                             />
                                         </button>

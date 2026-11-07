@@ -64,11 +64,10 @@ export default function WindowNotch({ onSignOut, title }) {
         <div className="w-3 h-3 rounded-full bg-green-500 shadow-sm" />
       </div>
 
-      {/* Надпись в чёлке */}
       {/* Надпись в чёлке и под ней — где мы сейчас */}
       <div className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center" style={{ top: BAND - 18 }}>
         <div className="flex items-center gap-2.5 h-6">
-          <span className="w-2 h-2 rounded-full bg-brand-500" />
+          <img src="/icon/logo-mark.png" alt="" className="h-5 w-auto" draggable="false" />
           <span className="text-[15px] font-semibold tracking-[0.2em] text-gray-700">WINFINITY</span>
         </div>
         {title && (
