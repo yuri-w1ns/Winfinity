@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDailyQuests } from '../../hooks/useDailyQuests';
 import { IconCheck } from '../Icons';
 import { QUEST_ALL_BONUS_XP } from '../../lib/gameRules';
@@ -24,12 +24,34 @@ export default function DailyQuests() {
     saveOpen(open);
   };
 
+  // Все квесты сделаны — карточка секунду празднует и красиво уезжает.
+  // Если всё уже было сделано до захода — её просто нет.
+  const [phase, setPhase] = useState(allDone ? 'hidden' : 'visible');
+  const [prevAllDone, setPrevAllDone] = useState(allDone);
+  if (allDone !== prevAllDone) {
+    setPrevAllDone(allDone);
+    setPhase(allDone ? 'celebrate' : 'visible');
+  }
+  useEffect(() => {
+    if (phase !== 'celebrate' && phase !== 'hiding') return undefined;
+    const t = setTimeout(() => setPhase(phase === 'celebrate' ? 'hiding' : 'hidden'), phase === 'celebrate' ? 1800 : 600);
+    return () => clearTimeout(t);
+  }, [phase]);
+  if (phase === 'hidden') return null;
+  const hiding = phase === 'hiding';
+
   // Шапка одна и та же в свёрнутом и раскрытом виде: справа счётчик и стрелка,
   // а список выезжает под ней плавно (анимация высоты через grid-template-rows).
   return (
+    <div
+      className={`grid transition-all duration-500 ease-in-out ${
+        hiding ? 'grid-rows-[0fr] opacity-0 -translate-y-2 scale-[0.98] mb-0' : 'grid-rows-[1fr] mb-4'
+      }`}
+    >
+    <div className="min-h-0 overflow-hidden">
     <section
       data-guide="quests"
-      className={`mb-4 rounded-2xl border shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-colors ${
+      className={`rounded-2xl border shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-colors ${
         allDone ? 'bg-green-50/80 border-green-200/70' : 'border-white/80'
       }`}
       style={allDone ? undefined : { background: 'rgb(var(--white) / 0.7)' }}
@@ -42,7 +64,7 @@ export default function DailyQuests() {
         className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-left"
       >
         {allDone ? (
-          <span className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
+          <span className={`w-5 h-5 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0 ${phase === 'celebrate' ? 'animate-levelup-pop' : ''}`}>
             <IconCheck className="w-3 h-3 text-white" />
           </span>
         ) : (
@@ -99,5 +121,7 @@ export default function DailyQuests() {
         </div>
       </div>
     </section>
+    </div>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { usePomodoroStore, WORK_PRESETS, BREAK_PRESETS } from '../store/usePomodoroStore';
+import { usePomodoroStore, WORK_PRESETS, BREAK_PRESETS, DEEP_WORK } from '../store/usePomodoroStore';
 import { useAppStore } from '../store/useAppStore';
 import { useNow } from '../hooks/useNow';
 import { formatTimer, askNotificationPermission } from '../lib/focusAlerts';
@@ -39,6 +39,28 @@ function PresetButtons({ values, current, disabled, onPick, suffix }) {
   );
 }
 
+// Режим «Глубокая работа 90/2» одной кнопкой. Перерыв в 2 минуты — не отдых,
+// а разогрев: смотришь на один предмет (часы, ручку) и собираешь внимание перед блоком.
+function DeepWorkButton({ timer, actions, idle }) {
+  const active = timer.workMinutes === DEEP_WORK.work && timer.breakMinutes === DEEP_WORK.break;
+  return (
+    <button
+      type="button"
+      disabled={!idle}
+      aria-pressed={active}
+      onClick={() => { actions.setWorkMinutes(DEEP_WORK.work); actions.setBreakMinutes(DEEP_WORK.break); }}
+      className={`w-full text-left p-3 rounded-xl transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
+        active ? 'bg-brand-500 text-white shadow' : 'bg-white/70 text-gray-700 hover:bg-white'
+      }`}
+    >
+      <span className="block text-sm font-semibold">Глубокая работа · 90 / 2</span>
+      <span className={`block text-xs mt-0.5 leading-snug ${active ? 'text-white/85' : 'text-gray-500'}`}>
+        2 минуты смотри на один предмет и собери внимание, потом 90 минут без отвлечений.
+      </span>
+    </button>
+  );
+}
+
 // Шаг изменения длительности по нажатию на время.
 const STEP_MINUTES = 5;
 
@@ -62,6 +84,7 @@ const IconDots = ({ className }) => (
 function SettingsPanel({ timer, actions, idle, openItems, selected }) {
   return (
     <div className="space-y-4">
+      <DeepWorkButton timer={timer} actions={actions} idle={idle} />
       <div className="space-y-1.5">
         <span className="block text-xs font-medium text-gray-500">Фокус</span>
         <PresetButtons values={WORK_PRESETS} current={timer.workMinutes} disabled={!idle} onPick={actions.setWorkMinutes} suffix="мин" />
@@ -242,8 +265,13 @@ export default function FocusView() {
           {/* Фаза */}
           <div className="flex gap-2 mb-4 text-sm font-semibold">
             <span className={`px-3 py-1 rounded-full ${isWork ? 'bg-brand-100 text-brand-700' : 'text-gray-400'}`}>Фокус</span>
-            <span className={`px-3 py-1 rounded-full ${!isWork ? 'bg-emerald-100 text-emerald-700' : 'text-gray-400'}`}>Перерыв</span>
+            <span className={`px-3 py-1 rounded-full ${!isWork ? 'bg-emerald-100 text-emerald-700' : 'text-gray-400'}`}>
+              {timer.breakMinutes === DEEP_WORK.break ? 'Разогрев' : 'Перерыв'}
+            </span>
           </div>
+          {!isWork && timer.breakMinutes === DEEP_WORK.break && (
+            <p className="-mt-2 mb-3 text-xs text-gray-500 text-center max-w-[16rem]">Смотри на один предмет и дыши ровно. Дальше 90 минут глубокой работы.</p>
+          )}
 
           {/* Круговой таймер. Пока не запущен, по нажатию на время его можно поменять. */}
           <div className="relative w-60 h-60 sm:w-64 sm:h-64">

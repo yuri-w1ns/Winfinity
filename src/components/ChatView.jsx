@@ -12,6 +12,8 @@ import { createItem } from '../lib/itemLogic';
 import Mascot from './onboarding/Mascot';
 import { useAuth } from '../context/authContext';
 import { confirmDialog } from '../lib/dialog';
+import { readChatStream } from '../lib/chatStream';
+import StreamText from './chat/StreamText';
 
 const QUICK_PROMPTS = ['Дай задания на сегодня', 'Что у меня проседает?', 'Разбери мою неделю'];
 
@@ -22,6 +24,8 @@ const ERROR_TEXT = {
   unauthorized: 'Сессия устарела. Выйди и войди в аккаунт снова.',
   daily_limit: `На сегодня лимит (${CHAT_DAILY_LIMIT} сообщений) исчерпан. Возвращайся завтра.`,
   ai_busy: 'Все модели Gemini сейчас перегружены. Попробуй через минуту.',
+  ai_key: 'Ключ Gemini не подходит: владельцу нужно проверить GEMINI_API_KEY в настройках Vercel.',
+  ai_empty: 'Гир не придумал ответ. Переформулируй вопрос и попробуй ещё раз.',
   bad_message: 'Сообщение пустое или слишком длинное.',
   timeout: 'ИИ думал слишком долго, сервер оборвал запрос. Попробуй ещё раз.',
 };
@@ -49,6 +53,8 @@ export default function ChatView() {
   const [seed] = useState(Math.random); // фраза выбирается один раз на заход в чат
   const hello = greeting(new Date(), userName || '', seed);
   const bottomRef = useRef(null);
+  const scrollerRef = useRef(null);
+  const contentRef = useRef(null);
 
   const canChat = Boolean(supabase) && !isLocal;
   const loadingHistory = !loaded || historyOwner !== user?.id;
@@ -79,6 +85,19 @@ export default function ChatView() {
     bottomRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' });
   }, [messages.length, sending]);
 
+  // Пока Гир печатает, лента сама едет вниз — если ты не пролистал её вверх почитать.
+  const hasMessages = messages.length > 0;
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    const content = contentRef.current;
+    if (!scroller || !content || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => {
+      if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 160) scroller.scrollTop = scroller.scrollHeight;
+    });
+    ro.observe(content);
+    return () => ro.disconnect();
+  }, [hasMessages]);
+
   const send = async (text) => {
     const message = text.trim();
     if (!message || sending) return;
@@ -86,6 +105,7 @@ export default function ChatView() {
     setSending(true);
     setInput('');
     const tempId = createId();
+    let replyId = null;
     setMessages((prev) => [...prev, { id: tempId, role: 'user', content: message, tasks: [] }]);
 
     try {
@@ -99,18 +119,28 @@ export default function ChatView() {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ message, context }),
       });
-      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
         const code = data.error || (res.status === 504 ? 'timeout' : 'ai_error');
         throw Object.assign(new Error(code), { detail: data.detail || `HTTP ${res.status}` });
       }
+      // Ответ приходит потоком: текст появляется по мере того, как Гир его пишет.
+      replyId = createId();
+      const isStream = (res.headers.get('content-type') || '').includes('ndjson');
+      const data = isStream
+        ? await readChatStream(res, (text) => {
+          setMessages((prev) => (prev.some((m) => m.id === replyId)
+            ? prev.map((m) => (m.id === replyId ? { ...m, content: text } : m))
+            : [...prev, { id: replyId, role: 'assistant', content: text, tasks: [], fresh: true, streaming: true }]));
+        })
+        : await res.json();
       setMessages((prev) => [
-        ...prev,
-        { id: createId(), role: 'assistant', content: data.reply, tasks: sanitizeTasks(data.tasks) },
+        ...prev.filter((m) => m.id !== replyId),
+        { id: replyId, role: 'assistant', content: data.reply, tasks: sanitizeTasks(data.tasks), fresh: true },
       ]);
     } catch (err) {
-      // Вопрос не сохранился — убираем его и возвращаем текст в поле ввода.
-      setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      // Вопрос не сохранился — убираем его (и недописанный ответ) и возвращаем текст в поле ввода.
+      setMessages((prev) => prev.filter((m) => m.id !== tempId && m.id !== replyId));
       setInput(message);
       // Техническая причина мелким шрифтом: по ней видно, что именно сломалось.
       setError({ text: errorText(err.message), detail: err.detail });
@@ -281,8 +311,8 @@ export default function ChatView() {
         </div>
       ) : (
         <>
-          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar" aria-live="polite">
-            <div className="max-w-2xl mx-auto px-4 pt-14 pb-4 space-y-6">
+          <div ref={scrollerRef} className="flex-1 min-h-0 overflow-y-auto custom-scrollbar" aria-live="polite" aria-busy={sending}>
+            <div ref={contentRef} className="max-w-2xl mx-auto px-4 pt-14 pb-4 space-y-6">
               {loadingHistory && <p className="text-sm text-gray-500 text-center">Загружаю переписку…</p>}
               {messages.map((m) => (
                 m.role === 'user' ? (
@@ -295,9 +325,9 @@ export default function ChatView() {
                   <div key={m.id} className="flex items-start gap-3">
                     <Mascot mood="hint" className="w-8 h-8 flex-shrink-0" />
                     <div className="selectable min-w-0 flex-1 pt-1 text-gray-800 leading-relaxed whitespace-pre-wrap break-words">
-                      {m.content}
+                      <StreamText id={m.id} text={m.content} fresh={m.fresh} streaming={m.streaming} />
                       {m.tasks?.length > 0 && (
-                        <ul className="mt-3 space-y-2">
+                        <ul className="mt-3 space-y-2 animate-fade-in">
                           {m.tasks.map((t, i) => {
                             const isAdded = added.includes(`${m.id}:${i}`);
                             return (
@@ -323,7 +353,7 @@ export default function ChatView() {
                 )
               ))}
               {/* Гир печатает: три прыгающие точки */}
-              {sending && (
+              {sending && !messages.some((m) => m.streaming) && (
                 <div className="flex items-center gap-3" aria-label="Гир думает">
                   <Mascot mood="hint" className="w-8 h-8 flex-shrink-0" />
                   <div className="flex gap-1.5">

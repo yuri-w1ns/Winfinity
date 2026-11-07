@@ -17,7 +17,7 @@ export function notify(title, body) {
   if (!document.hidden) return;
   try {
     // silent: системный звук не нужен, наш уже прозвучал (playChime).
-    new Notification(title, { body, icon: '/icon/logo-wins.png', tag: 'winfinity-pomodoro', silent: true });
+    new Notification(title, { body, icon: '/icon/app-192.png', tag: 'winfinity-pomodoro', silent: true });
   } catch {
     // на некоторых мобильных браузерах конструктор запрещён
   }
