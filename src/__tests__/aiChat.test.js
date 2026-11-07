@@ -99,11 +99,33 @@ vi.mock('@supabase/supabase-js', () => ({
 }));
 
 const mockRes = () => {
-  const res = { statusCode: 0, body: null, headers: {} };
+  const res = { statusCode: 0, body: null, headers: {}, chunks: [], ended: false };
   res.status = (c) => { res.statusCode = c; return res; };
   res.json = (b) => { res.body = b; return res; };
   res.setHeader = (k, v) => { res.headers[k] = v; };
+  res.write = (c) => { res.chunks.push(c); };
+  res.end = () => { res.ended = true; };
+  // Потоковый ответ: строки JSON; итог — последняя строка.
+  res.lines = () => res.chunks.join('').split('\n').filter(Boolean).map((l) => JSON.parse(l));
   return res;
+};
+
+// Ответ Gemini потоком (alt=sse) из кусочков текста.
+const sse = (parts, finishReason) => {
+  const enc = new TextEncoder();
+  return {
+    ok: true,
+    body: new ReadableStream({
+      start(c) {
+        parts.forEach((text, i) => {
+          const cand = { content: { parts: [{ text }] } };
+          if (finishReason && i === parts.length - 1) cand.finishReason = finishReason;
+          c.enqueue(enc.encode(`data: ${JSON.stringify({ candidates: [cand] })}\r\n\r\n`));
+        });
+        c.close();
+      },
+    }),
+  };
 };
 
 describe('/api/chat', () => {
@@ -117,6 +139,7 @@ describe('/api/chat', () => {
   });
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     delete process.env.GEMINI_API_KEY;
   });
 
@@ -140,22 +163,23 @@ describe('/api/chat', () => {
     expect((await call({})).statusCode).toBe(429);
   });
 
-  it('отвечает, передаёт историю и контекст, сохраняет переписку', async () => {
+  it('отвечает потоком, передаёт историю и контекст, сохраняет переписку', async () => {
     db.history = [{ role: 'user', content: 'привет' }, { role: 'assistant', content: 'здорово' }];
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      json: async () => ({
-        candidates: [{ content: { parts: [{ text: JSON.stringify({ reply: 'Вот план', tasks: [{ title: 'Бег', statType: 'health', xp: 20 }] }) }] } }],
-      }),
-    }));
+    const full = JSON.stringify({ reply: 'Вот план', tasks: [{ title: 'Бег', statType: 'health', xp: 20 }] });
+    const fetchMock = vi.fn(async () => sse([full.slice(0, 14), full.slice(14, 17), full.slice(17)]));
     vi.stubGlobal('fetch', fetchMock);
 
     const res = await call({ body: { message: 'Дай задания', context: 'Имя: W1ns' } });
     expect(res.statusCode).toBe(200);
-    expect(res.body).toEqual({ reply: 'Вот план', tasks: [{ title: 'Бег', statType: 'health', xp: 20 }], saved: true });
+    expect(res.headers['Content-Type']).toContain('ndjson');
+    const lines = res.lines();
+    expect(lines.filter((l) => l.t === 'd').map((l) => l.v).join('')).toBe('Вот план');
+    expect(lines.filter((l) => l.t === 'd').length).toBeGreaterThan(1);
+    expect(lines.at(-1)).toEqual({ t: 'done', reply: 'Вот план', tasks: [{ title: 'Бег', statType: 'health', xp: 20 }], saved: true });
+    expect(res.ended).toBe(true);
 
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toContain('gemini-flash-latest:generateContent');
+    expect(url).toContain('gemini-flash-latest:streamGenerateContent?alt=sse');
     expect(init.headers['x-goog-api-key']).toBe('k');
     const sent = JSON.parse(init.body);
     // Сводка о пользователе — данными в его сообщении, а не в системных правилах.
@@ -175,49 +199,82 @@ describe('/api/chat', () => {
     const fetchMock = vi.fn(async () => ({ ok: false, status: 429, text: async () => 'quota' }));
     vi.stubGlobal('fetch', fetchMock);
     const res = await call({});
-    expect(fetchMock).toHaveBeenCalledTimes(3); // перебрали все запасные модели
+    expect(fetchMock).toHaveBeenCalledTimes(4); // перебрали все запасные модели
     expect(res.statusCode).toBe(502);
     expect(res.body.error).toBe('ai_busy');
-    expect(res.body.detail).toBe('Gemini 429: quota');
+    expect(res.body.detail).toContain('Gemini 429');
     expect(db.inserted).toBeNull();
   });
 
-  it('на проде подробности ошибки не отдаются', async () => {
+  it('отключённая модель (404) -> пробует следующую', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const fetchMock = vi.fn(async (url) => (url.includes('gemini-flash-latest')
+      ? { ok: false, status: 404, text: async () => JSON.stringify({ error: { message: 'model not found' } }) }
+      : sse(['{"reply":"ok","tasks":[]}'])));
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await call({});
+    expect(res.lines().at(-1).reply).toBe('ok');
+    expect(fetchMock.mock.calls[1][0]).toContain('gemini-2.5-flash:');
+  });
+
+  it('неверный ключ -> сразу ai_key, другие модели не дёргаем', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const fetchMock = vi.fn(async () => ({ ok: false, status: 400, text: async () => JSON.stringify({ error: { message: 'API key not valid' } }) }));
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await call({});
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(res.statusCode).toBe(502);
+    expect(res.body.error).toBe('ai_key');
+  });
+
+  it('на проде вместо текста ошибки только код', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 400, text: async () => 'secret details' })));
     process.env.VERCEL_ENV = 'production';
     try {
       const res = await call({});
       expect(res.statusCode).toBe(502);
-      expect(res.body).toEqual({ error: 'ai_error' });
+      expect(res.body).toEqual({ error: 'ai_error', detail: 'Gemini 400' });
     } finally {
       delete process.env.VERCEL_ENV;
     }
   });
 
-  it('перегрузка основной модели -> отвечает запасная', async () => {
+  it('пустой ответ -> следующая модель, у всех пусто -> 502 с причиной', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const fetchMock = vi.fn(async (url) => (url.includes('gemini-flash-latest')
-      ? { ok: false, status: 503, text: async () => JSON.stringify({ error: { message: 'high demand' } }) }
-      : { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"reply":"ok","tasks":[]}' }] } }] }) }));
+    const fetchMock = vi.fn(async (url) => (url.includes('gemini-2.5-flash-lite') ? sse(['{"reply":"lite","tasks":[]}']) : sse([''], 'MAX_TOKENS')));
     vi.stubGlobal('fetch', fetchMock);
-    const res = await call({});
-    expect(res.statusCode).toBe(200);
-    expect(res.body.reply).toBe('ok');
-    expect(fetchMock.mock.calls[1][0]).toContain('gemini-2.5-flash:generateContent');
-  });
-
-  it('пустой ответ -> 502 с причиной, падение -> 500', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [] } }] }) })));
+    expect((await call({})).lines().at(-1).reply).toBe('lite');
+    vi.stubGlobal('fetch', vi.fn(async () => sse([''], 'MAX_TOKENS')));
     const res = await call({});
     expect(res.statusCode).toBe(502);
-    expect(res.body).toEqual({ error: 'ai_empty', detail: 'Gemini: MAX_TOKENS' });
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => { throw new Error('bad json'); } })));
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect((await call({})).body.detail).toBe('bad json');
+    expect(res.body).toEqual({ error: 'ai_empty', detail: 'Gemini (gemini-2.5-flash-lite): MAX_TOKENS' });
     const crashed = await call({ headers: null });
     expect(crashed.statusCode).toBe(500);
     expect(crashed.body.error).toBe('server_error');
+  });
+
+  it('обрыв после первых слов -> ошибка строкой в потоке', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const enc = new TextEncoder();
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true,
+      body: (() => {
+        let n = 0;
+        return new ReadableStream({
+          pull(c) {
+            n += 1;
+            if (n === 1) c.enqueue(enc.encode(`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"reply":"Нач' }] } }] })}\n\n`));
+            else c.error(new Error('socket hang up'));
+          },
+        });
+      })(),
+    })));
+    const res = await call({});
+    const lines = res.lines();
+    expect(lines[0]).toEqual({ t: 'd', v: 'Нач' });
+    expect(lines.at(-1).t).toBe('error');
+    expect(db.inserted).toBeNull();
   });
 });
 
@@ -226,4 +283,43 @@ it('trimHistory: самые свежие реплики в пределах ли
   expect(trimHistory(h, 6).map((m) => m.content)).toEqual(['bbb', 'cc', 'd']);
   expect(trimHistory(h, 0)).toEqual([]);
   expect(trimHistory(h, 100)).toHaveLength(4);
+});
+
+describe('потоковый ответ', () => {
+  it('extractPartialReply достаёт готовую часть недописанного JSON', async () => {
+    const { extractPartialReply } = await import('../lib/aiShared');
+    expect(extractPartialReply('{"reply": "Прив')).toBe('Прив');
+    expect(extractPartialReply('{"reply":"a\\nb \\"c\\" \\u0414')).toBe('a\nb "c" Д');
+    expect(extractPartialReply('{"reply":"оборвалось на \\')).toBe('оборвалось на ');
+    expect(extractPartialReply('{"reply":"готово","tasks":[]}')).toBe('готово');
+    expect(extractPartialReply('{"tasks":[]')).toBe('');
+  });
+  it('parseAnswerText: оборванный JSON -> готовая часть ответа', async () => {
+    const { parseAnswerText } = await import('../lib/aiShared');
+    expect(parseAnswerText('{"reply":"Начни с зарядки, потом')).toEqual({ reply: 'Начни с зарядки, потом', tasks: [] });
+  });
+  it('parseSseChunk копит незаконченную строку', async () => {
+    const { parseSseChunk, geminiText } = await import('../lib/aiShared');
+    const ev = (t) => `data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: t }] } }] })}`;
+    const { events, rest } = parseSseChunk(`${ev('a')}\n\n${ev('b').slice(0, 10)}`);
+    expect(events.map(geminiText)).toEqual(['a']);
+    expect(rest).toBe(ev('b').slice(0, 10));
+    expect(geminiText({ candidates: [{ content: { parts: [{ text: 'мысль', thought: true }, { text: 'ответ' }] } }] })).toBe('ответ');
+  });
+  it('readChatStream собирает текст и итог', async () => {
+    const { readChatStream } = await import('../lib/chatStream');
+    const lines = ['{"t":"d","v":"При"}\n{"t":"d",', '"v":"вет"}\n{"t":"done","reply":"Привет","tasks":[]}\n'];
+    const enc = new TextEncoder();
+    const res = { body: new ReadableStream({ start(c) { lines.forEach((l) => c.enqueue(enc.encode(l))); c.close(); } }) };
+    const seen = [];
+    const out = await readChatStream(res, (t) => seen.push(t));
+    expect(seen).toEqual(['При', 'Привет']);
+    expect(out.reply).toBe('Привет');
+  });
+  it('readChatStream: ошибка в потоке -> исключение с кодом', async () => {
+    const { readChatStream } = await import('../lib/chatStream');
+    const enc = new TextEncoder();
+    const res = { body: new ReadableStream({ start(c) { c.enqueue(enc.encode('{"t":"error","error":"timeout"}\n')); c.close(); } }) };
+    await expect(readChatStream(res, () => {})).rejects.toThrow('timeout');
+  });
 });

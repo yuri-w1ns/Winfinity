@@ -63,21 +63,69 @@ export const RESPONSE_SCHEMA = {
     },
   },
   required: ['reply', 'tasks'],
+  // reply первым: при потоковой выдаче текст ответа приходит раньше заданий.
+  propertyOrdering: ['reply', 'tasks'],
 };
 
 // История чата -> формат Gemini (роль ассистента там называется 'model').
 export const toGeminiContents = (history) =>
   history.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
 
-// Ответ Gemini -> { reply, tasks }. Если модель вернула не JSON, показываем текст как есть.
-export function parseGeminiResponse(data) {
-  const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') ?? '';
-  if (!text.trim()) return null;
+// Текст из ответа Gemini (обычного или одного куска потока). Мысли модели (thought) пропускаем.
+export const geminiText = (data) =>
+  data?.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text || '').join('') ?? '';
+
+// Готовый текст модели -> { reply, tasks }. Если модель вернула не JSON, показываем текст как есть.
+export function parseAnswerText(text) {
+  if (!text || !text.trim()) return null;
   try {
     const parsed = JSON.parse(text);
     const reply = typeof parsed.reply === 'string' ? parsed.reply.trim() : '';
     return reply ? { reply: reply.slice(0, 6000), tasks: sanitizeTasks(parsed.tasks) } : null;
   } catch {
-    return { reply: text.trim().slice(0, 6000), tasks: [] };
+    // JSON оборвался (кончился лимит) — берём хотя бы готовую часть ответа.
+    const reply = (extractPartialReply(text) || text).trim();
+    return reply ? { reply: reply.slice(0, 6000), tasks: [] } : null;
   }
+}
+
+export const parseGeminiResponse = (data) => parseAnswerText(geminiText(data));
+
+// Модель пишет JSON по кусочкам: {"reply": "Прив… — достаём из недописанного JSON
+// уже готовую часть текста ответа, чтобы показывать её сразу.
+const ESCAPES = { '"': '"', '\\': '\\', '/': '/', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' };
+export function extractPartialReply(raw) {
+  const m = /^\s*\{\s*"reply"\s*:\s*"/.exec(raw || '');
+  if (!m) return '';
+  let out = '';
+  for (let i = m[0].length; i < raw.length; i += 1) {
+    const ch = raw[i];
+    if (ch === '"') break;
+    if (ch !== '\\') { out += ch; continue; }
+    const next = raw[i + 1];
+    if (next === undefined) break; // escape оборвался на середине — допишем в следующем куске
+    if (next === 'u') {
+      const hex = raw.slice(i + 2, i + 6);
+      if (hex.length < 4) break;
+      out += String.fromCharCode(parseInt(hex, 16));
+      i += 5;
+    } else {
+      out += ESCAPES[next] ?? next;
+      i += 1;
+    }
+  }
+  return out;
+}
+
+// Поток Gemini (alt=sse) приходит строками «data: {...}». Возвращает разобранные
+// куски и остаток незаконченной строки, который нужно приклеить к следующему чтению.
+export function parseSseChunk(buffer) {
+  const lines = buffer.split(/\r?\n/);
+  const rest = lines.pop();
+  const events = [];
+  for (const line of lines) {
+    if (!line.startsWith('data:')) continue;
+    try { events.push(JSON.parse(line.slice(5).trim())); } catch { /* битая строка — пропускаем */ }
+  }
+  return { events, rest };
 }

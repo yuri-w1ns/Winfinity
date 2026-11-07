@@ -7,16 +7,20 @@
 import { createClient } from '@supabase/supabase-js';
 import {
   CHAT_MESSAGE_MAX_LENGTH, CHAT_CONTEXT_MAX_LENGTH, CHAT_DAILY_LIMIT, CHAT_HISTORY_FOR_MODEL,
-  SYSTEM_PROMPT, RESPONSE_SCHEMA, toGeminiContents, parseGeminiResponse,
+  SYSTEM_PROMPT, RESPONSE_SCHEMA, toGeminiContents, geminiText, parseAnswerText,
+  extractPartialReply, parseSseChunk,
 } from '../src/lib/aiShared.js';
 
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
-// По порядку: основная модель и запасные на случай перегрузки.
-const FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
-// «Перегружено» или «слишком много запросов» — стоит попробовать другую модель.
-const RETRYABLE = [429, 500, 503];
-// Сколько ждём одну модель. Три попытки должны уложиться в maxDuration (vercel.json).
-const GEMINI_TIMEOUT_MS = 15000;
+// По порядку: основная модель и запасные. Псевдонимы *-latest Google сам переводит
+// на свежие модели, а конкретные версии со временем отключают.
+const FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
+// Ключ неверный или без доступа — другие модели не помогут, дальше не пробуем.
+const KEY_ERRORS = [401, 403];
+// Сколько ждём первые слова от одной модели (модель сначала «думает»).
+const FIRST_CHUNK_TIMEOUT_MS = 25000;
+// Весь ответ должен уложиться в maxDuration (vercel.json) с запасом на запись в базу.
+const TOTAL_BUDGET_MS = 54000;
 // Сколько символов истории отдаём модели: длинная переписка съедает квоту токенов.
 const HISTORY_MAX_CHARS = 12000;
 
@@ -87,7 +91,7 @@ async function handle(req, res) {
   if (historyError) return fail(res, 500, 'db_error', historyError.message);
   const history = trimHistory((recent || []).reverse(), HISTORY_MAX_CHARS);
 
-  // 5. Запрос к Gemini. Если модель перегружена (503/429/500), пробуем следующую из списка.
+  // 5. Запрос к Gemini потоком: текст уходит в браузер по мере того, как модель его пишет.
   // Сводку о пользователе кладём в его сообщение как данные, а не в системные правила:
   // в ней названия задач и заметки, которые пишет сам пользователь.
   const lastTurn = `<user_data>\n${context || 'нет данных'}\n</user_data>\n\n${message}`;
@@ -98,47 +102,102 @@ async function handle(req, res) {
       responseMimeType: 'application/json',
       responseSchema: RESPONSE_SCHEMA,
       temperature: 0.8,
-      maxOutputTokens: 4096,
+      maxOutputTokens: 8192,
     },
   });
   const models = [...new Set([process.env.GEMINI_MODEL, ...FALLBACK_MODELS].filter(Boolean))];
-  let answer;
-  let data;
+  const deadline = Date.now() + TOTAL_BUDGET_MS;
+  const stream = createNdjsonStream(res);
+  let raw = '';
   let failure;
+  let finishReason;
+
   for (const model of models) {
+    if (Date.now() > deadline - 5000) break;
+    const ctrl = new AbortController();
+    // Пока модель молчит — ждём не дольше FIRST_CHUNK_TIMEOUT_MS, потом общий лимит.
+    let timer = setTimeout(() => ctrl.abort(new Error('timeout')), Math.min(FIRST_CHUNK_TIMEOUT_MS, deadline - Date.now()));
     try {
-      const geminiRes = await fetch(`${GEMINI_URL}/${encodeURIComponent(model)}:generateContent`, {
+      const geminiRes = await fetch(`${GEMINI_URL}/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: requestBody,
-        signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
+        signal: ctrl.signal,
       });
       if (!geminiRes.ok) {
         const text = await geminiRes.text();
         console.error('Gemini error', model, geminiRes.status, text.slice(0, 500));
-        // Текст ошибки Google (без ключа) помогает понять, что сломалось; на проде он только в логах.
         let reason = text;
         try { reason = JSON.parse(text)?.error?.message || text; } catch { /* не JSON */ }
+        const keyProblem = KEY_ERRORS.includes(geminiRes.status) || /API key/i.test(String(reason));
         failure = {
-          error: RETRYABLE.includes(geminiRes.status) ? 'ai_busy' : 'ai_error',
-          detail: `Gemini ${geminiRes.status}: ${String(reason).slice(0, 200)}`,
+          error: keyProblem ? 'ai_key' : geminiRes.status === 429 || geminiRes.status >= 500 ? 'ai_busy' : 'ai_error',
+          code: `Gemini ${geminiRes.status}`,
+          detail: `Gemini ${geminiRes.status} (${model}): ${String(reason).slice(0, 200)}`,
         };
-        if (RETRYABLE.includes(geminiRes.status)) continue;
-        break;
+        if (keyProblem) break;
+        continue; // перегрузка, модель отключена, не поддерживает параметр — пробуем следующую
       }
-      data = await geminiRes.json();
-      answer = parseGeminiResponse(data);
+
+      const reader = geminiRes.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let sent = 0;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const { events, rest } = parseSseChunk(buffer);
+        buffer = rest;
+        for (const ev of events) {
+          raw += geminiText(ev);
+          finishReason = ev?.candidates?.[0]?.finishReason || ev?.promptFeedback?.blockReason || finishReason;
+        }
+        const partial = extractPartialReply(raw);
+        if (partial.length > sent) {
+          if (sent === 0) {
+            // Первые слова пришли: дальше ждём только общий лимит.
+            clearTimeout(timer);
+            timer = setTimeout(() => ctrl.abort(new Error('timeout')), Math.max(1000, deadline - Date.now()));
+          }
+          stream.send({ t: 'd', v: partial.slice(sent) });
+          sent = partial.length;
+        }
+      }
+      buffer += decoder.decode();
+      for (const ev of parseSseChunk(`${buffer}\n`).events) raw += geminiText(ev);
+      if (!stream.started && !parseAnswerText(raw)) {
+        // Модель ответила пустотой (например, всё ушло на размышления) — пробуем следующую.
+        const why = finishReason || 'пустой ответ';
+        failure = { error: 'ai_empty', code: `Gemini: ${why}`, detail: `Gemini (${model}): ${why}` };
+        raw = '';
+        continue;
+      }
       failure = null;
       break;
     } catch (err) {
       console.error('Gemini request failed', model, err);
-      failure = { error: 'ai_error', detail: String(err?.message || err).slice(0, 200) };
+      const timedOut = ctrl.signal.aborted;
+      failure = {
+        error: timedOut ? 'timeout' : 'ai_error',
+        code: timedOut ? 'timeout' : 'network',
+        detail: `${model}: ${String(err?.message || err).slice(0, 200)}`,
+      };
+      // Если часть ответа уже ушла в браузер, другую модель не подставить.
+      if (stream.started) break;
+    } finally {
+      clearTimeout(timer);
     }
   }
-  if (failure) return fail(res, 502, failure.error, failure.detail);
+
+  const answer = failure ? null : parseAnswerText(raw);
   if (!answer) {
-    const why = data?.promptFeedback?.blockReason || data?.candidates?.[0]?.finishReason || 'пустой ответ';
-    return fail(res, 502, 'ai_empty', `Gemini: ${why}`);
+    const f = failure || { error: 'ai_empty', code: `Gemini: ${finishReason || 'пустой ответ'}`, detail: `Gemini: ${finishReason || 'пустой ответ'}` };
+    console.error('chat failed', f.detail);
+    // До первых слов можно ответить обычной ошибкой, после — только строкой в потоке.
+    const body = { error: f.error, detail: showDetail() ? f.detail : f.code };
+    if (stream.started) return stream.end({ t: 'error', ...body });
+    return res.status(502).json(body);
   }
 
   // 6. Сохраняем вопрос и ответ. Время ставит база (триггер в schema.sql): строки
@@ -152,7 +211,30 @@ async function handle(req, res) {
   ]);
   if (insertError) console.error('chat insert failed', insertError.message);
 
-  return res.status(200).json({ reply: answer.reply, tasks: answer.tasks, saved: !insertError });
+  return stream.end({ t: 'done', reply: answer.reply, tasks: answer.tasks, saved: !insertError });
+}
+
+// Ответ строками JSON (NDJSON): {"t":"d","v":"кусок текста"} … {"t":"done", …}.
+// Заголовки уходят только с первой строкой: до этого можно вернуть обычную ошибку.
+function createNdjsonStream(res) {
+  const s = {
+    started: false,
+    send(obj) {
+      if (!s.started) {
+        s.started = true;
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('X-Accel-Buffering', 'no');
+      }
+      res.write(`${JSON.stringify(obj)}\n`);
+    },
+    end(obj) {
+      s.send(obj);
+      res.end();
+    },
+  };
+  return s;
 }
 
 // Оставляем самые свежие реплики, пока они влезают в лимит символов.
