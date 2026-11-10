@@ -193,7 +193,7 @@ export default function AuthScreen({ initialMode = 'signin' }) {
           </>
         )}
 
-        <p className="text-[11px] text-gray-400 text-center mt-4">
+        <p className="text-[11px] text-gray-500 text-center mt-4">
           <a href="/privacy" className="hover:underline">Конфиденциальность</a>
         </p>
 

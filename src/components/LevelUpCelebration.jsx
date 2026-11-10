@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { playSound } from '../lib/sounds';
 import Avatar from './ui/Avatar';
+import { rewardForLevel } from '../data/avatars';
 
 const COLORS = ['#fbbf24', '#2dd4bf', '#a78bfa', '#f472b6', '#60a5fa'];
 // Конфетти: раскладка фиксированная (не случайная), чтобы рендер был предсказуемым.
@@ -31,11 +32,12 @@ export default function LevelUpCelebration({ level, title, name, avatar }) {
 
   useEffect(() => {
     if (shownLevel == null) return undefined;
-    const t = setTimeout(() => setShownLevel(null), 3800);
+    const t = setTimeout(() => setShownLevel(null), 4800);
     return () => clearTimeout(t);
   }, [shownLevel]);
 
   if (shownLevel == null) return null;
+  const reward = rewardForLevel(shownLevel);
 
   return (
     <div
@@ -61,6 +63,16 @@ export default function LevelUpCelebration({ level, title, name, avatar }) {
         <p className="mt-5 text-xs font-bold uppercase tracking-[0.2em] text-amber-600">Новый уровень</p>
         <p className="mt-1 text-4xl font-extrabold text-gray-800">Уровень {shownLevel}</p>
         {title && <p className="mt-1 text-sm text-gray-500">{title}</p>}
+        {/* Награда уровня: новая аватарка, выбрать её можно в настройках */}
+        {reward && (
+          <div className="mt-4 flex items-center gap-3 pl-1.5 pr-4 py-1.5 rounded-full bg-amber-50 border border-amber-200 animate-fade-in">
+            <img src={reward.src} alt="" className="w-10 h-10 rounded-full" />
+            <div className="text-left leading-tight">
+              <p className="text-[11px] font-semibold text-amber-700">Новая аватарка</p>
+              <p className="text-sm font-bold text-gray-800">{reward.name}</p>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

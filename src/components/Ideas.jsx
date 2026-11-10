@@ -28,7 +28,7 @@ function NoteBody({ note }) {
       <p className="mt-2 flex-1 min-h-0 overflow-hidden text-sm text-gray-600 leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] [mask-image:linear-gradient(to_bottom,black_65%,transparent)]">
         {note.content}
       </p>
-      <p className="mt-2 text-xs text-gray-400">{formatDate(note.createdAt)}</p>
+      <p className="mt-2 text-xs text-gray-500">{formatDate(note.createdAt)}</p>
     </>
   );
 }

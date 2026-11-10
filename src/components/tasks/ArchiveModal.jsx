@@ -60,7 +60,7 @@ export default function ArchiveModal({
       {/* Список завершенных */}
       <div className="flex-1 overflow-y-auto p-6 space-y-3 custom-scrollbar">
         {visibleItems.length === 0 ? (
-          <div className="text-center py-12 text-gray-400 text-sm">
+          <div className="text-center py-12 text-gray-500 text-sm">
             {searchQuery ? 'Ничего не найдено' : 'В архиве пока нет завершенных элементов'}
           </div>
         ) : (
@@ -87,7 +87,7 @@ export default function ArchiveModal({
                   {item.title}
                 </span>
 
-                <span className="text-xs text-gray-400 font-medium tabular-nums">
+                <span className="text-xs text-gray-500 font-medium tabular-nums">
                   {item.completedAt ? new Date(item.completedAt).toLocaleDateString() : ''}
                 </span>
 

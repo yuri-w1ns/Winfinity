@@ -1,3 +1,6 @@
+import FocusPill from './FocusPill';
+import { useFocusPillVisible } from '../../hooks/useFocusPillVisible';
+
 // Шапка окна в виде «чёлки» iPhone X: тонкая полоса по всей ширине,
 // которая посередине плавно опускается вниз вокруг надписи WINFINITY.
 //
@@ -40,6 +43,7 @@ const maskStyle = {
 export const NOTCH_BAND_HEIGHT = BAND;
 
 export default function WindowNotch({ onSignOut, title }) {
+  const showTimer = useFocusPillVisible();
   return (
     <div className="hidden md:block absolute inset-x-0 top-0 z-30 pointer-events-none">
       {/* Мягкая тень вокруг фигуры. filter висит на обёртке: на самом
@@ -70,7 +74,10 @@ export default function WindowNotch({ onSignOut, title }) {
           <img src="/icon/logo-mark.png" alt="" className="h-5 w-auto" draggable="false" />
           <span className="text-[15px] font-semibold tracking-[0.2em] text-gray-700">WINFINITY</span>
         </div>
-        {title && (
+        {/* Идёт фокус, а мы в другом разделе — вместо названия раздела тикает таймер */}
+        {showTimer ? (
+          <span className="mt-0.5"><FocusPill /></span>
+        ) : title && (
           <span key={title} className="mt-1 text-xs font-semibold text-brand-700 animate-fade-in whitespace-nowrap">{title}</span>
         )}
       </div>

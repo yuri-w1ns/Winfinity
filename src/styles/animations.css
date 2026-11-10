@@ -281,3 +281,22 @@
 @keyframes caret-blink {
   50% { opacity: 0; }
 }
+
+/* Затухание у краёв прокручиваемой области: контент не обрезается резкой линией.
+   Верх гаснет, только когда уже пролистали, низ — пока есть что листать.
+   Работает на анимации от прокрутки; где её нет (старый Safari), просто без затухания. */
+@property --fade-top { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fade-bottom { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@supports (animation-timeline: scroll()) {
+  .scroll-fade {
+    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent 100%);
+    animation: scroll-fade linear both;
+    animation-timeline: scroll(self);
+  }
+  @keyframes scroll-fade {
+    0% { --fade-top: 0px; --fade-bottom: 28px; }
+    4% { --fade-top: 28px; }
+    96% { --fade-bottom: 28px; }
+    100% { --fade-top: 28px; --fade-bottom: 0px; }
+  }
+}

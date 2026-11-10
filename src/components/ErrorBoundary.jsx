@@ -29,7 +29,7 @@ export default class ErrorBoundary extends Component {
             Перезагрузить
           </button>
           <details className="mt-4 text-left">
-            <summary className="text-xs text-gray-400 cursor-pointer">Подробности для разработчика</summary>
+            <summary className="text-xs text-gray-500 cursor-pointer">Подробности для разработчика</summary>
             <pre className="mt-2 text-[11px] text-gray-500 whitespace-pre-wrap break-words">{String(this.state.error?.message || this.state.error)}</pre>
           </details>
         </div>

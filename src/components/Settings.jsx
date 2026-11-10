@@ -7,6 +7,8 @@ import { uploadImage, removeOwnImage, MAX_UPLOAD_BYTES, IMAGE_ACCEPT, isAllowedI
 import { DEFAULT_BACKGROUND, GRADIENT_BACKGROUND, useAppStore } from '../store/useAppStore';
 import Mascot, { MASCOT_NAME } from './onboarding/Mascot';
 import Avatar from './ui/Avatar';
+import { STARTER_AVATARS, REWARD_AVATARS } from '../data/avatars';
+import AvatarChoice from './settings/AvatarChoice';
 import AvatarPromptCard from './settings/AvatarPromptCard';
 import RemindersCard from './settings/RemindersCard';
 import { ACCENTS, THEMES, getAccent, setAccent, getTheme, setTheme } from '../lib/appearance';
@@ -114,17 +116,10 @@ const Settings = ({
         if (url && url !== backgroundImage) setBackgroundImage(url);
     };
 
-    // Массив предустановленных иконок
-    // Зима убрали: персонаж чужого мультфильма. У кого он уже стоит — файл остался и не сломается.
-    const presetAvatars = [
-        '/icon/avatar-axolotl.webp',
-        '/icon/avatar-monster.webp',
-        '/icon/avatar-chameleon.webp',
-        '/icon/logo-alien.png',
-        '/icon/logo-bear.png',
-        '/icon/logo-ares.png',
-        '/icon/logo-wins.png'
-    ];
+    // Стартовые аватарки доступны сразу, наградные — с нужного уровня (data/avatars.js).
+    const level = userStats?.level || 1;
+    const unlockedRewards = REWARD_AVATARS.filter((a) => a.level <= level).length;
+    const nextReward = REWARD_AVATARS.find((a) => a.level > level);
 
     const canUseStorage = Boolean(supabase && user && !user.isDemo);
     const [uploading, setUploading] = useState(false);
@@ -216,7 +211,7 @@ const Settings = ({
 
 
     return (
-        <div className="flex-1 flex flex-col p-3 sm:p-6 overflow-y-auto custom-scrollbar">
+        <div className="flex-1 flex flex-col p-3 sm:p-6 overflow-y-auto scroll-fade custom-scrollbar">
             <div className="max-w-3xl mx-auto w-full space-y-4 sm:space-y-5">
 
                 <div className="flex p-1 rounded-2xl bg-white/60 border border-white/70 shadow-sm" role="tablist" aria-label="Разделы настроек">
@@ -262,7 +257,7 @@ const Settings = ({
                                 </div>
                                 <div className="mt-3 text-center" style={{ width: '112px' }}>
                                     <p className="text-xs font-medium text-gray-700 mb-1">Фото профиля</p>
-                                    <p className="text-xs text-gray-400 mb-2">Нажми, чтобы сменить</p>
+                                    <p className="text-xs text-gray-500 mb-2">Нажми, чтобы сменить</p>
                                     {userAvatar && (
                                         <button type="button"
                                             onClick={() => setUserAvatar(null)}
@@ -280,26 +275,25 @@ const Settings = ({
                                     Или выбери готовую
                                 </label>
                                 <div className="grid grid-cols-4 sm:grid-cols-7 gap-2.5">
-                                    {presetAvatars.map((avatar, index) => (
-                                        <button type="button"
-                                            key={avatar}
-                                            onClick={() => setUserAvatar(avatar)}
-                                            aria-pressed={userAvatar === avatar}
-                                            className={`aspect-square rounded-full overflow-hidden ring-2 ring-offset-2 ring-offset-transparent transition-all ${userAvatar === avatar
-                                                ? 'ring-brand-400 shadow-lg shadow-brand-200'
-                                                : 'ring-transparent hover:ring-brand-300'
-                                                }`}
-                                            style={{
-                                                animation: `iconFadeIn 0.3s ease-out ${index * 0.05}s both`
-                                            }}
-                                        >
-                                            <img
-                                                src={avatar}
-                                                alt={`Аватарка ${index + 1}`}
-                                                loading="lazy"
-                                                className="w-full h-full object-cover"
-                                            />
-                                        </button>
+                                    {STARTER_AVATARS.map((avatar, index) => (
+                                        <AvatarChoice key={avatar} src={avatar} alt={`Аватарка ${index + 1}`} index={index}
+                                            selected={userAvatar === avatar} onPick={() => setUserAvatar(avatar)} />
+                                    ))}
+                                </div>
+
+                                {/* Награды за уровни */}
+                                <div className="flex items-baseline justify-between gap-2 mt-5 mb-3">
+                                    <span className="text-sm font-medium text-gray-600">🏆 Награды за уровни</span>
+                                    <span className="text-xs text-gray-500">
+                                        Открыто {unlockedRewards} из {REWARD_AVATARS.length}
+                                        {nextReward && ` · следующая на ур. ${nextReward.level}`}
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-4 sm:grid-cols-7 gap-2.5">
+                                    {REWARD_AVATARS.map((a, index) => (
+                                        <AvatarChoice key={a.src} src={a.src} alt={a.name} index={index}
+                                            selected={userAvatar === a.src} onPick={() => setUserAvatar(a.src)}
+                                            lockedLevel={a.level > level ? a.level : null} />
                                     ))}
                                 </div>
                             </div>
@@ -366,7 +360,7 @@ const Settings = ({
                             </button>
                         ))}
                     </div>
-                    <p className="text-[11px] text-gray-400 mb-0">Тема и цвет запоминаются на этом устройстве.</p>
+                    <p className="text-[11px] text-gray-500 mb-0">Тема и цвет запоминаются на этом устройстве.</p>
 
                         </section>
                         <section className={CARD} aria-label="Фон приложения">

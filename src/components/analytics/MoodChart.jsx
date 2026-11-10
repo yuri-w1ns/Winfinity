@@ -6,7 +6,7 @@ const HEIGHT = 128;
 // чтобы точки не обрезались по краям.
 const yOf = (mood) => 8 + ((5 - mood) / 4) * (HEIGHT - 16);
 
-// График настроения по дням: линия рвётся там, где день не отмечен.
+// График настроения по дням: сплошная линия по подряд отмеченным дням, пунктир через пропуски.
 // Каждый день — широкая зона нажатия; выбранный день подсвечен столбиком.
 export default function MoodChart({ days, moodsByDay, selected, onSelect, labelEvery = 1, formatLabel }) {
   const n = days.length;
@@ -21,6 +21,8 @@ export default function MoodChart({ days, moodsByDay, selected, onSelect, labelE
     else if (current.length) { segments.push(current); current = []; }
   });
   if (current.length) segments.push(current);
+  // Пропущенные дни соединяем пунктиром: динамика видна, но без вида, будто день отмечен.
+  const bridges = segments.slice(1).map((seg, i) => [segments[i].at(-1), seg[0]]);
 
   const dot = n <= 14 ? 12 : n <= 31 ? 9 : 6;
   const marked = days.filter((d) => moodsByDay.has(d)).length;
@@ -56,6 +58,19 @@ export default function MoodChart({ days, moodsByDay, selected, onSelect, labelE
                 <stop offset="100%" style={{ stopColor: 'rgb(var(--brand-700))' }} />
               </linearGradient>
             </defs>
+            {bridges.map(([a, b]) => (
+              <polyline
+                key={`gap-${a}`}
+                points={`${a} ${b}`}
+                fill="none"
+                stroke="rgb(var(--brand-400))"
+                strokeOpacity="0.55"
+                strokeWidth="1.5"
+                strokeDasharray="3 4"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
             {segments.map((pts) => (
               <polyline
                 key={pts[0]}
