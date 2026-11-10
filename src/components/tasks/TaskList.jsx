@@ -78,7 +78,7 @@ export default function TaskList({
       >
         <div className="text-6xl mb-4 select-none">{emptyIcon}</div>
         <p className="text-gray-500 font-medium text-base">{emptyLabel}</p>
-        <p className="text-gray-400 text-xs mt-1">Нажми «+» внизу или начни с готового:</p>
+        <p className="text-gray-500 text-xs mt-1">Нажми «+» внизу или начни с готового:</p>
         {onQuickAdd && (
           <div className="mt-4 flex flex-wrap justify-center gap-2 px-4">
             {(STARTERS[activeTab] || STARTERS.tasks).map((s) => (

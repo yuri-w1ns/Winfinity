@@ -365,7 +365,7 @@ export default function FolderModal({
                     <div className="flex flex-col items-center justify-center py-16 text-center">
                         <div className="text-6xl mb-4 opacity-30">{folder.icon}</div>
                         <p className="text-gray-500 font-semibold text-base">Папка пуста</p>
-                        <p className="text-gray-400 text-xs mt-1">
+                        <p className="text-gray-500 text-xs mt-1">
                             <span className="mouse:hidden">Открой задачу и выбери папку в поле «Папка»</span>
                             <span className="hidden mouse:inline">Перетащи задачу на папку или выбери папку в форме задачи</span>
                         </p>

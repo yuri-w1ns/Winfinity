@@ -36,6 +36,8 @@ import { DailyMoodPrompt } from './components/tasks/MoodCheckIn';
 import AwayReport from './components/AwayReport';
 import OnboardingGuide from './components/onboarding/OnboardingGuide';
 import WindowNotch, { NOTCH_BAND_HEIGHT } from './components/shell/WindowNotch';
+import FocusPill from './components/shell/FocusPill';
+import { useFocusPillVisible } from './hooks/useFocusPillVisible';
 import Avatar, { MiniLevelRing } from './components/ui/Avatar';
 import DialogHost from './components/ui/DialogHost';
 import ToastHost from './components/ui/ToastHost';
@@ -61,6 +63,7 @@ function AppShell() {
   // Роутинг: текущий раздел теперь живёт в адресной строке.
   const location = useLocation();
   const navigate = useNavigate();
+  const showFocusPill = useFocusPillVisible();
 
   // Sidebar подсвечивает активную кнопку по имени раздела — выводим его из URL.
   // '/' -> 'tasks', '/calendar' -> 'calendar' и т.д.
@@ -215,13 +218,17 @@ function AppShell() {
             </button>
 
             <div className="flex flex-col items-center px-3.5 py-1 rounded-2xl bg-white/60 shadow-xs border border-white/60">
-              <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />
+              <div className="flex items-center gap-1.5">
+                <img src="/icon/logo-mark.png" alt="" className="h-3.5 w-auto" draggable="false" />
                 <span className="text-xs font-semibold tracking-[0.15em] text-gray-700">WINFINITY</span>
               </div>
-              <span key={location.pathname} className="text-[11px] leading-tight font-semibold text-brand-700 animate-fade-in whitespace-nowrap">
-                {sectionTitle(location.pathname)}
-              </span>
+              {showFocusPill ? (
+                <FocusPill compact />
+              ) : (
+                <span key={location.pathname} className="text-[11px] leading-tight font-semibold text-brand-700 animate-fade-in whitespace-nowrap">
+                  {sectionTitle(location.pathname)}
+                </span>
+              )}
             </div>
 
             {showRightPanel ? (

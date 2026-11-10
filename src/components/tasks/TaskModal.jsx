@@ -159,7 +159,7 @@ export default function TaskModal({
             })}
           </div>
           {rewardLocked && (
-            <p className="text-[11px] text-gray-400 mt-1.5">Задача уже выполнена: награду не меняем.</p>
+            <p className="text-[11px] text-gray-500 mt-1.5">Задача уже выполнена: награду не меняем.</p>
           )}
         </div>
 
@@ -235,7 +235,7 @@ export default function TaskModal({
             <div className="flex items-start gap-3">
               <div className="flex-shrink-0">
                 <EmojiField value={formData.icon} onChange={pickIcon} fallback={defaultIcon} label="Иконка задачи" />
-                <p className="text-[10px] text-gray-400 text-center mt-1">Все</p>
+                <p className="text-[10px] text-gray-500 text-center mt-1">Все</p>
               </div>
 
               <div className="flex-1 min-w-0 grid grid-cols-7 gap-1 sm:gap-1.5">

@@ -92,7 +92,7 @@ export default function AchievementsView({ states = [] }) {
   });
 
   return (
-    <div className="flex-1 h-full overflow-y-auto p-3 sm:p-6 custom-scrollbar">
+    <div className="flex-1 h-full overflow-y-auto scroll-fade p-3 sm:p-6 custom-scrollbar">
       <div className="max-w-3xl mx-auto space-y-4 pb-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm font-medium text-gray-500">Получено {gotTiers} из {totalTiers}</p>

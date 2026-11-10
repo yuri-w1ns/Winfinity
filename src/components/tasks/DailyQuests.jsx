@@ -109,7 +109,7 @@ export default function DailyQuests() {
                 <span className={`flex-1 text-sm min-w-0 ${done ? 'text-gray-400 line-through' : 'text-gray-700 font-medium'}`}>
                   {quest.title}
                 </span>
-                <span className="hidden sm:inline text-[11px] text-gray-400 flex-shrink-0">
+                <span className="hidden sm:inline text-[11px] text-gray-500 flex-shrink-0">
                   {STAT_LABELS[quest.statType]} +{quest.statBonus}
                 </span>
                 <span className="text-[11px] font-bold text-blue-600 flex-shrink-0">{quest.xp} XP</span>

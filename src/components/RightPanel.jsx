@@ -171,7 +171,7 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
         )}
       </div>
       
-      <div className="space-y-3 flex-1 overflow-y-auto pr-2 custom-scrollbar">
+      <div className="space-y-3 flex-1 overflow-y-auto scroll-fade pr-2 custom-scrollbar">
         {folders && folders.length > 0 ? (
           folders.map(folder => {
             const itemsCount = folderItemCounts[folder.id] || 0;

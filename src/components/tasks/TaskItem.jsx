@@ -310,7 +310,7 @@ export default function TaskItem({
                             </button>
                             <button type="button"
                               onClick={() => setEditingSubId(null)}
-                              className="text-xs text-gray-400 hover:underline px-1"
+                              className="text-xs text-gray-500 hover:underline px-1"
                             >
                               ✕
                             </button>
@@ -376,7 +376,7 @@ export default function TaskItem({
               <button
                 type="button"
                 onClick={() => setIsAddingSubtask(false)}
-                className="px-2 py-1.5 text-xs text-gray-400 hover:text-gray-600 transition-colors"
+                className="px-2 py-1.5 text-xs text-gray-500 hover:text-gray-600 transition-colors"
               >
                 Отмена
               </button>

@@ -4,6 +4,7 @@ import { useAppStore } from '../store/useAppStore';
 import BarChart from './analytics/BarChart';
 import MoodChart from './analytics/MoodChart';
 import DayCard from './analytics/DayCard';
+import ActivityHeatmap from './analytics/ActivityHeatmap';
 import MoodModal from './tasks/MoodModal';
 import {
   periodDays, dailySeries, summarize, byWeekday, byHour, statTotals, habitStats, moodImpact, buildInsights, dayDetails,
@@ -50,7 +51,7 @@ function Tile({ icon, tone, label, value, hint }) {
         <span className="text-xs font-medium text-gray-500">{label}</span>
       </div>
       <div className="text-xl sm:text-2xl font-bold text-gray-800 mt-2 tabular-nums">{value}</div>
-      {hint && <div className="text-[11px] text-gray-400 mt-0.5">{hint}</div>}
+      {hint && <div className="text-[11px] text-gray-500 mt-0.5">{hint}</div>}
     </div>
   );
 }
@@ -97,7 +98,7 @@ export default function AnalyticsView() {
   const dayLabelEvery = period <= 7 ? 1 : period <= 30 ? 5 : 15;
 
   return (
-    <div className="flex-1 h-full overflow-y-auto p-3 sm:p-6 custom-scrollbar">
+    <div className="flex-1 h-full overflow-y-auto scroll-fade p-3 sm:p-6 custom-scrollbar">
       <div className="max-w-4xl mx-auto space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
@@ -125,11 +126,16 @@ export default function AnalyticsView() {
           </div>
         </div>
 
+        {/* Год квадратиками, как на GitHub: не рвать серию */}
+        <Card>
+          <ActivityHeatmap completions={completions} today={today} />
+        </Card>
+
         {/* Настроение: график по дням, по нажатию — разбор дня */}
         <Card>
           <div className="flex items-baseline justify-between mb-3">
             <h3 className="text-sm font-semibold text-gray-700">💭 Настроение</h3>
-            <span className="text-[11px] text-gray-400">нажми на день</span>
+            <span className="text-[11px] text-gray-500">нажми на день</span>
           </div>
           <MoodChart
             days={moodDays}
@@ -244,7 +250,7 @@ export default function AnalyticsView() {
               {/* Привычки */}
               <Card title="Привычки">
                 {data.habits.length === 0 ? (
-                  <p className="text-sm text-gray-400">Привычек за период нет. Отметь у задачи «🔁 Привычка».</p>
+                  <p className="text-sm text-gray-500">Привычек за период нет. Отметь у задачи «🔁 Привычка».</p>
                 ) : (
                   <ul className="space-y-2.5">
                     {data.habits.map((hb) => (
@@ -269,7 +275,7 @@ export default function AnalyticsView() {
               <Card title="Настроение и продуктивность">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-xs text-gray-400">
+                    <tr className="text-xs text-gray-500">
                       <th className="text-left font-normal pb-1">Дни</th>
                       <th className="text-right font-normal pb-1">Дел в день</th>
                       <th className="text-right font-normal pb-1">Фокус в день</th>
@@ -290,7 +296,7 @@ export default function AnalyticsView() {
                     ))}
                   </tbody>
                 </table>
-                <p className="text-[11px] text-gray-400 mt-2">«—» — меньше двух таких дней за период.</p>
+                <p className="text-[11px] text-gray-500 mt-2">«—» — меньше двух таких дней за период.</p>
               </Card>
             </div>
           </>

@@ -41,7 +41,7 @@ export default function BarChart({ data, height = 140, color = 'rgb(var(--brand-
       </svg>
       <div className="flex mt-1">
         {data.map((d, i) => (
-          <span key={d.key} className="text-[10px] text-gray-400 text-center overflow-visible whitespace-nowrap" style={{ width: `${100 / data.length}%` }}>
+          <span key={d.key} className="text-[10px] text-gray-500 text-center overflow-visible whitespace-nowrap" style={{ width: `${100 / data.length}%` }}>
             {i % labelEvery === 0 ? d.label : ''}
           </span>
         ))}

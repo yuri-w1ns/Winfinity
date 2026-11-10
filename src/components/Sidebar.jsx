@@ -16,6 +16,7 @@ import {
   IconSparkle,
 } from './Icons';
 import { useScrollFade } from '../hooks/useScrollFade';
+import HoverTip from './ui/HoverTip';
 import { calculateLevel } from '../utils/statsCalculator';
 
 // Пункты навигации — один список вместо двух скопированных блоков кнопок.
@@ -32,7 +33,8 @@ const NAV_ITEMS = [
 
 // Компонент объявлен ВНЕ Sidebar: если объявить его внутри, React на каждый
 // рендер видит «новый» компонент и пересоздаёт кнопки с нуля.
-const NavButton = ({ active, onClick, title, children }) => (
+const NavButton = ({ active, onClick, title, hotkey, side, children }) => (
+  <HoverTip label={title} hotkey={hotkey} side={side}>
   <button type="button"
     className={`
       w-11 h-11 rounded-xl flex items-center justify-center
@@ -43,15 +45,18 @@ const NavButton = ({ active, onClick, title, children }) => (
       ${active ? 'bg-white/40 border-gray-400/50' : 'bg-white/10'}
     `}
     onClick={onClick}
-    title={title}
+    aria-label={title}
+    aria-current={active ? 'page' : undefined}
   >
     {children}
   </button>
+  </HoverTip>
 );
 
-const NavButtons = ({ activeView, onViewChange }) =>
-  NAV_ITEMS.map((item) => (
-    <NavButton key={item.view} active={activeView === item.view} onClick={() => onViewChange(item.view)} title={item.title}>
+// Подсказка с хоткеем: цифры 1–8 переключают разделы (useHotkeys).
+const NavButtons = ({ activeView, onViewChange, side }) =>
+  NAV_ITEMS.map((item, i) => (
+    <NavButton key={item.view} active={activeView === item.view} onClick={() => onViewChange(item.view)} title={item.title} hotkey={String(i + 1)} side={side}>
       <item.Icon className="w-5 h-5 text-gray-600" />
     </NavButton>
   ));
@@ -197,7 +202,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
 
           {/* Bottom Navigation - Collapsed (Vertical) */}
           <div data-guide="nav" className="flex flex-col items-center gap-2 pt-4 border-t border-gray-300/30">
-            <NavButtons activeView={activeView} onViewChange={onViewChange} />
+            <NavButtons activeView={activeView} onViewChange={onViewChange} side="right" />
           </div>
         </div>
       )}
