@@ -198,7 +198,7 @@ export default function ChatView() {
                   У меня есть аккаунт
                 </button>
               </div>
-              <p className="text-xs text-gray-400 mt-2">Задачи из демо-режима можно будет перенести в аккаунт сразу после входа.</p>
+              <p className="text-xs text-gray-500 mt-2">Задачи из демо-режима можно будет перенести в аккаунт сразу после входа.</p>
             </>
           )}
         </div>
@@ -311,7 +311,7 @@ export default function ChatView() {
         </div>
       ) : (
         <>
-          <div ref={scrollerRef} className="flex-1 min-h-0 overflow-y-auto custom-scrollbar" aria-live="polite" aria-busy={sending}>
+          <div ref={scrollerRef} className="flex-1 min-h-0 overflow-y-auto scroll-fade custom-scrollbar" aria-live="polite" aria-busy={sending}>
             <div ref={contentRef} className="max-w-2xl mx-auto px-4 pt-14 pb-4 space-y-6">
               {loadingHistory && <p className="text-sm text-gray-500 text-center">Загружаю переписку…</p>}
               {messages.map((m) => (

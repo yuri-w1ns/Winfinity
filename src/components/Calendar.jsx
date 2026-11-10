@@ -4,13 +4,20 @@ import { useAppStore } from '../store/useAppStore';
 import { useTaskData } from '../hooks/useTaskData';
 import { createItem } from '../lib/itemLogic';
 import { TITLE_MAX_LENGTH } from '../lib/gameRules';
+import { STATS } from '../data/stats';
+import { isDone, isFocus } from '../lib/completions';
+
+const STAT_HEX = Object.fromEntries(STATS.map((st) => [st.id, st.hex]));
 
 // Календарь показывает обычные задачи, у которых есть дата (dueDate 'YYYY-MM-DD').
 // Отдельных «событий» больше нет: дело в календаре — та же задача, она даёт опыт
 // и видна во вкладке «Задачи». Внутри компонента задача выглядит как событие
 // { id, day, text, completed }, чтобы не переписывать разметку.
 const Calendar = () => {
-  const { tasks, setItems } = useAppStore(useShallow((s) => ({ tasks: s.tasks, setItems: s.setItems })));
+  const { tasks, completions, setItems } = useAppStore(
+    useShallow((s) => ({ tasks: s.tasks, completions: s.completions, setItems: s.setItems })),
+  );
+  const [newStat, setNewStat] = useState('success');
   const { handleToggleTask } = useTaskData();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date().getDate());
@@ -26,6 +33,17 @@ const Calendar = () => {
     }
     return byDay;
   }, [tasks]);
+
+  // Что сделано в этот день: по точке на каждую прокачанную характеристику
+  // (выполненные задачи, квесты и фокус-сессии из журнала).
+  const doneStats = useMemo(() => {
+    const byDay = {};
+    for (const c of completions) {
+      if (!(isDone(c) || isFocus(c)) || !c.statType || !STAT_HEX[c.statType]) continue;
+      (byDay[c.day] ||= new Set()).add(c.statType);
+    }
+    return byDay;
+  }, [completions]);
 
   const setTasks = (fn) => setItems('tasks', fn);
 
@@ -80,13 +98,13 @@ const Calendar = () => {
   const getDateKey = (day) =>
     `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
-  // Новая задача на выбранный день: маленькая (10 XP), качает Успех.
+  // Новая задача на выбранный день: маленькая (10 XP), качает выбранную характеристику.
   const addEvent = () => {
     const title = newEventText.trim().slice(0, TITLE_MAX_LENGTH);
     if (!title) return;
     setTasks(prev => [
       createItem(
-        { title, icon: '📅', dueDate: getDateKey(selectedDate), statType: 'success', xpReward: 10, statBonus: 1 },
+        { title, icon: '📅', dueDate: getDateKey(selectedDate), statType: newStat, xpReward: 10, statBonus: 1 },
         { type: 'task', items: prev },
       ),
       ...prev,
@@ -125,7 +143,7 @@ const Calendar = () => {
   const monthKey = `${currentDate.getFullYear()}-${currentDate.getMonth()}`;
 
   return (
-    <div className="flex-1 overflow-y-auto p-3 sm:p-6 custom-scrollbar">
+    <div className="flex-1 overflow-y-auto scroll-fade p-3 sm:p-6 custom-scrollbar">
       <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 w-full max-w-5xl mx-auto min-h-full">
         
         {/* Calendar Container */}
@@ -207,8 +225,8 @@ const Calendar = () => {
                 const isTodayDate = isToday(day);
                 const isSelected = selectedDate === day;
                 const dayEvents = events[getDateKey(day)] || [];
-                const hasEvents = dayEvents.length > 0;
                 const hasIncomplete = dayEvents.some(e => !e.completed);
+                const statsDone = STATS.filter((st) => doneStats[getDateKey(day)]?.has(st.id));
                 
                 return (
                   <button type="button" 
@@ -228,10 +246,16 @@ const Calendar = () => {
                     `}
                   >
                     {day}
-                    {hasEvents && (
-                      <span className={`absolute bottom-1 w-1.5 h-1.5 rounded-full ${
-                        hasIncomplete ? 'bg-brand-400' : 'bg-green-400'
-                      }`}></span>
+                    {/* Точки: кольцо — есть невыполненные задачи, цветные — что прокачал в этот день */}
+                    {(hasIncomplete || statsDone.length > 0) && (
+                      <span className="absolute bottom-1 flex gap-[3px]" aria-hidden="true">
+                        {hasIncomplete && (
+                          <span className={`w-1.5 h-1.5 rounded-full border ${isTodayDate ? 'border-white' : 'border-brand-500'}`} />
+                        )}
+                        {statsDone.map((st) => (
+                          <span key={st.id} className="w-1.5 h-1.5 rounded-full" style={{ background: st.hex }} />
+                        ))}
+                      </span>
                     )}
                   </button>
                 );
@@ -257,7 +281,7 @@ const Calendar = () => {
           <div className="mt-4 text-center flex-shrink-0 overflow-hidden">
             <span 
               key={`year-${monthKey}`}
-              className="text-gray-400 text-sm tracking-wider year-animation inline-block"
+              className="text-gray-500 text-sm tracking-wider year-animation inline-block"
             >
               {currentDate.getFullYear()}
             </span>
@@ -283,7 +307,7 @@ const Calendar = () => {
               <div className="text-4xl sm:text-5xl font-light text-gray-700 mb-1 sm:mb-2">
                 {selectedDate}
               </div>
-              <div className="text-sm text-gray-400">
+              <div className="text-sm text-gray-500">
                 {monthNamesRu[currentDate.getMonth()]} {currentDate.getFullYear()}
               </div>
             </div>
@@ -417,6 +441,25 @@ const Calendar = () => {
               placeholder="Новая задача на этот день..."
               className="w-full px-4 py-3 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-brand-300 focus:bg-white transition-all placeholder:text-gray-400"
             />
+            {/* Что качает задача */}
+            <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Характеристика">
+              {STATS.map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={newStat === st.id}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => setNewStat(st.id)}
+                  className={`min-w-0 flex items-center justify-center gap-1 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                    newStat === st.id ? st.chip : 'border-transparent bg-gray-50 text-gray-500 hover:bg-gray-100'
+                  }`}
+                >
+                  <span aria-hidden="true">{st.icon}</span>
+                  <span className="truncate">{st.label}</span>
+                </button>
+              ))}
+            </div>
             <button type="button"
               // Не забираем фокус у поля: иначе на телефоне при нажатии поле теряет фокус,
               // снова появляется нижнее меню, кнопка съезжает, и нажатие не срабатывает.

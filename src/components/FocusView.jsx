@@ -162,7 +162,7 @@ function TodayPanel({ sessions, minutes }) {
         </span>
       </div>
       {sessions.length === 0 ? (
-        <p className="text-sm text-gray-400">Пока ни одной сессии. Один помидор — и день уже не пустой.</p>
+        <p className="text-sm text-gray-500">Пока ни одной сессии. Один помидор — и день уже не пустой.</p>
       ) : (
         <ul className="space-y-1.5">
           {sessions.map((c) => (
@@ -249,7 +249,7 @@ export default function FocusView() {
 
   return (
     // Две карточки, как в календаре: слева таймер, справа настройки и сессии за день.
-    <div className="flex-1 h-full overflow-y-auto p-3 sm:p-6 custom-scrollbar">
+    <div className="flex-1 h-full overflow-y-auto scroll-fade p-3 sm:p-6 custom-scrollbar">
       <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 w-full max-w-5xl mx-auto min-h-full">
         <section className="relative flex-1 p-4 sm:p-8 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)] flex flex-col items-center justify-center" style={cardStyle}>
           {/* Телефон: настройки и история спрятаны в «⋯» */}
@@ -276,7 +276,8 @@ export default function FocusView() {
           {/* Круговой таймер. Пока не запущен, по нажатию на время его можно поменять. */}
           <div className="relative w-60 h-60 sm:w-64 sm:h-64">
             <svg viewBox="0 0 260 260" className="w-full h-full -rotate-90">
-              <circle cx="130" cy="130" r={RADIUS} fill="none" stroke="rgba(0,0,0,0.07)" strokeWidth="14" />
+              {/* Дорожка кольца: видна и на стекле, и в тёмной теме — по ней бежит прогресс */}
+              <circle cx="130" cy="130" r={RADIUS} fill="none" stroke="currentColor" strokeOpacity="0.22" strokeWidth="14" className="text-gray-400" />
               <circle
                 cx="130" cy="130" r={RADIUS} fill="none" stroke={ringColor} strokeWidth="14" strokeLinecap="round"
                 strokeDasharray={CIRCLE} strokeDashoffset={CIRCLE * (1 - progress)}

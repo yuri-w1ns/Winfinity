@@ -35,7 +35,7 @@ export default function DayCard({ details, isToday, onEditMood }) {
           {moodLevel ? moodLevel.emoji : '💭'}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-xs text-gray-400">{isToday ? 'Сегодня' : longDate(details.day)}</div>
+          <div className="text-xs text-gray-500">{isToday ? 'Сегодня' : longDate(details.day)}</div>
           <div className="font-semibold text-gray-800">
             {moodLevel ? moodLevel.label : 'Настроение не отмечено'}
             {energyLevel && <span className="font-normal text-gray-500"> · {energyLevel.emoji} {energyLevel.label.toLowerCase()}</span>}
@@ -94,7 +94,7 @@ export default function DayCard({ details, isToday, onEditMood }) {
       )}
 
       {done.length === 0 && missed.length === 0 && focusMinutes === 0 && (
-        <p className="text-sm text-gray-400 mt-4">В этот день ничего не отмечено.</p>
+        <p className="text-sm text-gray-500 mt-4">В этот день ничего не отмечено.</p>
       )}
     </div>
   );

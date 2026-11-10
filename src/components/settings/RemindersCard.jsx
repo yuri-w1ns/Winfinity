@@ -28,7 +28,7 @@ export default function RemindersCard({ className, h3 }) {
           <p className="text-sm text-gray-500 mt-0.5">
             В {MORNING_HOUR}:00 — что на сегодня, в {EVENING_HOUR}:00 — что осталось. Работает, пока сайт открыт.
           </p>
-          <p className="text-xs text-gray-400 mt-1">{permissionText()}</p>
+          <p className="text-xs text-gray-500 mt-1">{permissionText()}</p>
         </div>
         <button
           type="button"
