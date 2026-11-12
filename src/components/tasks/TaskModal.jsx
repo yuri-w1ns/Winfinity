@@ -3,6 +3,7 @@ import { IconClose } from '../Icons';
 import { TITLE_MAX_LENGTH, TASK_SIZES, DEFAULT_TASK_SIZE, sizeForXP, rewardXP } from '../../lib/gameRules';
 import { STATS } from '../../data/stats';
 import { guessFromTitle } from '../../lib/itemLogic';
+import { parseQuickDate, quickDateLabel } from '../../lib/quickDate';
 import Modal from '../ui/Modal';
 import EmojiField from '../ui/EmojiField';
 import Select from '../ui/Select';
@@ -46,6 +47,9 @@ export default function TaskModal({
   // а иконка и характеристика угадываются по названию, пока их не тронули руками.
   const [showMore, setShowMore] = useState(isEditing);
   const [touched, setTouched] = useState(() => ({ icon: isEditing, statType: isEditing }));
+  // Быстрый ввод: «завтра бег», «зарядка каждый день». Только для новой задачи:
+  // при редактировании слова в названии не трогаем. Крестик в подсказке отключает разбор.
+  const [quickOff, setQuickOff] = useState(isEditing || activeTab !== 'tasks');
 
   if (!isOpen) return null;
 
@@ -55,6 +59,10 @@ export default function TaskModal({
 
   // Спецсимволы НЕ вырезаем: React сам экранирует текст при выводе,
   // а Supabase передаёт значения параметрами, так что инъекции здесь нет.
+  // Что понял быстрый ввод. Дату и повтор, которые человек выбрал руками, не перебиваем.
+  const quick = quickOff ? null : parseQuickDate(formData.title);
+  const quickApplies = quick && (quick.repeatDays ? !touched.repeat : !touched.dueDate && !formData.repeatDays.length);
+
   const handleTitleChange = (e) => {
     const title = e.target.value;
     const guess = guessFromTitle(title);
@@ -65,6 +73,7 @@ export default function TaskModal({
       ...(guess && !touched.statType ? { statType: guess.statType } : {}),
     }));
   };
+  const markTouched = (key) => setTouched(prev => ({ ...prev, [key]: true }));
 
   const pickIcon = (icon) => {
     setTouched(prev => ({ ...prev, icon: true }));
@@ -79,16 +88,20 @@ export default function TaskModal({
     const size = TASK_SIZES.find((s) => s.id === formData.size) ?? DEFAULT_TASK_SIZE;
     // Отдаём только редактируемые поля: в initialData могут быть вычисленные
     // для экрана значения (например, «выполнено сегодня» у привычки).
+    // Быстрый ввод: слова про дату убираем из названия, дату или повтор берём из них.
+    const useQuick = quickApplies;
+    const repeatDays = useQuick && quick.repeatDays ? quick.repeatDays : formData.repeatDays;
+    const dueDate = useQuick && quick.dueDate ? quick.dueDate : formData.dueDate;
     onSave({
       id: initialData?.id,
-      title: formData.title.trim(),
+      title: useQuick ? quick.title : formData.title.trim(),
       icon: formData.icon.trim() || defaultIcon,
       statType: formData.statType,
       xpReward: size.xp,
       statBonus: size.statBonus,
-      repeatDays: formData.repeatDays.length ? formData.repeatDays : null,
+      repeatDays: repeatDays.length ? repeatDays : null,
       // У привычки своё расписание по дням недели, дата ей не нужна.
-      dueDate: formData.repeatDays.length ? null : formData.dueDate || null,
+      dueDate: repeatDays.length ? null : dueDate || null,
       // Папка из формы: на телефоне перетащить задачу в папку нельзя.
       folder: folders.some((f) => f.id === formData.folder) ? formData.folder : null,
     });
@@ -127,6 +140,25 @@ export default function TaskModal({
             maxLength={TITLE_MAX_LENGTH}
             autoFocus
           />
+          {quickApplies ? (
+            <div className="mt-2 flex items-center gap-2 text-xs animate-fade-in">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-50 border border-brand-200/70 text-brand-700 font-medium">
+                <span aria-hidden="true">{quick.repeatDays ? '🔁' : '📅'}</span>
+                {quickDateLabel(quick)}
+              </span>
+              <span className="text-gray-500 truncate">«{quick.phrase}» уберу из названия</span>
+              <button
+                type="button"
+                onClick={() => setQuickOff(true)}
+                className="ml-auto flex-shrink-0 px-2 py-1 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+                aria-label="Не распознавать дату в названии"
+              >
+                Не надо
+              </button>
+            </div>
+          ) : (!isEditing && activeTab === 'tasks' && !formData.title && (
+            <p className="mt-1.5 text-[11px] text-gray-500">Можно сразу с датой: «завтра бег», «отчёт в пт», «зарядка каждый день».</p>
+          ))}
         </div>
 
         {/* Размер задачи вместо ручного ввода XP: награду нельзя накрутить */}
@@ -176,7 +208,7 @@ export default function TaskModal({
               <input
                 type="checkbox"
                 checked={formData.repeatDays.length > 0}
-                onChange={(e) => setFormData(prev => ({ ...prev, repeatDays: e.target.checked ? ALL_DAYS : [] }))}
+                onChange={(e) => { markTouched('repeat'); setFormData(prev => ({ ...prev, repeatDays: e.target.checked ? ALL_DAYS : [] })); }}
                 className="w-4 h-4 accent-brand-600"
               />
             </label>
@@ -295,7 +327,7 @@ export default function TaskModal({
               <input
                 type="date"
                 value={formData.dueDate}
-                onChange={(e) => setFormData(prev => ({ ...prev, dueDate: e.target.value }))}
+                onChange={(e) => { markTouched('dueDate'); setFormData(prev => ({ ...prev, dueDate: e.target.value })); }}
                 className="text-sm text-gray-700 bg-white border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-brand-300"
               />
             </label>
