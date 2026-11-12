@@ -28,6 +28,7 @@ import { useGamification } from './hooks/useGamification';
 import { useAppNavigation } from './hooks/useAppNavigation';
 import { useAchievements } from './hooks/useAchievements';
 import { usePomodoroTicker } from './hooks/usePomodoroTicker';
+import { useFocusAmbient } from './hooks/useFocusAmbient';
 import { useHotkeys } from './hooks/useHotkeys';
 import { useAppStore } from './store/useAppStore';
 import SyncErrorBanner from './components/SyncErrorBanner';
@@ -122,6 +123,7 @@ function AppShell() {
 
   // Таймер помодоро идёт и засчитывает фокус на любой странице.
   usePomodoroTicker();
+  useFocusAmbient();
 
   // Правая панель (папки) нужна только на главном экране задач.
   const showRightPanel = location.pathname === '/';
