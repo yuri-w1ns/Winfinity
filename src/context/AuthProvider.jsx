@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { AuthContext } from './authContext';
 import { readJSON } from '../lib/localStore';
+import { unsubscribePush } from '../lib/push';
 
 const DEMO_USER_KEY = 'winfinity_demo_user';
 const GUEST = { id: '00000000-0000-4000-8000-000000000001', email: 'guest@winfinity.app', isDemo: true };
@@ -68,7 +69,9 @@ export function AuthProvider({ children }) {
         setDemoUser(null);
         return Promise.resolve();
       }
-      return supabase ? supabase.auth.signOut() : Promise.resolve();
+      // Сначала отписываем это устройство от пушей: иначе следующему, кто войдёт
+      // в этом браузере, приходили бы напоминания прошлого аккаунта.
+      return supabase ? unsubscribePush().then(() => supabase.auth.signOut()) : Promise.resolve();
     },
     authIntent,
     // Гость нажал «Создать аккаунт»: выходим из демо сразу на регистрацию.

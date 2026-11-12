@@ -63,3 +63,29 @@ self.addEventListener('fetch', (event) => {
     }),
   );
 });
+
+// Пуш-напоминание от сервера (api/push-cron.js): показываем уведомление,
+// даже если сайт закрыт. Нажали — открываем Winfinity (или переключаемся на вкладку).
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { title: 'Winfinity', body: event.data?.text() || '' }; }
+  event.waitUntil(self.registration.showNotification(data.title || 'Winfinity', {
+    body: data.body || '',
+    icon: '/icon/app-192.png',
+    badge: '/icon/favicon-64.png',
+    tag: data.tag || 'winfinity-reminder',
+    data: { url: data.url || '/' },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = event.notification.data?.url || '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => new URL(c.url).origin === self.location.origin);
+      if (open) return open.focus();
+      return self.clients.openWindow(url);
+    }),
+  );
+});

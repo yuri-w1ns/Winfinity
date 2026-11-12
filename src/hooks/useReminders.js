@@ -5,6 +5,7 @@ import { readJSON, writeJSON } from '../lib/localStore';
 import { localDay } from '../lib/gameRules';
 import { playSound } from '../lib/sounds';
 import { showToast } from '../lib/toast';
+import { pushActive, pushSupported, subscribePush } from '../lib/push';
 
 export const REMINDERS_KEY = 'winfinity_reminders'; // { enabled, sent: { morning, evening } }
 
@@ -14,12 +15,15 @@ export const setRemindersEnabled = (enabled) =>
 
 // Включить напоминания: просим разрешение браузера (если он умеет) и включаем.
 // Без разрешения напоминания всё равно приходят — тостом, пока сайт открыт.
+// С аккаунтом и разрешением ещё и подписываемся на пуши: тогда напомним и при закрытом сайте.
 export async function enableReminders() {
   if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
     try { await Notification.requestPermission(); } catch { /* старый Safari */ }
   }
   setRemindersEnabled(true);
   playSound('remind');
+  const { user } = useAppStore.getState();
+  if (user && !user.isDemo) await subscribePush(user.id);
 }
 
 
@@ -43,10 +47,20 @@ export function deliver({ title, body }) {
 // Раз в минуту проверяем, не пора ли напомнить. Работает, пока сайт открыт
 // (вкладка или установленное приложение) — без своего сервера иначе нельзя.
 export function useReminders() {
+  // Напоминания включили раньше (или в другом браузере выдали разрешение) —
+  // тихо оформляем пуш-подписку и обновляем часовой пояс. Без лишних вопросов.
+  const userId = useAppStore((s) => (s.user && !s.user.isDemo ? s.user.id : null));
+  useEffect(() => {
+    if (!userId || !remindersEnabled() || !pushSupported()) return;
+    if (Notification.permission === 'granted') subscribePush(userId);
+  }, [userId]);
+
   useEffect(() => {
     const tick = () => {
       const state = readJSON(REMINDERS_KEY, {});
       if (state.enabled !== true) return;
+      // На этом устройстве напоминает сервер пушем — второй раз не надо.
+      if (pushActive()) return;
       const { tasks, goals, completions, loading, user } = useAppStore.getState();
       if (loading || !user) return;
       const now = new Date();
