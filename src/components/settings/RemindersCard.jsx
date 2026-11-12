@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { remindersEnabled, setRemindersEnabled, enableReminders, deliver } from '../../hooks/useReminders';
 import { MORNING_HOUR, EVENING_HOUR } from '../../lib/reminders';
 import { HOTKEYS_HELP } from '../../hooks/useHotkeys';
+import { pushActive, pushSupported, unsubscribePush } from '../../lib/push';
 
 const permissionText = () => {
   if (typeof Notification === 'undefined') return 'Браузер не умеет системные уведомления — напомню внутри сайта.';
@@ -12,12 +13,25 @@ const permissionText = () => {
 
 export default function RemindersCard({ className, h3 }) {
   const [on, setOn] = useState(remindersEnabled);
+  const [push, setPush] = useState(pushActive);
 
   const toggle = async () => {
-    if (on) { setRemindersEnabled(false); setOn(false); return; }
+    if (on) {
+      setRemindersEnabled(false); setOn(false);
+      await unsubscribePush(); setPush(false);
+      return;
+    }
     await enableReminders();
     setOn(true);
+    setPush(pushActive());
   };
+
+  // Где работают напоминания: пушем (и при закрытом сайте) или только пока сайт открыт.
+  const where = push
+    ? 'Приходят, даже когда сайт закрыт.'
+    : pushSupported()
+      ? 'Пока работают, только когда сайт открыт: войди в аккаунт и разреши уведомления, чтобы приходили всегда.'
+      : 'Работают, пока сайт открыт.';
 
   return (
     <section className={className} aria-label="Напоминания">
@@ -26,7 +40,7 @@ export default function RemindersCard({ className, h3 }) {
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-gray-800">Гир напоминает о делах</p>
           <p className="text-sm text-gray-500 mt-0.5">
-            В {MORNING_HOUR}:00 — что на сегодня, в {EVENING_HOUR}:00 — что осталось. Работает, пока сайт открыт.
+            В {MORNING_HOUR}:00 — что на сегодня, в {EVENING_HOUR}:00 — что осталось или что серия под угрозой. {on ? where : ''}
           </p>
           <p className="text-xs text-gray-500 mt-1">{permissionText()}</p>
         </div>

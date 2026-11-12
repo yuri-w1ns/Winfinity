@@ -984,3 +984,26 @@ grant execute on function public.delete_my_account() to authenticated;
 --  ещё без места (старые записи): такие показываются сверху.
 -- ============================================================
 alter table public.notes add column if not exists position integer;
+
+-- ============================================================
+--  ЭТАП 14: ПУШ-НАПОМИНАНИЯ (подробно и с планировщиком — supabase/push.sql)
+-- ============================================================
+-- Шаг 1. Подписки браузеров на пуши: один «адрес» на браузер/телефон.
+create table if not exists public.push_subscriptions (
+  endpoint     text primary key,
+  user_id      uuid not null references auth.users (id) on delete cascade,
+  p256dh       text not null,
+  auth         text not null,
+  time_zone    text not null default 'UTC',
+  last_morning date,
+  last_evening date,
+  created_at   timestamptz not null default now()
+);
+create index if not exists push_subscriptions_user_idx on public.push_subscriptions (user_id);
+
+alter table public.push_subscriptions enable row level security;
+-- Человек видит и меняет только свои подписки. Сервер ходит ключом service_role и правила обходит.
+drop policy if exists "push_subscriptions_own" on public.push_subscriptions;
+create policy "push_subscriptions_own" on public.push_subscriptions
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
