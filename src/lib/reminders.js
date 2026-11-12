@@ -5,6 +5,7 @@
 // требует точные пути. gameRules и plural сами ничего не импортируют.
 import { localDay, isHabit, isDueOn, addDays } from './gameRules.js';
 import { plural } from './plural.js';
+import { streakInfo } from './streak.js';
 
 export const MORNING_HOUR = 9;
 export const EVENING_HOUR = 19;
@@ -41,7 +42,12 @@ export function buildReminder(kind, items, completions, today = localDay()) {
   if (n) return { title: `Гир: ещё ${n} ${plural(n, 'дело', 'дела', 'дел')} ждут тебя`, body: names(list) };
   // Дел с датой нет, но вчера ты был в деле, а сегодня ещё ничего — серия под угрозой.
   if (!anythingOn(completions, today) && anythingOn(completions, addDays(today, -1))) {
-    return { title: 'Гир: серия под угрозой 🔥', body: 'Сегодня пока ни одного дела. Сделай хоть одно до полуночи, чтобы не потерять серию.' };
+    const days = new Set(completions.filter((c) => c.kind !== 'penalty').map((c) => c.day));
+    // Сервер грузит журнал только за последние дни, поэтому длину серии не пишем.
+    if (streakInfo(days, today).freezeAvailable) {
+      return { title: 'Гир: не забудь про серию 🔥', body: 'Сегодня пока ни одного дела. Заморозка недели прикроет пропуск, но лучше сохрани её: сделай хоть одно.' };
+    }
+    return { title: 'Гир: серия под угрозой 🔥', body: 'Сегодня пока ни одного дела, а заморозка этой недели уже потрачена. Сделай хоть одно до полуночи, чтобы не потерять серию.' };
   }
   return null;
 }

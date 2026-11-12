@@ -42,6 +42,7 @@ import Avatar, { MiniLevelRing } from './components/ui/Avatar';
 import DialogHost from './components/ui/DialogHost';
 import ToastHost from './components/ui/ToastHost';
 import LevelUpCelebration from './components/LevelUpCelebration';
+import StreakCelebration from './components/StreakCelebration';
 import GuestImportPrompt from './components/GuestImportPrompt';
 import NotifyPrompt from './components/NotifyPrompt';
 import WeeklySummary from './components/WeeklySummary';
@@ -384,6 +385,7 @@ function AppShell() {
       <NotifyPrompt />
       <WeeklySummary />
       <LevelUpCelebration level={userStats?.level || 1} title={userStats?.title} name={userName} avatar={userAvatar} />
+      <StreakCelebration best={userStats?.bestStreak || 0} />
 
       {/* Ошибка сохранения в базу — показываем, а не теряем данные молча */}
       <SyncErrorBanner />
