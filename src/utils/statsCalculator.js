@@ -1,8 +1,9 @@
 import {
   STAT_HALF_LIFE_DAYS, STAT_KEYS, STAT_MAX, STAT_FADING_AFTER_DAYS, QUEST_ALL_BONUS_ID,
-  localDay, addDays, isDueOn,
+  localDay, isDueOn,
 } from '../lib/gameRules';
 import { isDone, isActivity } from '../lib/completions';
+import { streakInfo } from '../lib/streak';
 
 // Расчет уровня на основе общего опыта
 export const calculateLevel = (totalXP) => {
@@ -88,18 +89,11 @@ export const calculateStats = (completions, now = new Date()) => {
 };
 
 // Серия: сколько дней подряд было хоть одно выполнение или фокус-сессия.
-// Сегодня ещё ничего не сделано — серия не рвётся (день не закончился),
-// а считается от вчера.
-export const calculateStreak = (completions, today = localDay()) => {
-  const days = new Set(completions.filter(isActivity).map((c) => c.day));
-  let day = days.has(today) ? today : addDays(today, -1);
-  let streak = 0;
-  while (days.has(day)) {
-    streak++;
-    day = addDays(day, -1);
-  }
-  return streak;
-};
+// Сегодня ещё ничего не сделано — серия не рвётся (день не закончился).
+// Один одиночный пропуск в неделю гасит заморозка (см. lib/streak.js).
+export const activeDays = (completions) => new Set(completions.filter(isActivity).map((c) => c.day));
+
+export const calculateStreak = (completions, today = localDay()) => streakInfo(activeDays(completions), today).current;
 
 // Прогресс дня: «выполнено сегодня / всё на сегодня».
 // На сегодня = привычки по расписанию + квесты дня + разовые задачи, отмеченные сегодня.

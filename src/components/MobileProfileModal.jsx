@@ -5,6 +5,7 @@ import {
 } from './Icons';
 import Modal from './ui/Modal';
 import AvatarRing from './AvatarRing';
+import { tierFor, nextTier } from '../lib/streak';
 
 export default function MobileProfileModal({
   isOpen,
@@ -38,7 +39,7 @@ export default function MobileProfileModal({
 
       {/* Avatar & Level */}
       <div className="flex flex-col items-center mb-6">
-        <AvatarRing xp={userStats?.xp || 0} name={userStats?.name} avatar={userAvatar} />
+        <AvatarRing xp={userStats?.xp || 0} name={userStats?.name} avatar={userAvatar} streakTier={tierFor(userStats?.bestStreak || 0)} />
 
         <h3 className="text-xl font-bold text-gray-800 mt-3">{userStats?.name || 'Пользователь'}</h3>
         <span className="text-xs text-brand-600 font-semibold px-2.5 py-0.5 bg-brand-50 rounded-full border border-brand-200/60 mt-1">
@@ -66,6 +67,10 @@ export default function MobileProfileModal({
           <span className="text-xs text-gray-500 block mb-1">Серия дней</span>
           <span className="text-lg font-extrabold text-amber-700 flex items-center justify-center gap-1">
             🔥 {userStats?.weekStreak ?? 0} дн.
+          </span>
+          <span className="block mt-0.5 text-[11px] text-gray-500">
+            {userStats?.freezeAvailable ? '❄️ заморозка есть' : 'заморозка потрачена'}
+            {nextTier(userStats?.weekStreak || 0) && ` · до ${nextTier(userStats?.weekStreak || 0).days}`}
           </span>
         </div>
       </div>

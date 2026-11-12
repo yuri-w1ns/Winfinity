@@ -3,11 +3,12 @@ import { useAppStore } from '../store/useAppStore';
 import { useDailyQuests } from './useDailyQuests';
 import { isDone } from '../lib/completions';
 import { QUEST_ALL_BONUS_ID } from '../lib/gameRules';
+import { streakInfo } from '../lib/streak';
 import {
     calculateLevel,
     getLevelProgress,
     calculateStats,
-    calculateStreak,
+    activeDays,
     getTodayProgress,
     getTitleForLevel
 } from '../utils/statsCalculator';
@@ -23,6 +24,7 @@ export function useGamification(tasks, goals, totalXP, userName) {
         const stats = calculateStats(completions);
         const todayProgress = getTodayProgress({ items, completions, quests });
         const level = calculateLevel(totalXP);
+        const streak = streakInfo(activeDays(completions));
 
         return {
             name: userName || 'Герой',
@@ -32,7 +34,10 @@ export function useGamification(tasks, goals, totalXP, userName) {
             levelProgress: getLevelProgress(totalXP),
             completedToday: todayProgress.completed,
             totalToday: todayProgress.total,
-            weekStreak: calculateStreak(completions),
+            weekStreak: streak.current,
+            bestStreak: streak.best,
+            freezeAvailable: streak.freezeAvailable,
+            streakActiveToday: streak.activeToday,
             // Квест дня — тоже дело (как в аналитике). Не считаем только бонус «все квесты»,
             // это награда, а не отдельное дело.
             totalCompleted: completions.filter((c) => isDone(c) && c.questId !== QUEST_ALL_BONUS_ID).length,

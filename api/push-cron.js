@@ -70,7 +70,8 @@ export async function sendDueReminders(db, now, send) {
 
   // Дела и журнал нужных людей одним запросом на всех.
   const userIds = [...new Set(due.map((d) => d.sub.user_id))];
-  const minDay = new Date(now.getTime() - 2 * 86400000).toISOString().slice(0, 10);
+  // 9 дней: хватает, чтобы понять, потрачена ли заморозка этой недели.
+  const minDay = new Date(now.getTime() - 9 * 86400000).toISOString().slice(0, 10);
   const [{ data: items, error: itemsError }, { data: comps, error: compsError }] = await Promise.all([
     db.from('items').select('id, user_id, title, icon, completed, repeat_days, due_date').in('user_id', userIds),
     db.from('completions').select('user_id, item_id, kind, day').in('user_id', userIds).gte('day', minDay),

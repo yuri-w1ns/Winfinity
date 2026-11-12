@@ -65,15 +65,24 @@ describe('push-cron', () => {
     expect(db.tables.push_subscriptions).toHaveLength(0);
   });
 
-  it('вечером без дел, но со вчерашней серией — «серия под угрозой»', async () => {
+  const eveningTitle = async (days) => {
     const db = fakeDb({
       push_subscriptions: [{ endpoint: 'e1', user_id: 'u1', p256dh: 'p', auth: 'a', time_zone: 'UTC' }],
       items: [],
-      completions: [{ user_id: 'u1', item_id: 'x', kind: 'done', day: '2026-11-11' }],
+      completions: days.map((day) => ({ user_id: 'u1', item_id: 'x', kind: 'done', day })),
     });
     const send = vi.fn(async () => {});
     await sendDueReminders(db, new Date('2026-11-12T19:05:00Z'), send);
-    expect(JSON.parse(send.mock.calls[0][1]).title).toContain('серия под угрозой');
+    return JSON.parse(send.mock.calls[0][1]).title;
+  };
+
+  it('вечером без дел, заморозка недели есть — напоминает про серию мягко', async () => {
+    expect(await eveningTitle(['2026-11-11'])).toBe('Гир: не забудь про серию 🔥');
+  });
+
+  it('вечером без дел, заморозка уже потрачена — «серия под угрозой»', async () => {
+    // чт 12.11: пропуск во вторник уже съел заморозку недели
+    expect(await eveningTitle(['2026-11-09', '2026-11-11'])).toContain('серия под угрозой');
   });
 
   it('без секрета — 401', async () => {
