@@ -36,7 +36,7 @@ describe('фокус-сессии в журнале', () => {
     const today = '2026-10-09';
     const focus = { kind: 'focus', day: addDays(today, -1) };
     const penalty = { kind: 'penalty', day: addDays(today, -2) };
-    const done = { kind: 'done', day: addDays(today, -3) };
+    const done = { kind: 'done', day: addDays(today, -4) }; // два пропуска — заморозка не спасёт
     expect(calculateStreak([focus, done], today)).toBe(1);
     expect(calculateStreak([focus, penalty], today)).toBe(1);
     expect(calculateStreak([focus, { ...done, day: addDays(today, -2) }], today)).toBe(2);

@@ -173,3 +173,12 @@ export const IconBell = ({ className, ...props }) => (
         </g>
     </svg>
 );
+
+export const IconSnowflake = ({ className, ...props }) => (
+    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}>
+        <g strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9" />
+            <path d="M9.5 4.5 12 6l2.5-1.5M9.5 19.5 12 18l2.5 1.5M4.6 10.4l2.6-1.4-.1-2.9M19.4 13.6l-2.6 1.4.1 2.9M4.6 13.6l2.6 1.4-.1 2.9M19.4 10.4l-2.6-1.4.1-2.9" />
+        </g>
+    </svg>
+);

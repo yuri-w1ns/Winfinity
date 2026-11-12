@@ -14,10 +14,12 @@ import {
   IconTarget,
   IconFlame,
   IconSparkle,
+  IconSnowflake,
 } from './Icons';
 import { useScrollFade } from '../hooks/useScrollFade';
 import HoverTip from './ui/HoverTip';
 import { calculateLevel } from '../utils/statsCalculator';
+import { tierFor, nextTier } from '../lib/streak';
 
 // Пункты навигации — один список вместо двух скопированных блоков кнопок.
 const NAV_ITEMS = [
@@ -113,7 +115,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
           <div>
           {/* User Profile */}
           <div className="flex flex-col items-center mb-4 mt-8 [@media(max-height:820px)]:mt-5 [@media(max-height:820px)]:mb-2">
-            <AvatarRing xp={userStats.xp || 0} name={userStats.name} avatar={userAvatar} />
+            <AvatarRing xp={userStats.xp || 0} name={userStats.name} avatar={userAvatar} streakTier={tierFor(userStats.bestStreak || 0)} />
 
             <h3 className="text-lg font-semibold text-gray-700 mt-2">{userStats.name}</h3>
             <span className="text-xs text-gray-500">{userStats.title}</span>
@@ -151,18 +153,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
                 </div>
               </div>
 
-              <div>
-                <div className="flex justify-between text-xs text-gray-600 mb-1">
-                  <span className="flex items-center gap-1.5 font-medium"><IconFlame className="w-4 h-4" />Серия</span>
-                  <span className="font-medium">{Math.floor(userStats.weekStreak)} {plural(Math.floor(userStats.weekStreak), 'день', 'дня', 'дней')}</span>
-                </div>
-                <div className="h-2 bg-gray-200/50 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-gradient-to-r from-amber-400 to-red-500 rounded-full transition-all duration-700"
-                    style={{ width: `${Math.min(100, (userStats.weekStreak / 30) * 100)}%` }}
-                  />
-                </div>
-              </div>
+              <StreakRow userStats={userStats} />
 
               <div>
                 <div className="flex justify-between text-xs text-gray-600 mb-1">
@@ -194,7 +185,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
         <div className="flex flex-col items-center flex-1 min-h-0 overflow-y-auto no-scrollbar animate-sidebar-in">
           {/* Mini Avatar */}
           <div className="flex flex-col items-center mt-10 mb-4" data-guide="stats" data-guide-hint="collapsed">
-            <AvatarRing xp={userStats.xp || 0} name={userStats.name} avatar={userAvatar} size="sm" />
+            <AvatarRing xp={userStats.xp || 0} name={userStats.name} avatar={userAvatar} size="sm" streakTier={tierFor(userStats.bestStreak || 0)} />
           </div>
 
           {/* Spacer */}
@@ -211,3 +202,38 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
 };
 
 export default Sidebar;
+
+// Серия: дни подряд, прогресс до следующей награды и заморозка недели.
+function StreakRow({ userStats }) {
+  const streak = Math.floor(userStats.weekStreak || 0);
+  const goal = nextTier(streak);
+  const prevDays = tierFor(streak)?.days || 0;
+  const width = goal ? ((streak - prevDays) / (goal.days - prevDays)) * 100 : 100;
+  const freeze = userStats.freezeAvailable;
+  return (
+    <div>
+      <div className="flex justify-between text-xs text-gray-600 mb-1">
+        <span className="flex items-center gap-1.5 font-medium">
+          <IconFlame className="w-4 h-4" />Серия
+          <HoverTip label={freeze ? 'Заморозка есть: один пропуск на этой неделе не сожжёт серию' : 'Заморозка этой недели уже потрачена'}>
+            <span className={`inline-flex ${freeze ? 'text-sky-500' : 'text-gray-400 opacity-50'}`} aria-label={freeze ? 'Заморозка доступна' : 'Заморозка потрачена'}>
+              <IconSnowflake className="w-3.5 h-3.5" />
+            </span>
+          </HoverTip>
+        </span>
+        <span className="font-medium">{streak} {plural(streak, 'день', 'дня', 'дней')}</span>
+      </div>
+      <div className="h-2 bg-gray-200/50 rounded-full overflow-hidden">
+        <div
+          className="h-full bg-gradient-to-r from-amber-400 to-red-500 rounded-full transition-all duration-700"
+          style={{ width: `${Math.min(100, width)}%` }}
+        />
+      </div>
+      {goal && (
+        <p className="mt-1 text-[11px] text-gray-500">
+          {(userStats.bestStreak || 0) < goal.days ? goal.name : `До ${goal.days} дней`}: ещё {goal.days - streak} {plural(goal.days - streak, 'день', 'дня', 'дней')}
+        </p>
+      )}
+    </div>
+  );
+}
