@@ -16,6 +16,7 @@ import { fetchDuels, startDuel, duelsByFriend } from '../lib/duels';
 import {
   fetchChallenges, sendChallenge, acceptChallenge, declineChallenge, CHALLENGE_IDEAS, CHALLENGE_TITLE_MAX, CHALLENGE_BONUS_XP,
 } from '../lib/challenges';
+import { fetchDuoStatus, setDuoPartner, DUO_TARGET, DUO_BONUS_XP } from '../lib/duo';
 
 const CARD = 'p-4 sm:p-5 rounded-2xl border border-white/80 shadow-[0_4px_16px_rgba(0,0,0,0.05)]';
 const cardStyle = { background: 'rgb(var(--white) / 0.7)' };
@@ -54,6 +55,7 @@ function Friends({ userId }) {
   const [addError, setAddError] = useState('');
   const [duels, setDuels] = useState([]);
   const [challenges, setChallenges] = useState([]);
+  const [duo, setDuo] = useState(null);
   const completions = useAppStore((s) => s.completions);
 
   const reload = useCallback(async () => {
@@ -76,6 +78,7 @@ function Friends({ userId }) {
     // Дуэли — отдельно: если duels.sql ещё не выполнен, рейтинг всё равно работает.
     fetchDuels().then((data) => { if (alive) setDuels(data); }).catch(() => {});
     fetchChallenges().then((data) => { if (alive) setChallenges(data); }).catch(() => {});
+    fetchDuoStatus().then((data) => { if (alive) setDuo(data); }).catch(() => {});
     return () => { alive = false; };
   }, [userId]);
 
@@ -123,6 +126,21 @@ function Friends({ userId }) {
         await declineChallenge(ch);
       }
       await reloadChallenges();
+    } catch (err) {
+      showToast({ message: friendError(err) });
+    }
+  };
+
+  const pickPartner = async (f, on) => {
+    try {
+      await setDuoPartner(on ? f.id : null);
+      const next = await fetchDuoStatus();
+      setDuo(next);
+      if (on) {
+        showToast({ message: next.mutual
+          ? `${f.name} теперь твой напарник. Парный квест уже на главной 🤝`
+          : `Позвал ${f.name} в напарники. Квест начнётся, когда он выберет тебя` });
+      }
     } catch (err) {
       showToast({ message: friendError(err) });
     }
@@ -231,7 +249,7 @@ function Friends({ userId }) {
             </p>
           )}
           <ul className="mt-2 divide-y divide-gray-200/60">
-            {friends.map((f, i) => <FriendRow key={f.id} f={f} place={i + 1} onRemove={() => remove(f)} onCheer={() => cheer(f)} onDuel={() => duel(f)} onChallenge={(title) => challenge(f, title)} />)}
+            {friends.map((f, i) => <FriendRow key={f.id} f={f} place={i + 1} onRemove={() => remove(f)} onCheer={() => cheer(f)} onDuel={() => duel(f)} onChallenge={(title) => challenge(f, title)} duo={duo} onPartner={(on) => pickPartner(f, on)} />)}
           </ul>
         </section>
 
@@ -284,7 +302,7 @@ function MyCode({ code }) {
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
-function FriendRow({ f, place, onRemove, onCheer, onDuel, onChallenge }) {
+function FriendRow({ f, place, onRemove, onCheer, onDuel, onChallenge, duo, onPartner }) {
   const [composing, setComposing] = useState(false);
   return (
     <li className="py-3 flex items-center gap-3">
@@ -306,16 +324,23 @@ function FriendRow({ f, place, onRemove, onCheer, onDuel, onChallenge }) {
           <span>·</span>
           <span>{f.today ? `сегодня ${f.today} ${plural(f.today, 'дело', 'дела', 'дел')}` : 'сегодня пока ничего'}</span>
         </p>
-        <DuelLine duel={f.duel} onDuel={onDuel} />
+        <DuoLine f={f} duo={duo} onPartner={onPartner} />
+        <DuelLine duel={f.duel} />
         <SentChallenges list={f.sent} />
-        {composing
-          ? <ChallengeForm onSend={async (t) => { if (await onChallenge(t)) setComposing(false); }} onCancel={() => setComposing(false)} />
-          : (
-            <button type="button" onClick={() => setComposing(true)}
-              className="mt-1 flex items-center gap-1 text-left text-[11px] font-medium text-brand-700 hover:text-brand-800">
-              <IconTarget className="w-3.5 h-3.5" />Бросить испытание
-            </button>
-          )}
+        {composing ? (
+          <ChallengeForm onSend={async (t) => { if (await onChallenge(t)) setComposing(false); }} onCancel={() => setComposing(false)} />
+        ) : (
+          // Действия одной строкой, чтобы строка друга не разрасталась в столбик ссылок.
+          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
+            {duo && duo.partner !== f.id && !(duo.chosen_by || []).includes(f.id) && (
+              <ActionLink icon={IconFriends} onClick={() => onPartner(true)} title="Парный квест: каждый день по 3 дела, +30 XP обоим">Напарник</ActionLink>
+            )}
+            {!f.duel?.current && (
+              <ActionLink icon={IconSwords} onClick={onDuel} title="Кто наберёт больше XP до воскресенья">Дуэль недели</ActionLink>
+            )}
+            <ActionLink icon={IconTarget} onClick={() => setComposing(true)} title="Дай другу задание на сегодня">Испытание</ActionLink>
+          </div>
+        )}
       </div>
       <div className="text-right flex-shrink-0 flex flex-col items-end gap-1">
         <p className="text-sm font-bold text-gray-800 tabular-nums">{f.weekXp} XP</p>
@@ -339,18 +364,11 @@ function FriendRow({ f, place, onRemove, onCheer, onDuel, onChallenge }) {
 }
 
 // Строка дуэли под другом: идёт ли бой, счёт и общий итог прошлых дуэлей.
-function DuelLine({ duel, onDuel }) {
+function DuelLine({ duel }) {
   const cur = duel?.current;
   const past = duel ? duel.wins + duel.losses + duel.draws : 0;
   const record = past ? ` · побед ${duel.wins} из ${past}` : '';
-  if (!cur) {
-    return (
-      <button type="button" onClick={onDuel}
-        className="mt-1 flex items-center gap-1 text-left text-[11px] font-medium text-brand-700 hover:text-brand-800">
-        <IconSwords className="w-3.5 h-3.5" />Вызвать на дуэль недели{record}
-      </button>
-    );
-  }
+  if (!cur) return null;
   const tone = cur.lead === 'me' ? 'text-emerald-700 bg-emerald-50/80' : cur.lead === 'them' ? 'text-red-600 bg-red-50/80' : 'text-gray-600 bg-gray-100/80';
   const state = cur.lead === 'me' ? 'ведёшь' : cur.lead === 'them' ? 'догоняй' : 'ничья';
   return (
@@ -360,6 +378,49 @@ function DuelLine({ duel, onDuel }) {
       <span className="whitespace-nowrap">· {state}</span>
       <span className="whitespace-nowrap">· {cur.finished ? 'итог' : `ещё ${cur.daysLeft} ${plural(cur.daysLeft, 'день', 'дня', 'дней')}`}{record}</span>
     </p>
+  );
+}
+
+// Напарник для парного квеста дня. duo === null — duo.sql не выполнен, строку не показываем.
+function DuoLine({ f, duo, onPartner }) {
+  if (!duo) return null;
+  const mine = duo.partner === f.id;
+  const callsMe = (duo.chosen_by || []).includes(f.id);
+  const link = 'mt-1 flex items-center gap-1 text-left text-[11px] font-medium';
+  if (mine && duo.mutual) {
+    return (
+      <p className={`${link} text-sky-700`} title={`Парный квест: каждый день по ${DUO_TARGET} дела, +${DUO_BONUS_XP} XP обоим`}>
+        <IconFriends className="w-3.5 h-3.5" />Твой напарник
+        <button type="button" onClick={() => onPartner(false)} className="ml-1 font-normal text-gray-500 hover:text-red-600">убрать</button>
+      </p>
+    );
+  }
+  if (mine) {
+    return (
+      <p className={`${link} text-gray-500`}>
+        <IconFriends className="w-3.5 h-3.5" />Позвал в напарники, ждём ответа
+        <button type="button" onClick={() => onPartner(false)} className="ml-1 font-normal hover:text-red-600">отменить</button>
+      </p>
+    );
+  }
+  if (callsMe) {
+    return (
+      <button type="button" onClick={() => onPartner(true)}
+        className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-100/80 text-[11px] font-semibold text-sky-700 hover:bg-sky-200/80">
+        <IconFriends className="w-3.5 h-3.5" />Зовёт в напарники · Принять
+      </button>
+    );
+  }
+  return null;
+}
+
+function ActionLink({ icon, onClick, title, children }) {
+  const Glyph = icon;
+  return (
+    <button type="button" onClick={onClick} title={title}
+      className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-700 hover:text-brand-800">
+      <Glyph className="w-3.5 h-3.5" />{children}
+    </button>
   );
 }
 

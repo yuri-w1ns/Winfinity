@@ -8,6 +8,7 @@ import ArchiveModal from './tasks/ArchiveModal';
 import TaskSearchBar from './tasks/TaskSearchBar';
 import DailyQuests from './tasks/DailyQuests';
 import BossCard from './tasks/BossCard';
+import DuoQuestCard from './tasks/DuoQuestCard';
 import { useAppStore } from '../store/useAppStore';
 import { withTodayState, habitStreak } from '../lib/completions';
 import { isHabit } from '../lib/gameRules';
@@ -195,7 +196,7 @@ export default function MainContent({
           {activeTab === 'tasks' && !searchQuery.trim() && (
             dataLoading
               ? <div className="mb-4 h-11 rounded-2xl skeleton" aria-hidden="true" />
-              : <><BossCard /><DailyQuests /></>
+              : <><BossCard /><DuoQuestCard /><DailyQuests /></>
           )}
 
           <TaskList
