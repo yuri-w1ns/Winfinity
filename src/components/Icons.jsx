@@ -182,3 +182,14 @@ export const IconSnowflake = ({ className, ...props }) => (
         </g>
     </svg>
 );
+
+export const IconFriends = ({ className, ...props }) => (
+    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}>
+        <g strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="9" cy="8" r="3.2" />
+            <path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" />
+            <circle cx="16.5" cy="9" r="2.6" />
+            <path d="M15.5 14.2c2.6-.3 4.5 1.3 5 4.3" />
+        </g>
+    </svg>
+);
