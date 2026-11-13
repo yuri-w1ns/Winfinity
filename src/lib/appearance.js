@@ -33,7 +33,8 @@ export function setAccent(accent) {
 
 export function getTheme() {
   const saved = safeGet(THEME_KEY);
-  return THEMES.some((t) => t.id === saved) ? saved : 'light';
+  // Не выбирал тему сам — следуем за системой (тёмная на компьютере — тёмная и здесь).
+  return THEMES.some((t) => t.id === saved) ? saved : 'system';
 }
 
 // «Как в системе» превращаем в настоящую тему по настройке телефона или компьютера.

@@ -15,9 +15,10 @@ import { FOCUS_MIN_MINUTES, FOCUS_MAX_MINUTES, clamp } from '../lib/gameRules';
 // ============================================================
 
 export const WORK_PRESETS = [15, 25, 50, 90];
-export const BREAK_PRESETS = [2, 5, 10];
-// Глубокая работа: 2 минуты смотришь на один предмет и собираешь внимание, потом 90 минут без отвлечений.
-export const DEEP_WORK = { work: 90, break: 2 };
+export const BREAK_PRESETS = [5, 10, 20];
+// Глубокая работа: 2–3 минуты собираешь внимание на одном предмете, 90 минут без отвлечений,
+// потом 20 минут настоящего отдыха — без телефона и ноутбука.
+export const DEEP_WORK = { work: 90, break: 20 };
 const MINUTE = 60 * 1000;
 
 const initial = {
