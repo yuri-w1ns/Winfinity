@@ -3,12 +3,13 @@ import { useSearchParams } from 'react-router-dom';
 import { useAppStore } from '../store/useAppStore';
 import { supabase } from '../lib/supabaseClient';
 import {
-  addFriend, removeFriend, fetchFriends, friendSummary, friendError,
+  addFriend, removeFriend, fetchFriends, friendSummary, friendError, sendCheer,
   normalizeCode, inviteLink, takePendingCode, INVITE_PARAM,
 } from '../lib/friends';
 import { confirmDialog } from '../lib/dialog';
 import { showToast } from '../lib/toast';
 import { plural } from '../lib/plural';
+import { localDay } from '../lib/gameRules';
 import Avatar from './ui/Avatar';
 import { IconFlame, IconFriends } from './Icons';
 
@@ -112,6 +113,21 @@ function Friends({ userId }) {
     }
   };
 
+  const cheer = async (f) => {
+    const today = localDay();
+    // Сразу показываем «отправлено»: ответа базы ждать не нужно, при ошибке вернём.
+    const mark = (value) => setRows((prev) => (prev || []).map((r) => (r.id === f.id ? { ...r, cheered_on: value } : r)));
+    const before = rows?.find((r) => r.id === f.id)?.cheered_on ?? null;
+    mark(today);
+    try {
+      await sendCheer(f.id, today);
+      showToast({ message: `${f.name} получит твой огонёк 🔥` });
+    } catch (err) {
+      mark(before);
+      showToast({ message: friendError(err) });
+    }
+  };
+
   return (
     <div className="flex-1 h-full overflow-y-auto scroll-fade p-3 sm:p-6 custom-scrollbar">
       <div className="max-w-3xl mx-auto space-y-4 pb-6">
@@ -155,12 +171,12 @@ function Friends({ userId }) {
             </p>
           )}
           <ul className="mt-2 divide-y divide-gray-200/60">
-            {friends.map((f, i) => <FriendRow key={f.id} f={f} place={i + 1} onRemove={() => remove(f)} />)}
+            {friends.map((f, i) => <FriendRow key={f.id} f={f} place={i + 1} onRemove={() => remove(f)} onCheer={() => cheer(f)} />)}
           </ul>
         </section>
 
         <p className="text-[11px] text-gray-500 text-center px-4">
-          Друзья видят твоё имя, аватарку, уровень, серию и сколько дел ты сделал. Названия задач не видит никто.
+          Друзья видят твоё имя, аватарку, уровень, серию и сколько дел ты сделал. Названия задач не видит никто. Огонёк «Красава» можно дать каждому другу раз в день.
         </p>
       </div>
     </div>
@@ -208,7 +224,7 @@ function MyCode({ code }) {
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
-function FriendRow({ f, place, onRemove }) {
+function FriendRow({ f, place, onRemove, onCheer }) {
   return (
     <li className="py-3 flex items-center gap-3">
       <span className="w-6 text-center text-sm font-bold text-gray-500 tabular-nums" aria-label={`Место ${place}`}>
@@ -230,8 +246,19 @@ function FriendRow({ f, place, onRemove }) {
           <span>{f.today ? `сегодня ${f.today} ${plural(f.today, 'дело', 'дела', 'дел')}` : 'сегодня пока ничего'}</span>
         </p>
       </div>
-      <div className="text-right flex-shrink-0">
+      <div className="text-right flex-shrink-0 flex flex-col items-end gap-1">
         <p className="text-sm font-bold text-gray-800 tabular-nums">{f.weekXp} XP</p>
+        <button
+          type="button"
+          onClick={onCheer}
+          disabled={f.cheeredToday}
+          aria-label={f.cheeredToday ? `${f.name} уже получил огонёк сегодня` : `Подбодрить ${f.name}`}
+          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
+            f.cheeredToday ? 'bg-orange-100/70 text-orange-500' : 'bg-orange-500 text-white hover:bg-orange-600 active:scale-95'
+          }`}
+        >
+          <IconFlame className="w-3.5 h-3.5" />{f.cheeredToday ? 'Отправлено' : 'Красава'}
+        </button>
         <button type="button" onClick={onRemove} className="text-[11px] text-gray-500 hover:text-red-600">
           убрать
         </button>
