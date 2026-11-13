@@ -11,7 +11,8 @@ import { showToast } from '../lib/toast';
 import { plural } from '../lib/plural';
 import { localDay } from '../lib/gameRules';
 import Avatar from './ui/Avatar';
-import { IconFlame, IconFriends } from './Icons';
+import { IconFlame, IconFriends, IconSwords } from './Icons';
+import { fetchDuels, startDuel, duelsByFriend } from '../lib/duels';
 
 const CARD = 'p-4 sm:p-5 rounded-2xl border border-white/80 shadow-[0_4px_16px_rgba(0,0,0,0.05)]';
 const cardStyle = { background: 'rgb(var(--white) / 0.7)' };
@@ -48,6 +49,8 @@ function Friends({ userId }) {
   const [code, setCode] = useState(() => normalizeCode(params.get(INVITE_PARAM)) || normalizeCode(takePendingCode()));
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState('');
+  const [duels, setDuels] = useState([]);
+  const completions = useAppStore((s) => s.completions);
 
   const reload = useCallback(async () => {
     try {
@@ -66,6 +69,8 @@ function Friends({ userId }) {
     fetchFriends()
       .then((data) => { if (alive) { setRows(data); setLoadError(''); } })
       .catch((e) => { if (alive) { setRows([]); setLoadError(friendError(e)); } });
+    // Дуэли — отдельно: если duels.sql ещё не выполнен, рейтинг всё равно работает.
+    fetchDuels().then((data) => { if (alive) setDuels(data); }).catch(() => {});
     return () => { alive = false; };
   }, [userId]);
 
@@ -74,10 +79,24 @@ function Friends({ userId }) {
     if (params.has(INVITE_PARAM)) setParams({}, { replace: true });
   }, [params, setParams]);
 
-  const friends = useMemo(
-    () => (rows || []).map((r) => friendSummary(r)).sort((a, b) => b.weekXp - a.weekXp),
-    [rows],
-  );
+  const friends = useMemo(() => {
+    const list = (rows || []).map((r) => friendSummary(r));
+    const activity = new Map((rows || []).map((r) => [r.id, Array.isArray(r.activity) ? r.activity : []]));
+    const byFriend = duelsByFriend(duels, userId, completions, activity);
+    return list
+      .map((f) => ({ ...f, duel: byFriend.get(f.id) || null }))
+      .sort((a, b) => b.weekXp - a.weekXp);
+  }, [rows, duels, userId, completions]);
+
+  const duel = async (f) => {
+    try {
+      await startDuel(f.id);
+      setDuels(await fetchDuels());
+      showToast({ message: `Дуэль с ${f.name} началась: у кого больше XP к воскресенью ⚔️` });
+    } catch (err) {
+      showToast({ message: friendError(err) });
+    }
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -171,7 +190,7 @@ function Friends({ userId }) {
             </p>
           )}
           <ul className="mt-2 divide-y divide-gray-200/60">
-            {friends.map((f, i) => <FriendRow key={f.id} f={f} place={i + 1} onRemove={() => remove(f)} onCheer={() => cheer(f)} />)}
+            {friends.map((f, i) => <FriendRow key={f.id} f={f} place={i + 1} onRemove={() => remove(f)} onCheer={() => cheer(f)} onDuel={() => duel(f)} />)}
           </ul>
         </section>
 
@@ -224,7 +243,7 @@ function MyCode({ code }) {
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
-function FriendRow({ f, place, onRemove, onCheer }) {
+function FriendRow({ f, place, onRemove, onCheer, onDuel }) {
   return (
     <li className="py-3 flex items-center gap-3">
       <span className="w-6 text-center text-sm font-bold text-gray-500 tabular-nums" aria-label={`Место ${place}`}>
@@ -245,6 +264,7 @@ function FriendRow({ f, place, onRemove, onCheer }) {
           <span>·</span>
           <span>{f.today ? `сегодня ${f.today} ${plural(f.today, 'дело', 'дела', 'дел')}` : 'сегодня пока ничего'}</span>
         </p>
+        <DuelLine duel={f.duel} onDuel={onDuel} />
       </div>
       <div className="text-right flex-shrink-0 flex flex-col items-end gap-1">
         <p className="text-sm font-bold text-gray-800 tabular-nums">{f.weekXp} XP</p>
@@ -264,5 +284,30 @@ function FriendRow({ f, place, onRemove, onCheer }) {
         </button>
       </div>
     </li>
+  );
+}
+
+// Строка дуэли под другом: идёт ли бой, счёт и общий итог прошлых дуэлей.
+function DuelLine({ duel, onDuel }) {
+  const cur = duel?.current;
+  const past = duel ? duel.wins + duel.losses + duel.draws : 0;
+  const record = past ? ` · побед ${duel.wins} из ${past}` : '';
+  if (!cur) {
+    return (
+      <button type="button" onClick={onDuel}
+        className="mt-1 flex items-center gap-1 text-left text-[11px] font-medium text-brand-700 hover:text-brand-800">
+        <IconSwords className="w-3.5 h-3.5" />Вызвать на дуэль недели{record}
+      </button>
+    );
+  }
+  const tone = cur.lead === 'me' ? 'text-emerald-700 bg-emerald-50/80' : cur.lead === 'them' ? 'text-red-600 bg-red-50/80' : 'text-gray-600 bg-gray-100/80';
+  const state = cur.lead === 'me' ? 'ведёшь' : cur.lead === 'them' ? 'догоняй' : 'ничья';
+  return (
+    <p className={`mt-1 w-fit max-w-full flex flex-wrap items-center gap-x-1 px-2 py-0.5 rounded-md text-[11px] font-medium ${tone}`}>
+      <IconSwords className="w-3.5 h-3.5 flex-shrink-0" />
+      <span className="tabular-nums whitespace-nowrap">ты {cur.me} : {cur.them}</span>
+      <span className="whitespace-nowrap">· {state}</span>
+      <span className="whitespace-nowrap">· {cur.finished ? 'итог' : `ещё ${cur.daysLeft} ${plural(cur.daysLeft, 'день', 'дня', 'дней')}`}{record}</span>
+    </p>
   );
 }
