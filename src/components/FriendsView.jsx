@@ -11,8 +11,11 @@ import { showToast } from '../lib/toast';
 import { plural } from '../lib/plural';
 import { localDay } from '../lib/gameRules';
 import Avatar from './ui/Avatar';
-import { IconFlame, IconFriends, IconSwords } from './Icons';
+import { IconFlame, IconFriends, IconSwords, IconTarget } from './Icons';
 import { fetchDuels, startDuel, duelsByFriend } from '../lib/duels';
+import {
+  fetchChallenges, sendChallenge, acceptChallenge, declineChallenge, CHALLENGE_IDEAS, CHALLENGE_TITLE_MAX, CHALLENGE_BONUS_XP,
+} from '../lib/challenges';
 
 const CARD = 'p-4 sm:p-5 rounded-2xl border border-white/80 shadow-[0_4px_16px_rgba(0,0,0,0.05)]';
 const cardStyle = { background: 'rgb(var(--white) / 0.7)' };
@@ -50,6 +53,7 @@ function Friends({ userId }) {
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState('');
   const [duels, setDuels] = useState([]);
+  const [challenges, setChallenges] = useState([]);
   const completions = useAppStore((s) => s.completions);
 
   const reload = useCallback(async () => {
@@ -71,6 +75,7 @@ function Friends({ userId }) {
       .catch((e) => { if (alive) { setRows([]); setLoadError(friendError(e)); } });
     // Дуэли — отдельно: если duels.sql ещё не выполнен, рейтинг всё равно работает.
     fetchDuels().then((data) => { if (alive) setDuels(data); }).catch(() => {});
+    fetchChallenges().then((data) => { if (alive) setChallenges(data); }).catch(() => {});
     return () => { alive = false; };
   }, [userId]);
 
@@ -84,9 +89,44 @@ function Friends({ userId }) {
     const activity = new Map((rows || []).map((r) => [r.id, Array.isArray(r.activity) ? r.activity : []]));
     const byFriend = duelsByFriend(duels, userId, completions, activity);
     return list
-      .map((f) => ({ ...f, duel: byFriend.get(f.id) || null }))
+      .map((f) => ({
+        ...f,
+        duel: byFriend.get(f.id) || null,
+        // Мои испытания этому другу, которые ещё не закрыты отказом.
+        sent: challenges.filter((c) => c.from_user === userId && c.to_user === f.id && c.status !== 'declined').slice(0, 2),
+      }))
       .sort((a, b) => b.weekXp - a.weekXp);
-  }, [rows, duels, userId, completions]);
+  }, [rows, duels, challenges, userId, completions]);
+
+  const names = useMemo(() => new Map((rows || []).map((r) => [r.id, r.name || 'Друг'])), [rows]);
+  const incoming = challenges.filter((c) => c.to_user === userId && c.status === 'pending');
+  const reloadChallenges = async () => setChallenges(await fetchChallenges());
+
+  const challenge = async (f, title) => {
+    try {
+      await sendChallenge(f.id, title);
+      await reloadChallenges();
+      showToast({ message: `Испытание отправлено. ${f.name} увидит его при входе ⚔️` });
+      return true;
+    } catch (err) {
+      showToast({ message: friendError(err) });
+      return false;
+    }
+  };
+
+  const answer = async (ch, accept) => {
+    try {
+      if (accept) {
+        await acceptChallenge(ch, names.get(ch.from_user) || 'друга');
+        showToast({ message: `Задача добавлена на сегодня. Сделаешь — +${CHALLENGE_BONUS_XP} XP бонус вам обоим` });
+      } else {
+        await declineChallenge(ch);
+      }
+      await reloadChallenges();
+    } catch (err) {
+      showToast({ message: friendError(err) });
+    }
+  };
 
   const duel = async (f) => {
     try {
@@ -150,6 +190,7 @@ function Friends({ userId }) {
   return (
     <div className="flex-1 h-full overflow-y-auto scroll-fade p-3 sm:p-6 custom-scrollbar">
       <div className="max-w-3xl mx-auto space-y-4 pb-6">
+        {incoming.length > 0 && <IncomingChallenges list={incoming} names={names} onAnswer={answer} />}
         <MyCode code={myCode} />
 
         <form onSubmit={submit} className={CARD} style={cardStyle}>
@@ -190,7 +231,7 @@ function Friends({ userId }) {
             </p>
           )}
           <ul className="mt-2 divide-y divide-gray-200/60">
-            {friends.map((f, i) => <FriendRow key={f.id} f={f} place={i + 1} onRemove={() => remove(f)} onCheer={() => cheer(f)} onDuel={() => duel(f)} />)}
+            {friends.map((f, i) => <FriendRow key={f.id} f={f} place={i + 1} onRemove={() => remove(f)} onCheer={() => cheer(f)} onDuel={() => duel(f)} onChallenge={(title) => challenge(f, title)} />)}
           </ul>
         </section>
 
@@ -243,7 +284,8 @@ function MyCode({ code }) {
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
-function FriendRow({ f, place, onRemove, onCheer, onDuel }) {
+function FriendRow({ f, place, onRemove, onCheer, onDuel, onChallenge }) {
+  const [composing, setComposing] = useState(false);
   return (
     <li className="py-3 flex items-center gap-3">
       <span className="w-6 text-center text-sm font-bold text-gray-500 tabular-nums" aria-label={`Место ${place}`}>
@@ -265,6 +307,15 @@ function FriendRow({ f, place, onRemove, onCheer, onDuel }) {
           <span>{f.today ? `сегодня ${f.today} ${plural(f.today, 'дело', 'дела', 'дел')}` : 'сегодня пока ничего'}</span>
         </p>
         <DuelLine duel={f.duel} onDuel={onDuel} />
+        <SentChallenges list={f.sent} />
+        {composing
+          ? <ChallengeForm onSend={async (t) => { if (await onChallenge(t)) setComposing(false); }} onCancel={() => setComposing(false)} />
+          : (
+            <button type="button" onClick={() => setComposing(true)}
+              className="mt-1 flex items-center gap-1 text-left text-[11px] font-medium text-brand-700 hover:text-brand-800">
+              <IconTarget className="w-3.5 h-3.5" />Бросить испытание
+            </button>
+          )}
       </div>
       <div className="text-right flex-shrink-0 flex flex-col items-end gap-1">
         <p className="text-sm font-bold text-gray-800 tabular-nums">{f.weekXp} XP</p>
@@ -309,5 +360,85 @@ function DuelLine({ duel, onDuel }) {
       <span className="whitespace-nowrap">· {state}</span>
       <span className="whitespace-nowrap">· {cur.finished ? 'итог' : `ещё ${cur.daysLeft} ${plural(cur.daysLeft, 'день', 'дня', 'дней')}`}{record}</span>
     </p>
+  );
+}
+
+const STATUS_TEXT = { pending: 'ждёт ответа', accepted: 'принято, в деле', done: 'выполнено ✓' };
+
+function SentChallenges({ list }) {
+  if (!list?.length) return null;
+  return list.map((c) => (
+    <p key={c.id} className="mt-1 text-[11px] text-gray-500 truncate">
+      Испытание «{c.title}»: <span className={c.status === 'done' ? 'text-emerald-700 font-medium' : ''}>{STATUS_TEXT[c.status]}</span>
+    </p>
+  ));
+}
+
+// Форма испытания прямо в строке друга: своё задание или одна из идей.
+function ChallengeForm({ onSend, onCancel }) {
+  const [title, setTitle] = useState('');
+  const [sending, setSending] = useState(false);
+  const submit = async (e) => {
+    e.preventDefault();
+    const clean = title.trim();
+    if (!clean) return;
+    setSending(true);
+    await onSend(clean);
+    setSending(false);
+  };
+  return (
+    <form onSubmit={submit} className="mt-2 space-y-2">
+      <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5">
+        <input
+          autoFocus
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          maxLength={CHALLENGE_TITLE_MAX}
+          placeholder="Что сделать сегодня?"
+          aria-label="Испытание"
+          className="w-full sm:w-auto sm:flex-1 min-w-0 px-3 py-1.5 text-base sm:text-sm bg-white/80 border border-gray-200 rounded-lg focus:outline-none focus:border-brand-400"
+        />
+        <button type="submit" disabled={sending || !title.trim()}
+          className="px-3 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-semibold disabled:opacity-50">
+          {sending ? '…' : 'Отправить'}
+        </button>
+        <button type="button" onClick={onCancel} className="px-2 text-xs text-gray-500 hover:text-gray-700">Отмена</button>
+      </div>
+      <div className="flex flex-wrap gap-1">
+        {CHALLENGE_IDEAS.map((idea) => (
+          <button key={idea} type="button" onClick={() => setTitle(idea)}
+            className="px-2 py-0.5 rounded-md bg-gray-100/80 hover:bg-gray-200/80 text-[11px] text-gray-600">
+            {idea}
+          </button>
+        ))}
+      </div>
+    </form>
+  );
+}
+
+// Испытания мне: принять (появится задача на сегодня) или отказаться.
+function IncomingChallenges({ list, names, onAnswer }) {
+  return (
+    <section className={CARD} style={cardStyle} aria-label="Испытания тебе">
+      <h2 className="text-sm font-semibold text-gray-700">Тебе бросили испытание</h2>
+      <p className="text-xs text-gray-500 mt-0.5">Примешь — задача появится на сегодня. Сделаешь — +{CHALLENGE_BONUS_XP} XP тебе и другу.</p>
+      <ul className="mt-2 divide-y divide-gray-200/60">
+        {list.map((ch) => (
+          <li key={ch.id} className="py-2.5 flex items-center gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-gray-800 break-words">{ch.title}</p>
+              <p className="text-xs text-gray-500">от {names.get(ch.from_user) || 'друга'}</p>
+            </div>
+            <button type="button" onClick={() => onAnswer(ch, false)} className="text-xs text-gray-500 hover:text-gray-700 px-2 py-1.5">
+              Не сейчас
+            </button>
+            <button type="button" onClick={() => onAnswer(ch, true)}
+              className="px-3 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-semibold shadow">
+              Принять
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
