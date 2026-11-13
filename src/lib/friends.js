@@ -33,11 +33,13 @@ const ERRORS = {
   own_code: 'Это твой собственный код 🙂',
   too_many_friends: 'Друзей уже 100, больше нельзя.',
   not_authenticated: 'Войди в аккаунт, чтобы добавлять друзей.',
+  not_friends: 'Вы больше не друзья.',
 };
 export function friendError(error) {
   const msg = String(error?.message || error || '');
   const key = Object.keys(ERRORS).find((k) => msg.includes(k));
   if (key) return ERRORS[key];
+  if (/send_cheer|take_cheers/i.test(msg)) return 'Огоньки ещё не включены в базе: нужно выполнить supabase/cheers.sql.';
   if (/function .* does not exist|friends_overview|add_friend/i.test(msg)) return 'Друзья ещё не включены в базе: нужно выполнить supabase/friends.sql.';
   return 'Не получилось. Проверь интернет и попробуй ещё раз.';
 }
@@ -81,5 +83,37 @@ export function friendSummary(row, today = localDay()) {
     today: todayCount,
     weekXp: Math.max(0, weekXp),
     since: row.friends_since,
+    cheeredToday: row.cheered_on === today,
   };
+}
+
+// «Красава»: огонёк другу, один в день. Пуш — отдельным запросом, его сбой огонёк не отменяет.
+export async function sendCheer(friendId, day = localDay()) {
+  const { data, error } = await supabase.rpc('send_cheer', { friend: friendId, day });
+  if (error) throw error;
+  if (data) {
+    supabase.auth.getSession()
+      .then(({ data: s }) => fetch('/api/cheer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s?.session?.access_token || ''}` },
+        body: JSON.stringify({ friendId }),
+      }))
+      .catch(() => { /* без пуша друг увидит огонёк при входе */ });
+  }
+  return data;
+}
+
+// Новые огоньки мне (и сразу помечаем просмотренными).
+export async function takeCheers() {
+  const { data, error } = await supabase.rpc('take_cheers');
+  if (error) throw error;
+  return data || [];
+}
+
+// Текст тоста: «Аня: 🔥 красава!» или «Аня и ещё 2 подбодрили тебя 🔥».
+export function cheersMessage(list) {
+  if (!list?.length) return '';
+  const names = [...new Set(list.map((c) => c.name || 'Друг'))];
+  if (names.length === 1) return `${names[0]}: ${list[list.length - 1].emoji} красава!`;
+  return `${names[0]} и ещё ${names.length - 1} подбодрили тебя 🔥`;
 }

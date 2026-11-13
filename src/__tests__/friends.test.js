@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../lib/supabaseClient', () => ({ supabase: {} }));
 
-import { normalizeCode, friendSummary, friendError, inviteLink } from '../lib/friends';
+import { normalizeCode, friendSummary, friendError, inviteLink, cheersMessage } from '../lib/friends';
 
 // 13.11.2026 — пятница, неделя началась 9.11.
 const TODAY = '2026-11-13';
@@ -62,5 +62,19 @@ describe('ошибки', () => {
     expect(friendError({ message: 'own_code' })).toMatch(/собственный/);
     expect(friendError({ message: 'Could not find the function public.add_friend' })).toMatch(/friends\.sql/);
     expect(friendError(new Error('fetch failed'))).toMatch(/интернет/);
+  });
+});
+
+describe('огоньки', () => {
+  it('отмечает, что другу уже дали огонёк сегодня', () => {
+    expect(friendSummary({ id: 'a', cheered_on: TODAY }, TODAY).cheeredToday).toBe(true);
+    expect(friendSummary({ id: 'a', cheered_on: '2026-11-12' }, TODAY).cheeredToday).toBe(false);
+  });
+  it('текст тоста для одного и нескольких друзей', () => {
+    expect(cheersMessage([{ name: 'Аня', emoji: '🔥' }])).toBe('Аня: 🔥 красава!');
+    expect(cheersMessage([{ name: 'Аня', emoji: '🔥' }, { name: 'Аня', emoji: '💪' }])).toBe('Аня: 💪 красава!');
+    expect(cheersMessage([{ name: 'Аня', emoji: '🔥' }, { name: 'Макс', emoji: '🔥' }, { name: 'Оля', emoji: '👏' }]))
+      .toBe('Аня и ещё 2 подбодрили тебя 🔥');
+    expect(cheersMessage([])).toBe('');
   });
 });

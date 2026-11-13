@@ -84,7 +84,8 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       const open = list.find((c) => new URL(c.url).origin === self.location.origin);
-      if (open) return open.focus();
+      // Открытую вкладку переводим на нужный раздел (например, «Друзья» после огонька).
+      if (open) return open.focus().then((c) => (url !== '/' && c?.navigate ? c.navigate(url).catch(() => c) : c));
       return self.clients.openWindow(url);
     }),
   );
