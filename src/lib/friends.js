@@ -34,11 +34,13 @@ const ERRORS = {
   too_many_friends: 'Друзей уже 100, больше нельзя.',
   not_authenticated: 'Войди в аккаунт, чтобы добавлять друзей.',
   not_friends: 'Вы больше не друзья.',
+  bad_week: 'Не та неделя: проверь дату на устройстве.',
 };
 export function friendError(error) {
   const msg = String(error?.message || error || '');
   const key = Object.keys(ERRORS).find((k) => msg.includes(k));
   if (key) return ERRORS[key];
+  if (/start_duel|duels/i.test(msg)) return 'Дуэли ещё не включены в базе: нужно выполнить supabase/duels.sql.';
   if (/send_cheer|take_cheers/i.test(msg)) return 'Огоньки ещё не включены в базе: нужно выполнить supabase/cheers.sql.';
   if (/function .* does not exist|friends_overview|add_friend/i.test(msg)) return 'Друзья ещё не включены в базе: нужно выполнить supabase/friends.sql.';
   return 'Не получилось. Проверь интернет и попробуй ещё раз.';
