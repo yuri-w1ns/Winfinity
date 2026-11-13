@@ -49,7 +49,7 @@ import GuestImportPrompt from './components/GuestImportPrompt';
 import NotifyPrompt from './components/NotifyPrompt';
 import WeeklySummary from './components/WeeklySummary';
 import { useReminders } from './hooks/useReminders';
-import { useCheers } from './hooks/useCheers';
+import { useFriendEvents } from './hooks/useFriendEvents';
 import { confirmDialog } from './lib/dialog';
 import { rememberPendingCode, INVITE_PARAM } from './lib/friends';
 
@@ -78,7 +78,7 @@ function AppShell() {
   const handleViewChange = useCallback((view) => navigate(view === 'tasks' ? '/' : `/${view}`), [navigate]);
   useHotkeys({ onViewChange: handleViewChange, isHome: location.pathname === '/' });
   useReminders();
-  useCheers();
+  useFriendEvents();
 
   // UI-состояние, не связанное с навигацией (правая панель, drag).
   const {
