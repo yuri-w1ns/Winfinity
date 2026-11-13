@@ -1,0 +1,241 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useAppStore } from '../store/useAppStore';
+import { supabase } from '../lib/supabaseClient';
+import {
+  addFriend, removeFriend, fetchFriends, friendSummary, friendError,
+  normalizeCode, inviteLink, takePendingCode, INVITE_PARAM,
+} from '../lib/friends';
+import { confirmDialog } from '../lib/dialog';
+import { showToast } from '../lib/toast';
+import { plural } from '../lib/plural';
+import Avatar from './ui/Avatar';
+import { IconFlame, IconFriends } from './Icons';
+
+const CARD = 'p-4 sm:p-5 rounded-2xl border border-white/80 shadow-[0_4px_16px_rgba(0,0,0,0.05)]';
+const cardStyle = { background: 'rgb(var(--white) / 0.7)' };
+
+// Экран «Друзья»: твой код, добавить друга, лента друзей.
+// Друг видит только цифры: уровень, серию, дела за сегодня и опыт за неделю.
+export default function FriendsView() {
+  const user = useAppStore((s) => s.user);
+  const isLocal = useAppStore((s) => s.isLocal);
+  if (!user || isLocal) return <GuestNote />;
+  return <Friends userId={user.id} />;
+}
+
+function GuestNote() {
+  return (
+    <div className="flex-1 h-full overflow-y-auto p-3 sm:p-6">
+      <div className={`${CARD} max-w-xl mx-auto text-center`} style={cardStyle}>
+        <IconFriends className="w-10 h-10 mx-auto text-brand-500" />
+        <h2 className="mt-3 text-lg font-bold text-gray-800">Друзья — только с аккаунтом</h2>
+        <p className="mt-1 text-sm text-gray-500">
+          В гостевом режиме всё хранится в этом браузере, и друзьям нечего показать.
+          Войди или зарегистрируйся в настройках: прогресс гостя можно перенести.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Friends({ userId }) {
+  const [params, setParams] = useSearchParams();
+  const [myCode, setMyCode] = useState('');
+  const [rows, setRows] = useState(null); // null — ещё грузим
+  const [loadError, setLoadError] = useState('');
+  const [code, setCode] = useState(() => normalizeCode(params.get(INVITE_PARAM)) || normalizeCode(takePendingCode()));
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState('');
+
+  const reload = useCallback(async () => {
+    try {
+      setRows(await fetchFriends());
+      setLoadError('');
+    } catch (e) {
+      setRows([]);
+      setLoadError(friendError(e));
+    }
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    supabase.from('profiles').select('friend_code').eq('id', userId).maybeSingle()
+      .then(({ data }) => { if (alive) setMyCode(data?.friend_code || ''); });
+    fetchFriends()
+      .then((data) => { if (alive) { setRows(data); setLoadError(''); } })
+      .catch((e) => { if (alive) { setRows([]); setLoadError(friendError(e)); } });
+    return () => { alive = false; };
+  }, [userId]);
+
+  // Ссылку-приглашение убираем из адреса, чтобы не добавлять повторно при обновлении.
+  useEffect(() => {
+    if (params.has(INVITE_PARAM)) setParams({}, { replace: true });
+  }, [params, setParams]);
+
+  const friends = useMemo(
+    () => (rows || []).map((r) => friendSummary(r)).sort((a, b) => b.weekXp - a.weekXp),
+    [rows],
+  );
+
+  const submit = async (e) => {
+    e.preventDefault();
+    const clean = normalizeCode(code);
+    if (!clean) { setAddError('Код из 6 символов, например K7M-2QX.'); return; }
+    setAdding(true);
+    setAddError('');
+    try {
+      const friend = await addFriend(clean);
+      setCode('');
+      showToast({ message: `${friend?.name || 'Друг'} теперь в друзьях 🤝` });
+      await reload();
+    } catch (err) {
+      setAddError(friendError(err));
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const remove = async (f) => {
+    const ok = await confirmDialog({
+      title: `Убрать ${f.name} из друзей?`,
+      message: 'Вы перестанете видеть прогресс друг друга. Добавить снова можно по коду.',
+      confirmText: 'Убрать',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await removeFriend(f.id);
+      setRows((prev) => (prev || []).filter((r) => r.id !== f.id));
+    } catch (err) {
+      showToast({ message: friendError(err) });
+    }
+  };
+
+  return (
+    <div className="flex-1 h-full overflow-y-auto scroll-fade p-3 sm:p-6 custom-scrollbar">
+      <div className="max-w-3xl mx-auto space-y-4 pb-6">
+        <MyCode code={myCode} />
+
+        <form onSubmit={submit} className={CARD} style={cardStyle}>
+          <label htmlFor="friend-code" className="block text-sm font-semibold text-gray-700">Добавить друга</label>
+          <p className="text-xs text-gray-500 mt-0.5">Попроси у друга его код или ссылку из этого раздела.</p>
+          <div className="mt-3 flex gap-2">
+            <input
+              id="friend-code"
+              value={code}
+              onChange={(e) => { setCode(e.target.value.toUpperCase()); setAddError(''); }}
+              placeholder="K7M-2QX"
+              maxLength={9}
+              autoComplete="off"
+              spellCheck={false}
+              className="flex-1 min-w-0 px-4 py-2.5 text-base font-mono tracking-widest uppercase bg-white/80 border border-gray-200 rounded-xl focus:outline-none focus:border-brand-400"
+            />
+            <button
+              type="submit"
+              disabled={adding || !code.trim()}
+              className="px-4 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-semibold shadow disabled:opacity-50 transition-opacity"
+            >
+              {adding ? 'Добавляю…' : 'Добавить'}
+            </button>
+          </div>
+          {addError && <p className="mt-2 text-xs text-red-600" role="alert">{addError}</p>}
+        </form>
+
+        <section className={CARD} style={cardStyle} aria-label="Друзья">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-sm font-semibold text-gray-700">Рейтинг недели</h2>
+            <span className="text-[11px] text-gray-500">опыт с понедельника</span>
+          </div>
+          {loadError && <p className="mt-3 text-sm text-red-600">{loadError}</p>}
+          {rows === null && <div className="mt-3 h-16 rounded-xl skeleton" aria-hidden="true" />}
+          {rows && !friends.length && !loadError && (
+            <p className="mt-3 text-sm text-gray-500">
+              Пока никого. Отправь другу свою ссылку: вдвоём держать серию проще.
+            </p>
+          )}
+          <ul className="mt-2 divide-y divide-gray-200/60">
+            {friends.map((f, i) => <FriendRow key={f.id} f={f} place={i + 1} onRemove={() => remove(f)} />)}
+          </ul>
+        </section>
+
+        <p className="text-[11px] text-gray-500 text-center px-4">
+          Друзья видят твоё имя, аватарку, уровень, серию и сколько дел ты сделал. Названия задач не видит никто.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function MyCode({ code }) {
+  const link = code ? inviteLink(code) : '';
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      showToast({ message: 'Ссылка скопирована' });
+    } catch {
+      showToast({ message: `Твой код: ${code}` });
+    }
+  };
+  const share = async () => {
+    try {
+      await navigator.share({ title: 'Winfinity', text: 'Давай качаться вместе в Winfinity! Мой код друга:', url: link });
+    } catch { /* закрыл окно — ничего страшного */ }
+  };
+  return (
+    <section className={`${CARD} flex flex-col sm:flex-row sm:items-center gap-3`} style={cardStyle} aria-label="Твой код">
+      <div className="flex-1 min-w-0">
+        <p className="text-xs font-medium text-gray-500">Твой код друга</p>
+        <p className="mt-0.5 text-3xl font-extrabold font-mono tracking-[0.15em] text-gray-800 select-all">
+          {code || '···-···'}
+        </p>
+      </div>
+      <div className="flex gap-2">
+        <button type="button" onClick={copy} disabled={!code}
+          className="px-3.5 py-2 rounded-xl bg-white/80 hover:bg-white border border-gray-200 text-sm font-medium text-gray-700 disabled:opacity-50">
+          Скопировать ссылку
+        </button>
+        {typeof navigator !== 'undefined' && navigator.share && (
+          <button type="button" onClick={share} disabled={!code}
+            className="px-3.5 py-2 rounded-xl bg-brand-600 text-white text-sm font-semibold shadow disabled:opacity-50">
+            Поделиться
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+const MEDALS = ['🥇', '🥈', '🥉'];
+
+function FriendRow({ f, place, onRemove }) {
+  return (
+    <li className="py-3 flex items-center gap-3">
+      <span className="w-6 text-center text-sm font-bold text-gray-500 tabular-nums" aria-label={`Место ${place}`}>
+        {f.weekXp > 0 && MEDALS[place - 1] ? MEDALS[place - 1] : place}
+      </span>
+      <div className="relative flex-shrink-0">
+        <Avatar src={f.avatar} name={f.name} className="w-11 h-11" textClassName="text-sm" />
+        <span className="absolute -bottom-1 -right-1 min-w-[1.25rem] h-5 px-1 rounded-full bg-amber-400 text-white text-[10px] font-extrabold flex items-center justify-center ring-2 ring-white">
+          {f.level}
+        </span>
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-semibold text-gray-800 truncate">{f.name}</p>
+        <p className="text-xs text-gray-500 flex items-center gap-2 flex-wrap">
+          <span className={`inline-flex items-center gap-0.5 ${f.streak ? 'text-orange-600 font-medium' : ''}`}>
+            <IconFlame className="w-3.5 h-3.5" />{f.streak} {plural(f.streak, 'день', 'дня', 'дней')}
+          </span>
+          <span>·</span>
+          <span>{f.today ? `сегодня ${f.today} ${plural(f.today, 'дело', 'дела', 'дел')}` : 'сегодня пока ничего'}</span>
+        </p>
+      </div>
+      <div className="text-right flex-shrink-0">
+        <p className="text-sm font-bold text-gray-800 tabular-nums">{f.weekXp} XP</p>
+        <button type="button" onClick={onRemove} className="text-[11px] text-gray-500 hover:text-red-600">
+          убрать
+        </button>
+      </div>
+    </li>
+  );
+}

@@ -8,6 +8,7 @@ const SECTION_TITLES = {
   '/chat': 'Наставник Гир',
   '/ideas': 'Идеи и заметки',
   '/achievements': 'Журнал героя',
+  '/friends': 'Друзья',
   '/settings': 'Настройки',
 };
 

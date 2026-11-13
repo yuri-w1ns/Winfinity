@@ -1,0 +1,85 @@
+import { supabase } from './supabaseClient';
+import { streakInfo, weekStart, tierFor } from './streak';
+import { calculateLevel } from '../utils/statsCalculator';
+import { localDay } from './gameRules';
+
+// Друзья: код, ссылка-приглашение и сводка по другу из его активности по дням.
+
+export const INVITE_PARAM = 'code';
+const PENDING_KEY = 'winfinity_pending_friend';
+
+// «k7m2qx», «K7M 2QX», «k7m-2qx» → «K7M-2QX». Пусто, если на код не похоже.
+export function normalizeCode(raw) {
+  const clean = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return clean.length === 6 ? `${clean.slice(0, 3)}-${clean.slice(3)}` : '';
+}
+
+export const inviteLink = (code, origin = window.location.origin) => `${origin}/friends?${INVITE_PARAM}=${code}`;
+
+// Код из ссылки запоминаем до входа: после регистрации человек попадёт сразу к добавлению.
+export function rememberPendingCode(code) {
+  try { if (code) localStorage.setItem(PENDING_KEY, code); } catch { /* приватный режим */ }
+}
+export function takePendingCode() {
+  try {
+    const code = localStorage.getItem(PENDING_KEY);
+    localStorage.removeItem(PENDING_KEY);
+    return code || '';
+  } catch { return ''; }
+}
+
+const ERRORS = {
+  code_not_found: 'Такого кода нет. Проверь буквы и цифры.',
+  own_code: 'Это твой собственный код 🙂',
+  too_many_friends: 'Друзей уже 100, больше нельзя.',
+  not_authenticated: 'Войди в аккаунт, чтобы добавлять друзей.',
+};
+export function friendError(error) {
+  const msg = String(error?.message || error || '');
+  const key = Object.keys(ERRORS).find((k) => msg.includes(k));
+  if (key) return ERRORS[key];
+  if (/function .* does not exist|friends_overview|add_friend/i.test(msg)) return 'Друзья ещё не включены в базе: нужно выполнить supabase/friends.sql.';
+  return 'Не получилось. Проверь интернет и попробуй ещё раз.';
+}
+
+export async function addFriend(code) {
+  const { data, error } = await supabase.rpc('add_friend', { code });
+  if (error) throw error;
+  return data;
+}
+
+export async function removeFriend(id) {
+  const { error } = await supabase.rpc('remove_friend', { friend: id });
+  if (error) throw error;
+}
+
+export async function fetchFriends() {
+  const { data, error } = await supabase.rpc('friends_overview');
+  if (error) throw error;
+  return data || [];
+}
+
+// Сводка по другу: те же правила серии и недели, что и у тебя.
+export function friendSummary(row, today = localDay()) {
+  const activity = Array.isArray(row.activity) ? row.activity : [];
+  const active = new Set(activity.filter((a) => a.n > 0).map((a) => a.d));
+  const streak = streakInfo(active, today);
+  const monday = weekStart(today);
+  let weekXp = 0;
+  let todayCount = 0;
+  for (const a of activity) {
+    if (a.d >= monday && a.d <= today) weekXp += a.xp;
+    if (a.d === today) todayCount = a.n;
+  }
+  return {
+    id: row.id,
+    name: row.name || 'Герой',
+    avatar: row.avatar || null,
+    level: calculateLevel(row.total_xp || 0),
+    streak: streak.current,
+    tier: tierFor(streak.best),
+    today: todayCount,
+    weekXp: Math.max(0, weekXp),
+    since: row.friends_since,
+  };
+}

@@ -18,6 +18,7 @@ const AchievementsView = lazy(() => import('./components/AchievementsView'));
 const FocusView = lazy(() => import('./components/FocusView'));
 const AnalyticsView = lazy(() => import('./components/AnalyticsView'));
 const ChatView = lazy(() => import('./components/ChatView'));
+const FriendsView = lazy(() => import('./components/FriendsView'));
 import NotificationToast from './components/NotificationToast';
 import MobileBottomNav from './components/MobileBottomNav';
 import MobileProfileModal from './components/MobileProfileModal';
@@ -49,6 +50,7 @@ import NotifyPrompt from './components/NotifyPrompt';
 import WeeklySummary from './components/WeeklySummary';
 import { useReminders } from './hooks/useReminders';
 import { confirmDialog } from './lib/dialog';
+import { rememberPendingCode, INVITE_PARAM } from './lib/friends';
 
 // AppShell — само приложение. Монтируется ТОЛЬКО когда пользователь вошёл,
 // поэтому все хуки данных всегда выполняются в стабильном порядке.
@@ -154,6 +156,7 @@ function AppShell() {
       <Route path="/chat" element={<ChatView />} />
       <Route path="/calendar" element={<Calendar />} />
       <Route path="/ideas" element={<Ideas />} />
+      <Route path="/friends" element={<FriendsView />} />
       <Route
         path="/settings"
         element={
@@ -406,7 +409,7 @@ function AppShell() {
 function App() {
   const { user, loading, recovery, authIntent } = useAuth();
   const loadData = useAppStore((s) => s.load);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
   // Пользователь сменился (вход, выход, гость) — загружаем его данные в хранилище.
   useEffect(() => {
@@ -427,7 +430,11 @@ function App() {
     );
   }
 
-  if (!user) return <AuthScreen key={authIntent || 'signin'} initialMode={authIntent || 'signin'} />;
+  if (!user) {
+    // Пришёл по ссылке друга, но ещё не вошёл: запомним код, добавим после входа.
+    if (pathname === '/friends') rememberPendingCode(new URLSearchParams(search).get(INVITE_PARAM));
+    return <AuthScreen key={authIntent || 'signin'} initialMode={authIntent || 'signin'} />;
+  }
   // Открыл ссылку из письма «сбросить пароль»: сначала новый пароль, потом приложение.
   if (recovery) return <AuthScreen initialMode="newPassword" />;
 

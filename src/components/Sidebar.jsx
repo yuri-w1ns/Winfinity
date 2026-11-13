@@ -15,6 +15,7 @@ import {
   IconFlame,
   IconSparkle,
   IconSnowflake,
+  IconFriends,
 } from './Icons';
 import { useScrollFade } from '../hooks/useScrollFade';
 import HoverTip from './ui/HoverTip';
@@ -30,6 +31,7 @@ const NAV_ITEMS = [
   { view: 'calendar', title: 'Календарь', Icon: IconCalendar },
   { view: 'ideas', title: 'Идеи', Icon: IconIdeas },
   { view: 'achievements', title: 'Достижения', Icon: IconAchievements },
+  { view: 'friends', title: 'Друзья', Icon: IconFriends },
   { view: 'settings', title: 'Настройки', Icon: IconSettings },
 ];
 
@@ -39,7 +41,7 @@ const NavButton = ({ active, onClick, title, hotkey, side, children }) => (
   <HoverTip label={title} hotkey={hotkey} side={side}>
   <button type="button"
     className={`
-      w-11 h-11 rounded-xl flex items-center justify-center
+      w-10 h-10 rounded-xl flex items-center justify-center
       transition-all duration-200
       border border-gray-400/30
       hover:bg-white/30 hover:border-gray-400/50
@@ -55,7 +57,7 @@ const NavButton = ({ active, onClick, title, hotkey, side, children }) => (
   </HoverTip>
 );
 
-// Подсказка с хоткеем: цифры 1–8 переключают разделы (useHotkeys).
+// Подсказка с хоткеем: цифры 1–9 переключают разделы (useHotkeys).
 const NavButtons = ({ activeView, onViewChange, side }) =>
   NAV_ITEMS.map((item, i) => (
     <NavButton key={item.view} active={activeView === item.view} onClick={() => onViewChange(item.view)} title={item.title} hotkey={String(i + 1)} side={side}>
@@ -174,7 +176,7 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
           </div>
 
           {/* Bottom Navigation - Expanded */}
-          <div data-guide="nav" className="flex-shrink-0 grid grid-cols-4 gap-2 justify-items-center pt-4 border-t border-gray-300/30">
+          <div data-guide="nav" className="flex-shrink-0 grid grid-cols-5 gap-1 justify-items-center pt-4 border-t border-gray-300/30">
             <NavButtons activeView={activeView} onViewChange={onViewChange} />
           </div>
         </div>
