@@ -31,7 +31,8 @@ import { useAchievements } from './hooks/useAchievements';
 import { usePomodoroTicker } from './hooks/usePomodoroTicker';
 import { useFocusAmbient } from './hooks/useFocusAmbient';
 import { useHotkeys } from './hooks/useHotkeys';
-import { useAppStore } from './store/useAppStore';
+import { useAppStore, effectiveBackground } from './store/useAppStore';
+import { useResolvedTheme } from './hooks/useResolvedTheme';
 import SyncErrorBanner from './components/SyncErrorBanner';
 import AppBackground from './components/shell/AppBackground';
 import { DailyMoodPrompt } from './components/tasks/MoodCheckIn';
@@ -79,6 +80,7 @@ function AppShell() {
   useHotkeys({ onViewChange: handleViewChange, isHome: location.pathname === '/' });
   useReminders();
   useFriendEvents();
+  const theme = useResolvedTheme();
 
   // UI-состояние, не связанное с навигацией (правая панель, drag).
   const {
@@ -168,7 +170,7 @@ function AppShell() {
             userName={userName}
             setUserName={setUserName}
             userEmail={user?.email}
-            backgroundImage={backgroundImage}
+            backgroundImage={effectiveBackground(backgroundImage, theme)}
             setBackgroundImage={setBackgroundImage}
             userAvatar={userAvatar}
             setUserAvatar={setUserAvatar}
@@ -189,7 +191,7 @@ function AppShell() {
 
   return (
     <div className="min-h-[100dvh] relative flex items-center justify-center overflow-hidden">
-      <AppBackground image={backgroundImage} />
+      <AppBackground image={effectiveBackground(backgroundImage, theme)} />
 
       {/* Overlay */}
       <div className="fixed inset-0 bg-black/10 theme-dim" />

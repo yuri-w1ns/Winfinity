@@ -11,11 +11,11 @@ describe('оформление', () => {
     expect(resolveTheme('dark', false)).toBe('dark');
   });
 
-  it('по умолчанию светлая тема и бирюза, мусор в хранилище игнорируется', () => {
-    expect(getTheme()).toBe('light');
+  it('по умолчанию тема как в системе и бирюза, мусор в хранилище игнорируется', () => {
+    expect(getTheme()).toBe('system');
     expect(getAccent()).toBe('teal');
     localStorage.setItem('winfinity_theme', 'neon');
-    expect(getTheme()).toBe('light');
+    expect(getTheme()).toBe('system');
   });
 
   it('выбор сохраняется и ставится на <html>', () => {
@@ -24,5 +24,15 @@ describe('оформление', () => {
     expect(getTheme()).toBe('dark');
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(document.documentElement.dataset.accent).toBe('violet');
+  });
+});
+
+describe('фон по умолчанию', () => {
+  it('следует за темой, пока фон не выбран сам', async () => {
+    const { effectiveBackground, DEFAULT_BACKGROUND, DEFAULT_DARK_BACKGROUND } = await import('../store/useAppStore');
+    expect(effectiveBackground(null, 'dark')).toBeNull(); // профиль ещё грузится
+    expect(effectiveBackground('', 'light')).toBe(DEFAULT_BACKGROUND);
+    expect(effectiveBackground('', 'dark')).toBe(DEFAULT_DARK_BACKGROUND);
+    expect(effectiveBackground('/bg/bg_1.jpg', 'dark')).toBe('/bg/bg_1.jpg');
   });
 });
