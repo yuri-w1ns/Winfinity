@@ -7,7 +7,8 @@ import {
   IconCalendar,
   IconIdeas,
   IconAchievements,
-  IconSettings
+  IconSettings,
+  IconFriends,
 } from './Icons';
 
 // Нижняя панель на телефоне: «Задачи» (домой) по центру, активный раздел
@@ -25,6 +26,7 @@ const ITEMS = [
 const MORE_ITEMS = [
   { id: 'analytics', label: 'Аналитика', hint: 'Прогресс и настроение', icon: IconChart, tone: 'from-sky-400 to-blue-500' },
   { id: 'achievements', label: 'Достижения', hint: 'Журнал героя', icon: IconAchievements, tone: 'from-amber-400 to-orange-500' },
+  { id: 'friends', label: 'Друзья', hint: 'Рейтинг недели', icon: IconFriends, tone: 'from-emerald-400 to-teal-500' },
   { id: 'ideas', label: 'Идеи', hint: 'Заметки на потом', icon: IconIdeas, tone: 'from-pink-400 to-rose-500' },
   { id: 'settings', label: 'Настройки', hint: 'Профиль и фон', icon: IconSettings, tone: 'from-slate-400 to-slate-600' },
 ];
@@ -134,13 +136,15 @@ export default function MobileBottomNav({ activeView, onViewChange }) {
               {MORE_ITEMS.map((item, i) => {
                 const ItemIcon = item.icon;
                 const active = activeView === item.id;
+                // Нечётная последняя плитка — во всю ширину, без дыры справа.
+                const wide = MORE_ITEMS.length % 2 === 1 && i === MORE_ITEMS.length - 1;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => go(item.id)}
                     style={{ animationDelay: `${60 + i * 50}ms` }}
-                    className={`animate-tile-in flex flex-col items-start gap-3 p-4 rounded-3xl text-left transition-transform active:scale-[0.97] ${
+                    className={`animate-tile-in flex ${wide ? 'col-span-2 flex-row items-center' : 'flex-col items-start'} gap-3 p-4 rounded-3xl text-left transition-transform active:scale-[0.97] ${
                       active ? 'bg-brand-50 ring-2 ring-brand-300' : 'bg-gray-100/80'
                     }`}
                   >
