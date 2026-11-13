@@ -35,22 +35,31 @@ export default async function handler(req, res) {
   if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
     return res.status(401).json({ error: 'unauthorized' });
   }
-  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const publicKey = process.env.VAPID_PUBLIC_KEY || process.env.VITE_VAPID_PUBLIC_KEY;
-  const privateKey = process.env.VAPID_PRIVATE_KEY;
-  if (!url || !serviceKey || !publicKey || !privateKey) return res.status(503).json({ error: 'not_configured' });
+  // trim и снятие кавычек: при вставке в Vercel легко прихватить пробел, перенос строки или кавычки.
+  const env = (name) => (process.env[name] || '').trim().replace(/^['"]|['"]$/g, '');
+  const url = env('SUPABASE_URL') || env('VITE_SUPABASE_URL');
+  const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
+  const publicKey = env('VAPID_PUBLIC_KEY') || env('VITE_VAPID_PUBLIC_KEY');
+  const privateKey = env('VAPID_PRIVATE_KEY');
+  const missing = Object.entries({ SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: serviceKey, VITE_VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey })
+    .filter(([, v]) => !v).map(([k]) => k);
+  if (missing.length) return res.status(503).json({ error: 'not_configured', missing });
 
+  // Ответ видит только планировщик (он знает CRON_SECRET), поэтому пишем, на каком шаге сломалось.
+  // Сами ключи в ответ не попадают — только текст ошибки.
+  let stage = 'vapid';
   try {
-    webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'https://winfinity-w1ns.vercel.app', publicKey, privateKey);
+    webpush.setVapidDetails(env('VAPID_SUBJECT') || 'https://winfinity-w1ns.vercel.app', publicKey, privateKey);
+    stage = 'database';
     const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const now = new Date();
     const result = await sendDueReminders(db, now, (sub, payload) =>
       webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, { TTL: 3600 }));
     return res.status(200).json(result);
   } catch (err) {
-    console.error('push-cron failed', err);
-    return res.status(500).json({ error: 'server_error' });
+    console.error('push-cron failed', stage, err);
+    const detail = String(err?.message || err?.code || err).slice(0, 200);
+    return res.status(500).json({ error: 'server_error', stage, detail });
   }
 }
 
