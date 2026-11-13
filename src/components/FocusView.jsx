@@ -41,25 +41,38 @@ function PresetButtons({ values, current, disabled, onPick, suffix }) {
   );
 }
 
-// Режим «Глубокая работа 90/2» одной кнопкой. Перерыв в 2 минуты — не отдых,
-// а разогрев: смотришь на один предмет (часы, ручку) и собираешь внимание перед блоком.
-function DeepWorkButton({ timer, actions, idle }) {
+// Совет про глубокую работу: одна строка, подробности по нажатию. Кнопка ставит 90/20.
+function DeepWorkTip({ timer, actions, idle }) {
+  const [open, setOpen] = useState(false);
   const active = timer.workMinutes === DEEP_WORK.work && timer.breakMinutes === DEEP_WORK.break;
   return (
-    <button
-      type="button"
-      disabled={!idle}
-      aria-pressed={active}
-      onClick={() => { actions.setWorkMinutes(DEEP_WORK.work); actions.setBreakMinutes(DEEP_WORK.break); }}
-      className={`w-full text-left p-3 rounded-xl transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
-        active ? 'bg-brand-500 text-white shadow' : 'bg-white/70 text-gray-700 hover:bg-white'
-      }`}
-    >
-      <span className="block text-sm font-semibold">Глубокая работа · 90 / 2</span>
-      <span className={`block text-xs mt-0.5 leading-snug ${active ? 'text-white/85' : 'text-gray-500'}`}>
-        2 минуты смотри на один предмет и собери внимание, потом 90 минут без отвлечений.
-      </span>
-    </button>
+    <div className="text-xs text-gray-500 leading-snug">
+      <p>
+        <span aria-hidden="true">💡 </span>
+        Глубокая работа: {DEEP_WORK.work} минут фокуса, потом {DEEP_WORK.break} минут отдыха.{' '}
+        <button type="button" onClick={() => setOpen((v) => !v)} className="font-medium text-brand-700 hover:underline">
+          {open ? 'Скрыть' : 'Как?'}
+        </button>
+        {!active && (
+          <>
+            {' · '}
+            <button type="button" disabled={!idle}
+              onClick={() => { actions.setWorkMinutes(DEEP_WORK.work); actions.setBreakMinutes(DEEP_WORK.break); }}
+              className="font-medium text-brand-700 hover:underline disabled:opacity-40 disabled:no-underline">
+              Включить {DEEP_WORK.work}/{DEEP_WORK.break}
+            </button>
+          </>
+        )}
+      </p>
+      {open && (
+        <ul className="mt-1.5 space-y-1 list-disc pl-4 animate-fade-in">
+          <li>Перед стартом 2–3 минуты смотри на один предмет и собери внимание.</li>
+          <li>{DEEP_WORK.work} минут работай без телефона и уведомлений.</li>
+          <li>В перерыве встань и походи, выпей воды или чаю. Не в телефоне и не за ноутом.</li>
+          <li>Посмотри вдаль: на горы, дома, небо. Так мозг отдыхает быстрее всего.</li>
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -125,7 +138,7 @@ function AmbientPicker() {
 function SettingsPanel({ timer, actions, idle, openItems, selected }) {
   return (
     <div className="space-y-4">
-      <DeepWorkButton timer={timer} actions={actions} idle={idle} />
+      <DeepWorkTip timer={timer} actions={actions} idle={idle} />
       <div className="space-y-1.5">
         <span className="block text-xs font-medium text-gray-500">Фокус</span>
         <PresetButtons values={WORK_PRESETS} current={timer.workMinutes} disabled={!idle} onPick={actions.setWorkMinutes} suffix="мин" />
@@ -291,9 +304,9 @@ export default function FocusView() {
 
   return (
     // Две карточки, как в календаре: слева таймер, справа настройки и сессии за день.
-    <div className="flex-1 h-full overflow-y-auto scroll-fade p-3 sm:p-6 custom-scrollbar">
-      <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 w-full max-w-5xl mx-auto min-h-full">
-        <section className="relative flex-1 p-4 sm:p-8 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)] flex flex-col items-center justify-center" style={cardStyle}>
+    <div className="flex-1 h-full overflow-y-auto lg:overflow-hidden scroll-fade p-3 sm:p-6 custom-scrollbar">
+      <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 w-full max-w-5xl mx-auto min-h-full lg:min-h-0 lg:h-full">
+        <section className="relative flex-1 lg:min-h-0 lg:overflow-y-auto no-scrollbar p-4 sm:p-8 [@media(max-height:820px)]:lg:p-5 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)] flex flex-col items-center justify-center" style={cardStyle}>
           {/* Телефон: настройки и история спрятаны в «⋯» */}
           <button
             type="button"
@@ -307,16 +320,14 @@ export default function FocusView() {
           {/* Фаза */}
           <div className="flex gap-2 mb-4 text-sm font-semibold">
             <span className={`px-3 py-1 rounded-full ${isWork ? 'bg-brand-100 text-brand-700' : 'text-gray-400'}`}>Фокус</span>
-            <span className={`px-3 py-1 rounded-full ${!isWork ? 'bg-emerald-100 text-emerald-700' : 'text-gray-400'}`}>
-              {timer.breakMinutes === DEEP_WORK.break ? 'Разогрев' : 'Перерыв'}
-            </span>
+            <span className={`px-3 py-1 rounded-full ${!isWork ? 'bg-emerald-100 text-emerald-700' : 'text-gray-400'}`}>Перерыв</span>
           </div>
-          {!isWork && timer.breakMinutes === DEEP_WORK.break && (
-            <p className="-mt-2 mb-3 text-xs text-gray-500 text-center max-w-[16rem]">Смотри на один предмет и дыши ровно. Дальше 90 минут глубокой работы.</p>
+          {!isWork && (
+            <p className="-mt-2 mb-3 text-xs text-gray-500 text-center max-w-[18rem]">Встань, пройдись, выпей воды и посмотри вдаль. Телефон подождёт.</p>
           )}
 
           {/* Круговой таймер. Пока не запущен, по нажатию на время его можно поменять. */}
-          <div className="relative w-60 h-60 sm:w-64 sm:h-64">
+          <div className="relative flex-shrink-0 w-60 h-60 sm:w-64 sm:h-64 [@media(max-height:820px)]:lg:w-52 [@media(max-height:820px)]:lg:h-52">
             <svg viewBox="0 0 260 260" className="w-full h-full -rotate-90">
               {/* Дорожка кольца: видна и на стекле, и в тёмной теме — по ней бежит прогресс */}
               <circle cx="130" cy="130" r={RADIUS} fill="none" stroke="currentColor" strokeOpacity="0.22" strokeWidth="14" className="text-gray-400" />
@@ -398,12 +409,12 @@ export default function FocusView() {
         </section>
 
         {/* Десктоп: настройки и история справа */}
-        <aside className="hidden lg:flex w-[360px] flex-shrink-0 flex-col gap-4">
-          <section className="p-6 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)] space-y-4" style={cardStyle}>
+        <aside className="hidden lg:flex w-[360px] flex-shrink-0 flex-col gap-4 min-h-0 overflow-y-auto no-scrollbar">
+          <section className="flex-shrink-0 p-5 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)] space-y-4" style={cardStyle}>
             <h3 className="text-sm font-semibold text-gray-700">Настройки</h3>
             <SettingsPanel timer={timer} actions={actions} idle={idle} openItems={openItems} selected={selected} />
           </section>
-          <section className="flex-1 p-6 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)]" style={cardStyle}>
+          <section className="flex-shrink-0 p-5 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)]" style={cardStyle}>
             <WeekPanel completions={completions} today={today} />
             <TodayPanel sessions={todaySessions} minutes={todayMinutes} />
           </section>

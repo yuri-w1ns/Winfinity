@@ -33,6 +33,14 @@ import { readGuestData, importableCompletions } from '../lib/guestImport';
 // хотя старую мы разрешили кешировать навсегда (vercel.json).
 export const DEFAULT_BACKGROUND = '/bg/marble-v1.webp';
 export const DEFAULT_BACKGROUND_BLUR = '/bg/marble-blur-v1.webp';
+// Фон по умолчанию для тёмной темы — третий из готовых («Космос 2»).
+export const DEFAULT_DARK_BACKGROUND = '/bg/bg_2.jpg';
+// backgroundImage: null — профиль ещё грузится (показываем нейтральный градиент),
+// '' — фон не выбран сам, и тогда он следует за темой; иначе — выбранная картинка.
+export const effectiveBackground = (image, theme) => {
+  if (image == null) return null;
+  return image || (theme === 'dark' ? DEFAULT_DARK_BACKGROUND : DEFAULT_BACKGROUND);
+};
 // Прежний фон по умолчанию остаётся среди готовых.
 export const GRADIENT_BACKGROUND = 'https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=1920&q=70';
 
@@ -226,7 +234,7 @@ export const useAppStore = create((set, get) => ({
         userName: profile.name || defaultName,
         totalXP: Number(profile.total_xp) || 0,
         userAvatar: profile.avatar ?? null,
-        backgroundImage: profile.background ?? DEFAULT_BACKGROUND,
+        backgroundImage: profile.background || '',
         // Гостю, у которого уже есть дела (пришёл до появления гида), гид не навязываем.
         onboarded: Boolean(profile.onboarded_at) || safeItems.length > 0,
         loading: false,
@@ -274,7 +282,7 @@ export const useAppStore = create((set, get) => ({
       userName: profile.name || defaultName,
       totalXP: profile.total_xp ?? 0,
       userAvatar: profile.avatar ?? null,
-      backgroundImage: profile.background ?? DEFAULT_BACKGROUND,
+      backgroundImage: profile.background || '',
       // Нет колонки (база ещё не обновлена) или ошибка загрузки — гид не показываем.
       onboarded: Boolean(error) || !('onboarded_at' in profile) || Boolean(profile.onboarded_at),
       loading: false,

@@ -28,6 +28,10 @@ export default function BossCard() {
     if (justDefeated) playSound('levelup');
   }, [justDefeated]);
 
+  // Босс повержен — карточка уходит с главной: трофей уже в коллекции, место нужнее задачам.
+  // Только в момент победы показываем её, чтобы было видно, что босс пал.
+  if (defeated && !justDefeated) return null;
+
   const share = Math.max(0, Math.min(1, left / hp));
   const days = `${daysLeft} ${plural(daysLeft, 'день', 'дня', 'дней')}`;
 
