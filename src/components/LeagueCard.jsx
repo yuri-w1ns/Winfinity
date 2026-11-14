@@ -78,16 +78,9 @@ export default function LeagueCard({ className, style }) {
                   aria-hidden="true"
                 />
                 <span className="w-5 text-right text-xs font-bold text-gray-500 tabular-nums">{r.rank}</span>
-                {r.bot ? (
-                  <span className="w-6 h-6 flex-shrink-0 rounded-full bg-gray-300/70 text-gray-600 text-[10px] font-bold flex items-center justify-center" aria-hidden="true">
-                    {r.name?.[0] || 'Б'}
-                  </span>
-                ) : (
-                  <Avatar src={r.avatar} name={r.name} className="w-6 h-6 flex-shrink-0" textClassName="text-[10px]" />
-                )}
+                <Avatar src={r.avatar} name={r.name} className="w-6 h-6 flex-shrink-0" textClassName="text-[10px]" />
                 <span className={`flex-1 min-w-0 truncate text-sm ${r.me ? 'font-semibold text-gray-900' : 'text-gray-700'}`}>
                   {r.me ? 'Ты' : r.name || 'Игрок'}
-                  {r.bot && <span className="ml-1.5 px-1 py-px rounded bg-gray-200/80 text-[10px] font-medium text-gray-500 align-middle">бот</span>}
                 </span>
                 <span className="text-sm font-semibold text-gray-800 tabular-nums">{r.xp} XP</span>
               </div>
@@ -108,7 +101,6 @@ export default function LeagueCard({ className, style }) {
         {info.tier < LEAGUES.length - 1 && <span><Dot className="bg-emerald-500" />поднимутся в «{leagueName(info.tier + 1)}»</span>}
         {info.tier > 0 && <span><Dot className="bg-red-400" />опустятся</span>}
         <span>в зачёт до {LEAGUE_DAILY_CAP} XP в день</span>
-        {board.some((r) => r.bot) && <span>пока людей мало, группу добирают боты</span>}
       </p>
     </section>
   );
