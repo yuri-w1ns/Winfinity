@@ -39,9 +39,14 @@ export function buildReminder(kind, items, completions, today = localDay()) {
     if (!n) return null;
     return { title: `Гир: на сегодня ${n} ${plural(n, 'дело', 'дела', 'дел')}`, body: names(list) };
   }
+  // Вчера ты был в деле, а сегодня ещё ничего — серия под угрозой, это важнее списка дел.
+  const streakAtRisk = !anythingOn(completions, today) && anythingOn(completions, addDays(today, -1));
+  if (n && streakAtRisk) {
+    return { title: 'Гир: серия сгорит в полночь 🔥', body: `Хватит одного дела. Например: ${names(list.slice(0, 1))}` };
+  }
   if (n) return { title: `Гир: ещё ${n} ${plural(n, 'дело', 'дела', 'дел')} ждут тебя`, body: names(list) };
-  // Дел с датой нет, но вчера ты был в деле, а сегодня ещё ничего — серия под угрозой.
-  if (!anythingOn(completions, today) && anythingOn(completions, addDays(today, -1))) {
+  // Дел с датой нет, но серия под угрозой.
+  if (streakAtRisk) {
     const days = new Set(completions.filter((c) => c.kind !== 'penalty').map((c) => c.day));
     // Сервер грузит журнал только за последние дни, поэтому длину серии не пишем.
     if (streakInfo(days, today).freezeAvailable) {
