@@ -13,6 +13,8 @@ import { localDay } from '../lib/gameRules';
 import { PHRASES, phraseText } from '../lib/phrases';
 import Avatar from './ui/Avatar';
 import LeagueCard from './LeagueCard';
+import SquadCard from './SquadCard';
+import { fetchSquad, inviteToSquad, SQUAD_MAX } from '../lib/squads';
 import { IconFlame, IconFriends, IconSwords, IconTarget } from './Icons';
 import { fetchDuels, startDuel, duelsByFriend } from '../lib/duels';
 import {
@@ -58,6 +60,7 @@ function Friends({ userId }) {
   const [duels, setDuels] = useState([]);
   const [challenges, setChallenges] = useState([]);
   const [duo, setDuo] = useState(null);
+  const [squad, setSquad] = useState(null);
   const completions = useAppStore((s) => s.completions);
 
   const reload = useCallback(async () => {
@@ -81,6 +84,7 @@ function Friends({ userId }) {
     fetchDuels().then((data) => { if (alive) setDuels(data); }).catch(() => {});
     fetchChallenges().then((data) => { if (alive) setChallenges(data); }).catch(() => {});
     fetchDuoStatus().then((data) => { if (alive) setDuo(data); }).catch(() => {});
+    fetchSquad().then((data) => { if (alive) setSquad(data); }).catch(() => {});
     return () => { alive = false; };
   }, [userId]);
 
@@ -143,6 +147,18 @@ function Friends({ userId }) {
           ? `${f.name} теперь твой напарник. Парный квест уже на главной 🤝`
           : `Позвал ${f.name} в напарники. Квест начнётся, когда он выберет тебя` });
       }
+    } catch (err) {
+      showToast({ message: friendError(err) });
+    }
+  };
+
+  const reloadSquad = async () => setSquad(await fetchSquad());
+
+  const squadInvite = async (f) => {
+    try {
+      await inviteToSquad(f.id);
+      await reloadSquad();
+      showToast({ message: `Позвал ${f.name} в отряд. Он увидит приглашение у себя в «Друзьях»` });
     } catch (err) {
       showToast({ message: friendError(err) });
     }
@@ -212,6 +228,7 @@ function Friends({ userId }) {
       <div className="max-w-3xl mx-auto space-y-4 pb-6">
         {incoming.length > 0 && <IncomingChallenges list={incoming} names={names} onAnswer={answer} />}
         <LeagueCard className={CARD} style={cardStyle} />
+        <SquadCard status={squad} userId={userId} onChange={reloadSquad} className={CARD} style={cardStyle} />
         <MyCode code={myCode} />
 
         <form onSubmit={submit} className={CARD} style={cardStyle}>
@@ -252,7 +269,7 @@ function Friends({ userId }) {
             </p>
           )}
           <ul className="mt-2 divide-y divide-gray-200/60">
-            {friends.map((f, i) => <FriendRow key={f.id} f={f} place={i + 1} onRemove={() => remove(f)} onCheer={(emoji) => cheer(f, emoji)} onDuel={() => duel(f)} onChallenge={(title) => challenge(f, title)} duo={duo} onPartner={(on) => pickPartner(f, on)} />)}
+            {friends.map((f, i) => <FriendRow key={f.id} f={f} place={i + 1} onRemove={() => remove(f)} onCheer={(emoji) => cheer(f, emoji)} onDuel={() => duel(f)} onChallenge={(title) => challenge(f, title)} duo={duo} onPartner={(on) => pickPartner(f, on)} squad={squad} onSquad={() => squadInvite(f)} />)}
           </ul>
         </section>
 
@@ -305,7 +322,7 @@ function MyCode({ code }) {
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
-function FriendRow({ f, place, onRemove, onCheer, onDuel, onChallenge, duo, onPartner }) {
+function FriendRow({ f, place, onRemove, onCheer, onDuel, onChallenge, duo, onPartner, squad, onSquad }) {
   const [composing, setComposing] = useState(false);
   const [phrasing, setPhrasing] = useState(false);
   return (
@@ -343,6 +360,7 @@ function FriendRow({ f, place, onRemove, onCheer, onDuel, onChallenge, duo, onPa
               <ActionLink icon={IconSwords} onClick={onDuel} title="Кто наберёт больше XP до воскресенья">Дуэль недели</ActionLink>
             )}
             <ActionLink icon={IconTarget} onClick={() => setComposing(true)} title="Дай другу задание на сегодня">Испытание</ActionLink>
+            <SquadAction f={f} squad={squad} onSquad={onSquad} />
           </div>
         )}
       </div>
@@ -440,6 +458,15 @@ function DuoLine({ f, duo, onPartner }) {
     );
   }
   return null;
+}
+
+// «В отряд»: только если у меня есть отряд с местом, а друг ещё не в нём и не позван.
+function SquadAction({ f, squad, onSquad }) {
+  if (!squad?.squad) return null;
+  if (squad.members.some((m) => m.id === f.id)) return null;
+  if (squad.invited.includes(f.id)) return <span className="text-[11px] text-gray-500">позван в отряд</span>;
+  if (squad.members.length >= SQUAD_MAX) return null;
+  return <ActionLink icon={IconFriends} onClick={onSquad} title="Позвать в твой отряд">В отряд</ActionLink>;
 }
 
 function ActionLink({ icon, onClick, title, children }) {
