@@ -194,18 +194,20 @@ function AppShell() {
 
   return (
     <div className="min-h-[100dvh] relative flex items-center justify-center overflow-hidden">
-      <AppBackground image={effectiveBackground(backgroundImage, theme)} />
+      <div className="app-backdrop">
+        <AppBackground image={effectiveBackground(backgroundImage, theme)} />
+      </div>
 
       {/* Overlay */}
-      <div className="fixed inset-0 bg-black/10 theme-dim" />
+      <div className="app-backdrop fixed inset-0 bg-black/10 theme-dim" />
 
       {/* Gradient Overlay */}
-      <div className="fixed inset-0 bg-[radial-gradient(circle_at_20%_50%,rgba(10,186,181,0.08)_0%,transparent_50%),radial-gradient(circle_at_80%_80%,rgba(102,126,234,0.08)_0%,transparent_50%)] pointer-events-none" />
+      <div className="app-backdrop fixed inset-0 bg-[radial-gradient(circle_at_20%_50%,rgba(10,186,181,0.08)_0%,transparent_50%),radial-gradient(circle_at_80%_80%,rgba(102,126,234,0.08)_0%,transparent_50%)] pointer-events-none" />
 
       {/* Окно. Стекло (размытие фона) — ОДИН слой на всё окно: шапка,
           сайдбар и контент поверх него только чуть подкрашены. Раньше у каждой
           части был свой blur, и фон «преломлялся» тремя разными полосами. */}
-      <div className="relative z-10 w-full h-[100dvh] md:w-[94vw] md:h-[90vh] lg:w-[90vw] lg:h-[85vh] md:max-w-[1400px] md:rounded-[32px] md:shadow-2xl flex flex-col overflow-hidden bg-white/25 backdrop-blur-[24px] backdrop-saturate-[160%] md:border md:border-white/30">
+      <div className="app-window relative z-10 w-full h-[100dvh] md:w-[94vw] md:h-[90vh] lg:w-[90vw] lg:h-[85vh] md:max-w-[1400px] md:rounded-[32px] md:shadow-2xl flex flex-col overflow-hidden bg-white/25 backdrop-blur-[24px] backdrop-saturate-[160%] md:border md:border-white/30">
         <WindowNotch onSignOut={confirmSignOut} title={sectionTitle(location.pathname)} />
         <div className="h-full flex flex-col overflow-hidden">
           {/* Место под полосу шапки; сама «чёлка» нарисована поверх (WindowNotch) */}

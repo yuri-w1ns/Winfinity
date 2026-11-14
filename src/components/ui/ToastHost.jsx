@@ -10,7 +10,7 @@ export default function ToastHost() {
       <div
         key={toast.id}
         role="status"
-        className="pointer-events-auto flex items-center gap-3 pl-4 pr-2 py-2 rounded-2xl bg-gray-900/90 text-white text-sm shadow-[0_10px_30px_rgba(0,0,0,0.25)] backdrop-blur-md animate-popover-in"
+        className="neu-skip pointer-events-auto flex items-center gap-3 pl-4 pr-2 py-2 rounded-2xl bg-gray-900/90 text-white text-sm shadow-[0_10px_30px_rgba(0,0,0,0.25)] backdrop-blur-md animate-popover-in"
         style={{ backgroundColor: 'rgb(23 25 35 / 0.92)' }}
       >
         <span>{toast.message}</span>

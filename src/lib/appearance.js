@@ -2,6 +2,7 @@
 // Атрибуты ставим на <html> до первого рендера, чтобы не было вспышки.
 const ACCENT_KEY = 'winfinity_accent';
 const THEME_KEY = 'winfinity_theme';
+const STYLE_KEY = 'winfinity_style';
 
 export const ACCENTS = [
   { id: 'teal', label: 'Бирюза', swatch: '#0abab5' },
@@ -11,6 +12,12 @@ export const THEMES = [
   { id: 'light', label: 'Светлая' },
   { id: 'dark', label: 'Тёмная' },
   { id: 'system', label: 'Как в системе' },
+];
+
+// Стиль всего приложения: стекло на картинке или неоморфизм на ровном фоне.
+export const STYLES = [
+  { id: 'glass', label: 'Стекло' },
+  { id: 'neu', label: 'Неоморфизм' },
 ];
 
 const safeGet = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -54,9 +61,24 @@ export function setTheme(theme) {
   applyTheme(theme);
 }
 
+export function getStyle() {
+  const saved = safeGet(STYLE_KEY);
+  return STYLES.some((s) => s.id === saved) ? saved : 'glass';
+}
+
+export function applyStyle(style = getStyle()) {
+  document.documentElement.dataset.style = style;
+}
+
+export function setStyle(style) {
+  safeSet(STYLE_KEY, style);
+  applyStyle(style);
+}
+
 // Один раз при старте: применяем всё и следим, не сменилась ли тема системы.
 export function initAppearance() {
   applyAccent();
+  applyStyle();
   applyTheme();
   darkQuery()?.addEventListener?.('change', () => {
     if (getTheme() === 'system') applyTheme('system');
