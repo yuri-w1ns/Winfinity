@@ -11,7 +11,7 @@ import { STARTER_AVATARS, REWARD_AVATARS } from '../data/avatars';
 import AvatarChoice from './settings/AvatarChoice';
 import AvatarPromptCard from './settings/AvatarPromptCard';
 import RemindersCard from './settings/RemindersCard';
-import { ACCENTS, THEMES, getAccent, setAccent, getTheme, setTheme } from '../lib/appearance';
+import { ACCENTS, THEMES, STYLES, getAccent, setAccent, getTheme, setTheme, getStyle, setStyle } from '../lib/appearance';
 import { alertDialog, confirmDialog } from '../lib/dialog';
 
 // У аккаунта картинки уходят файлами в Storage (см. imageUpload.js).
@@ -89,6 +89,8 @@ const Settings = ({
     const { user, leaveDemo } = useAuth();
     const [accent, setAccentState] = useState(getAccent);
     const pickAccent = (id) => { setAccent(id); setAccentState(id); };
+    const [style, setStyleState] = useState(getStyle);
+    const pickStyle = (id) => { setStyle(id); setStyleState(id); };
     const [theme, setThemeState] = useState(getTheme);
     const pickTheme = (id) => { setTheme(id); setThemeState(id); };
     const restartOnboarding = useAppStore((s) => s.restartOnboarding);
@@ -330,6 +332,23 @@ const Settings = ({
                 {tab === 'look' && (
                     <>
                         <section className={CARD} aria-label="Тема и цвет">
+                    <h3 className={H3}>Стиль</h3>
+                    <div className="grid grid-cols-2 gap-3 mb-8 max-w-md" role="radiogroup" aria-label="Стиль">
+                        {STYLES.map((st) => (
+                            <button type="button"
+                                key={st.id}
+                                role="radio"
+                                aria-checked={style === st.id}
+                                onClick={() => pickStyle(st.id)}
+                                className={`p-3 rounded-2xl border-2 text-left transition-colors ${style === st.id ? 'border-brand-500' : 'border-transparent'}`}
+                            >
+                                <StylePreview id={st.id} />
+                                <span className="mt-2 block text-sm font-semibold text-gray-800">{st.label}</span>
+                                <span className="block text-[11px] text-gray-500">{st.id === 'glass' ? 'Прозрачные панели на картинке' : 'Мягкий пластик на ровном фоне'}</span>
+                            </button>
+                        ))}
+                    </div>
+
                     <h3 className={H3}>Тема</h3>
                     <div className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-gray-100 mb-8" role="radiogroup" aria-label="Тема">
                         {THEMES.map((t) => (
@@ -363,6 +382,12 @@ const Settings = ({
                     <p className="text-[11px] text-gray-500 mb-0">Тема и цвет запоминаются на этом устройстве.</p>
 
                         </section>
+                        {style === 'neu' ? (
+                        <section className={CARD} aria-label="Фон приложения">
+                            <h3 className={H3}>Фон приложения</h3>
+                            <p className="text-sm text-gray-600">В неоморфизме фон всегда ровный, картинка под пластиком теряется. Свой фон вернётся, если включить «Стекло».</p>
+                        </section>
+                        ) : (
                         <section className={CARD} aria-label="Фон приложения">
                             <h3 className={H3}>Фон приложения</h3>
                     {/* Upload Custom Image */}
@@ -435,6 +460,7 @@ const Settings = ({
                         />
                     </div>
                                         </section>
+                        )}
                     </>
                 )}
 
@@ -520,3 +546,21 @@ const Settings = ({
 };
 
 export default Settings;
+
+// Мини-превью стиля в настройках: как выглядит карточка с кнопкой.
+function StylePreview({ id }) {
+    if (id === 'neu') {
+        return (
+            <div className="h-20 rounded-xl flex items-center justify-center gap-3" style={{ background: 'var(--neu-bg)' }} aria-hidden="true">
+                <span className="w-14 h-9 rounded-xl" style={{ background: 'var(--neu-bg)', boxShadow: '4px 4px 9px var(--neu-dark), -4px -4px 9px var(--neu-light)' }} />
+                <span className="w-9 h-9 rounded-full" style={{ background: 'linear-gradient(145deg, rgb(var(--brand-400)), rgb(var(--brand-600)))', boxShadow: '3px 3px 8px rgb(var(--brand-600) / 0.35)' }} />
+            </div>
+        );
+    }
+    return (
+        <div className="neu-skip h-20 rounded-xl flex items-center justify-center gap-3 bg-cover bg-center" style={{ backgroundImage: 'url(/bg/marble-thumb-v1.webp)' }} aria-hidden="true">
+            <span className="w-14 h-9 rounded-xl border border-white/70" style={{ background: 'rgb(255 255 255 / 0.55)' }} />
+            <span className="w-9 h-9 rounded-full" style={{ background: 'rgb(var(--brand-500))' }} />
+        </div>
+    );
+}
