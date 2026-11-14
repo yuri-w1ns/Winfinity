@@ -545,3 +545,27 @@ textarea {
 :root[data-style='neu'] .bg-brand-500:not(.neu-flat):not(.neu-skip *) {
   box-shadow: 4px 4px 12px rgb(var(--brand-600) / 0.35), -4px -4px 10px var(--neu-light) !important;
 }
+
+/* Ползунок громкости плеера: вдавленная дорожка, заливка акцентом, выпуклая ручка. */
+.neu-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 10px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, rgb(var(--brand-500)) 0 var(--fill, 50%), transparent var(--fill, 50%)), var(--neu-bg);
+  box-shadow: inset 2px 2px 5px var(--neu-dark), inset -2px -2px 5px var(--neu-light);
+  cursor: pointer;
+}
+.neu-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px; height: 22px; border-radius: 9999px;
+  background: var(--neu-bg);
+  border: 6px solid var(--neu-bg);
+  box-shadow: 3px 3px 7px var(--neu-dark), -3px -3px 7px var(--neu-light), inset 0 0 0 4px rgb(var(--brand-500));
+}
+.neu-range::-moz-range-thumb {
+  width: 22px; height: 22px; border-radius: 9999px; border: none;
+  background: var(--neu-bg);
+  box-shadow: 3px 3px 7px var(--neu-dark), -3px -3px 7px var(--neu-light), inset 0 0 0 4px rgb(var(--brand-500));
+}
+.neu-range:focus-visible { outline: 2px solid rgb(var(--brand-500)); outline-offset: 4px; }

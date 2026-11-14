@@ -12,8 +12,7 @@ import Modal from './ui/Modal';
 import { plural } from '../lib/plural';
 import { STAT_LABELS } from '../data/stats';
 import Select from './ui/Select';
-import { useAmbientStore } from '../store/useAmbientStore';
-import { AMBIENT_SOUNDS } from '../data/ambient';
+import BeatPlayer from './BeatPlayer';
 
 
 const RADIUS = 110;
@@ -95,45 +94,6 @@ const IconDots = ({ className }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
 );
 
-// Фон для фокуса: играет только во время фокуса. Менять можно и на ходу.
-function AmbientPicker() {
-  const { sound, volume, setSound, setVolume } = useAmbientStore(
-    useShallow((s) => ({ sound: s.sound, volume: s.volume, setSound: s.setSound, setVolume: s.setVolume })),
-  );
-  return (
-    <div className="space-y-1.5">
-      <span className="block text-xs font-medium text-gray-500">Фон во время фокуса</span>
-      <div className="grid grid-cols-2 gap-1.5">
-        {AMBIENT_SOUNDS.map((a) => (
-          <button
-            key={a.id}
-            type="button"
-            aria-pressed={sound === a.id}
-            onClick={() => setSound(a.id)}
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-left transition-all ${
-              sound === a.id ? 'bg-brand-600 text-white shadow' : 'bg-white/70 text-gray-600 hover:bg-white'
-            }`}
-          >
-            <span aria-hidden="true">{a.icon}</span>
-            <span className="truncate">{a.name}</span>
-          </button>
-        ))}
-      </div>
-      {sound !== 'off' && (
-        <label className="flex items-center gap-3 pt-1 text-xs text-gray-500">
-          Громкость
-          <input
-            type="range" min="0" max="1" step="0.05" value={volume}
-            onChange={(e) => setVolume(e.target.value)}
-            className="flex-1 accent-brand-600"
-            aria-label="Громкость фона"
-          />
-        </label>
-      )}
-    </div>
-  );
-}
-
 // Настройки: длительности и задача, над которой идёт фокус.
 function SettingsPanel({ timer, actions, idle, openItems, selected }) {
   return (
@@ -160,7 +120,7 @@ function SettingsPanel({ timer, actions, idle, openItems, selected }) {
           className="px-3 py-2.5 text-sm"
         />
       </div>
-      <AmbientPicker />
+      <BeatPlayer />
     </div>
   );
 }
