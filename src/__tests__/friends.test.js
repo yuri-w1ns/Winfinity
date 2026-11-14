@@ -71,8 +71,8 @@ describe('огоньки', () => {
     expect(friendSummary({ id: 'a', cheered_on: '2026-11-12' }, TODAY).cheeredToday).toBe(false);
   });
   it('текст тоста для одного и нескольких друзей', () => {
-    expect(cheersMessage([{ name: 'Аня', emoji: '🔥' }])).toBe('Аня: 🔥 красава!');
-    expect(cheersMessage([{ name: 'Аня', emoji: '🔥' }, { name: 'Аня', emoji: '💪' }])).toBe('Аня: 💪 красава!');
+    expect(cheersMessage([{ name: 'Аня', emoji: '🔥' }])).toBe('Аня: 🔥 Красава!');
+    expect(cheersMessage([{ name: 'Аня', emoji: '🔥' }, { name: 'Аня', emoji: '💪' }])).toBe('Аня: 💪 Погнали вместе!');
     expect(cheersMessage([{ name: 'Аня', emoji: '🔥' }, { name: 'Макс', emoji: '🔥' }, { name: 'Оля', emoji: '👏' }]))
       .toBe('Аня и ещё 2 подбодрили тебя 🔥');
     expect(cheersMessage([])).toBe('');
