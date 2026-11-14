@@ -59,6 +59,7 @@ export default function Landing({ onSignup, onSignin, onDemo }) {
               Каждое сделанное дело даёт опыт. Растут уровень и четыре характеристики: здоровье, сила, разум и успех.
               Серия дней, фокус-таймер и друзья не дают сдуться после работы.
             </p>
+            <StatChips />
             <div className="mt-7 flex flex-col sm:flex-row gap-3">
               <button type="button" onClick={onSignup}
                 className="px-6 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-semibold shadow-lg shadow-brand-600/25 transition-colors">
@@ -71,7 +72,7 @@ export default function Landing({ onSignup, onSignin, onDemo }) {
             </div>
             <p className="mt-3 text-xs text-gray-500">Без карты и пробного периода. Гостевой прогресс потом переносится в аккаунт.</p>
           </div>
-          <DemoCard />
+          <PhoneFrame bg={bg}><DemoCard /></PhoneFrame>
         </section>
 
         {/* Фишки: разные по размеру живые карточки */}
@@ -127,6 +128,69 @@ export default function Landing({ onSignup, onSignin, onDemo }) {
           <span>© {new Date().getFullYear()} Winfinity</span>
           <a href="/privacy" className="hover:text-gray-800">Политика конфиденциальности</a>
         </footer>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Четыре характеристики с подсказками (наведи или нажми) ----------
+
+const STAT_HINTS = {
+  health: { tip: 'Сон, спорт, вода, прогулки', hover: 'group-hover:text-rose-500 group-focus-within:text-rose-500' },
+  strength: { tip: 'Тренировки и нагрузка', hover: 'group-hover:text-amber-500 group-focus-within:text-amber-500' },
+  mind: { tip: 'Чтение, учёба, английский', hover: 'group-hover:text-sky-500 group-focus-within:text-sky-500' },
+  success: { tip: 'Работа, проекты, деньги', hover: 'group-hover:text-emerald-500 group-focus-within:text-emerald-500' },
+};
+
+function StatChips() {
+  return (
+    <ul className="mt-6 flex items-center gap-3" aria-label="Характеристики героя">
+      {STATS.map(({ id, name, icon }) => {
+        const Glyph = icon;
+        const { tip, hover } = STAT_HINTS[id];
+        return (
+          <li key={id} className="group relative">
+            <span tabIndex={0} aria-label={`${name}: ${tip}`}
+              className={`w-12 h-12 rounded-full flex items-center justify-center text-gray-600 border border-white/60 backdrop-blur-md shadow-sm transition-all duration-300 group-hover:-translate-y-0.5 group-hover:shadow-[0_10px_30px_rgba(0,0,0,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${hover}`}
+              style={glassStyle}>
+              <Glyph className="w-6 h-6" />
+            </span>
+            <span role="tooltip" aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 bottom-full -translate-x-1/2 mb-1 w-max max-w-[11rem] px-3 py-2 rounded-xl bg-[#111318] text-white text-xs leading-snug text-center opacity-0 invisible transition-all duration-300 group-hover:opacity-100 group-hover:visible group-hover:mb-3 group-focus-within:opacity-100 group-focus-within:visible group-focus-within:mb-3">
+              <b className="block font-semibold">{name}</b>{tip}
+              <span className="absolute left-1/2 top-full -translate-x-1/2 border-[6px] border-transparent border-t-[#111318]" />
+            </span>
+          </li>
+        );
+      })}
+      <li className="text-xs text-gray-500 max-w-[8rem] leading-snug">Наведи или нажми: что качает каждая</li>
+    </ul>
+  );
+}
+
+// ---------- Телефон-рамка: живое демо выглядит как экран приложения ----------
+
+function PhoneFrame({ bg, children }) {
+  return (
+    <div className="neu-skip relative mx-auto w-full max-w-[370px]">
+      {/* боковые кнопки */}
+      <span className="absolute -left-[3px] top-28 w-[3px] h-8 rounded-l-md bg-[#1b1e25]" aria-hidden="true" />
+      <span className="absolute -left-[3px] top-40 w-[3px] h-14 rounded-l-md bg-[#1b1e25]" aria-hidden="true" />
+      <span className="absolute -right-[3px] top-36 w-[3px] h-20 rounded-r-md bg-[#1b1e25]" aria-hidden="true" />
+      <div className="rounded-[48px] bg-[#0f1115] p-[10px] shadow-[0_30px_60px_-20px_rgba(15,17,21,0.45),0_0_0_1.5px_rgba(255,255,255,0.16)]">
+        <div className="relative rounded-[38px] overflow-hidden bg-cover bg-center" style={{ backgroundImage: `url(${bg})` }}>
+          <div className="absolute inset-0 bg-gray-50/45" aria-hidden="true" />
+          <div className="relative flex items-center justify-between px-7 pt-3 pb-1 text-[12px] font-semibold text-gray-800 tabular-nums" aria-hidden="true">
+            <span>9:41</span>
+            <span className="absolute left-1/2 top-2.5 -translate-x-1/2 w-24 h-7 rounded-full bg-[#0f1115]" />
+            <span className="flex items-center gap-1">
+              <span className="flex items-end gap-[2px]">{[5, 7, 9, 11].map((h) => <span key={h} className="w-[3px] rounded-sm bg-current" style={{ height: h }} />)}</span>
+              <span className="ml-1 w-6 h-3 rounded-[4px] border border-current p-[1.5px]"><span className="block h-full w-3/4 rounded-[2px] bg-current" /></span>
+            </span>
+          </div>
+          <div className="relative px-3 pt-3 pb-5">{children}</div>
+          <span className="relative block mx-auto mb-2 w-28 h-1 rounded-full bg-gray-800/70" aria-hidden="true" />
+        </div>
       </div>
     </div>
   );
