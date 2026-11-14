@@ -478,3 +478,70 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   .neu-spinner-arc { animation-duration: 3s; }
 }
+
+/* ══ Второй стиль: неоморфизм на всё приложение (Настройки → Оформление → Стиль) ══
+   Компоненты написаны под стекло: полупрозрачный белый, размытие, тонкие рамки.
+   Здесь мы перекрашиваем эти признаки в «пластик»: фон один, глубину дают тени. */
+:root[data-style='neu'] body { background: var(--neu-bg); }
+:root[data-style='neu'] .app-backdrop { display: none; }
+:root[data-style='neu'] * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+:root[data-style='neu'] .app-window {
+  background: var(--neu-bg) !important;
+  border-color: transparent !important;
+  box-shadow: 18px 18px 40px var(--neu-dark), -18px -18px 40px var(--neu-light) !important;
+}
+@media (max-width: 767px) {
+  :root[data-style='neu'] .app-window { box-shadow: none !important; }
+}
+
+/* Карточки и панели: полупрозрачный белый → выпуклый пластик. */
+:root[data-style='neu'] [style*="--white"]:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] .fluid-glass-card:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] [class*="bg-white/"][class*="rounded-2xl"]:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] [class*="bg-white/"][class*="rounded-3xl"]:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] [class*="bg-white/"][class*="rounded-[2"]:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] [class*="bg-white/"][class*="rounded-[3"]:not(.neu-flat):not(.neu-skip *) {
+  background: var(--neu-bg) !important;
+  border-color: transparent !important;
+  box-shadow: 8px 8px 18px var(--neu-dark), -8px -8px 18px var(--neu-light) !important;
+}
+/* Мелочь: кнопки, чипы, плашки — выпуклые, но ниже. */
+:root[data-style='neu'] [class*="bg-white/"]:not([class*="rounded-2xl"]):not([class*="rounded-3xl"]):not([class*="rounded-[2"]):not([class*="rounded-[3"]):not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] .bg-white:not(.neu-flat):not(.neu-skip *) {
+  background: var(--neu-bg) !important;
+  border-color: transparent !important;
+  box-shadow: 4px 4px 9px var(--neu-dark), -4px -4px 9px var(--neu-light) !important;
+}
+:root[data-style='neu'] .fluid-glass-card::before,
+:root[data-style='neu'] .fluid-glass-card::after { display: none; }
+
+/* Подложки и дорожки (переключатели, полоски прогресса) — вдавленные. */
+:root[data-style='neu'] .bg-gray-100:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] [class*="bg-gray-100/"]:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] .bg-gray-200:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] [class*="bg-gray-200/"]:not(.neu-flat):not(.neu-skip *) {
+  background: var(--neu-bg) !important;
+  box-shadow: inset 2px 2px 5px var(--neu-dark), inset -2px -2px 5px var(--neu-light) !important;
+}
+
+/* Поля ввода — вдавленные. */
+:root[data-style='neu'] .glass-input:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] textarea:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']):not(.bg-transparent):not(.neu-flat):not(.neu-skip *) {
+  background: var(--neu-bg) !important;
+  border-color: transparent !important;
+  box-shadow: inset 3px 3px 7px var(--neu-dark), inset -3px -3px 7px var(--neu-light) !important;
+}
+
+/* Белые полупрозрачные рамки стекла в пластике не нужны. */
+:root[data-style='neu'] [class*="border-white"] { border-color: transparent !important; }
+:root[data-style='neu'] [class*="ring-white"] { --tw-ring-color: transparent !important; }
+
+/* Главная кнопка акцента — выпуклая таблетка с цветной тенью. */
+:root[data-style='neu'] .bg-brand-600:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] .bg-brand-500:not(.neu-flat):not(.neu-skip *) {
+  box-shadow: 4px 4px 12px rgb(var(--brand-600) / 0.35), -4px -4px 10px var(--neu-light) !important;
+}

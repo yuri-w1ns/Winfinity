@@ -36,3 +36,17 @@ describe('фон по умолчанию', () => {
     expect(effectiveBackground('/bg/bg_1.jpg', 'dark')).toBe('/bg/bg_1.jpg');
   });
 });
+
+describe('стиль приложения', async () => {
+  const { getStyle, setStyle, applyStyle } = await import('../lib/appearance');
+  it('по умолчанию стекло, выбор запоминается и ставится на <html>', () => {
+    localStorage.removeItem('winfinity_style');
+    expect(getStyle()).toBe('glass');
+    setStyle('neu');
+    expect(getStyle()).toBe('neu');
+    expect(document.documentElement.dataset.style).toBe('neu');
+    localStorage.setItem('winfinity_style', 'мусор');
+    applyStyle();
+    expect(document.documentElement.dataset.style).toBe('glass');
+  });
+});

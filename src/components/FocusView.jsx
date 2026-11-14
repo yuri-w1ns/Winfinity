@@ -342,7 +342,7 @@ export default function FocusView() {
                 <button
                   type="button"
                   onClick={() => setEditingTime((v) => !v)}
-                  className="text-5xl sm:text-6xl font-bold text-gray-800 tabular-nums rounded-2xl px-2 hover:bg-white/60 transition"
+                  className="neu-flat text-5xl sm:text-6xl font-bold text-gray-800 tabular-nums rounded-2xl px-2 hover:bg-white/60 transition"
                   aria-label="Изменить длительность фокуса"
                 >
                   {formatTimer(remaining)}
