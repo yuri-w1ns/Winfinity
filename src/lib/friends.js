@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import { phraseText } from './phrases';
 import { streakInfo, weekStart, tierFor } from './streak';
 import { calculateLevel } from '../utils/statsCalculator';
 import { localDay } from './gameRules';
@@ -94,8 +95,8 @@ export function friendSummary(row, today = localDay()) {
 }
 
 // «Красава»: огонёк другу, один в день. Пуш — отдельным запросом, его сбой огонёк не отменяет.
-export async function sendCheer(friendId, day = localDay()) {
-  const { data, error } = await supabase.rpc('send_cheer', { friend: friendId, day });
+export async function sendCheer(friendId, day = localDay(), emoji = '🔥') {
+  const { data, error } = await supabase.rpc('send_cheer', { friend: friendId, day, emoji });
   if (error) throw error;
   if (data) {
     supabase.auth.getSession()
@@ -116,10 +117,13 @@ export async function takeCheers() {
   return data || [];
 }
 
-// Текст тоста: «Аня: 🔥 красава!» или «Аня и ещё 2 подбодрили тебя 🔥».
+// Текст тоста: «Аня: 🔥 Красава!» или «Аня и ещё 2 подбодрили тебя 🔥».
 export function cheersMessage(list) {
   if (!list?.length) return '';
   const names = [...new Set(list.map((c) => c.name || 'Друг'))];
-  if (names.length === 1) return `${names[0]}: ${list[list.length - 1].emoji} красава!`;
+  if (names.length === 1) {
+    const last = list[list.length - 1];
+    return `${names[0]}: ${last.emoji} ${phraseText(last.emoji)}`;
+  }
   return `${names[0]} и ещё ${names.length - 1} подбодрили тебя 🔥`;
 }
