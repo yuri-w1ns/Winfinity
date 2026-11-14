@@ -15,7 +15,7 @@ function humanError(message = '') {
 }
 
 // initialMode="newPassword" — пришёл по ссылке из письма о сбросе пароля.
-export default function AuthScreen({ initialMode = 'signin' }) {
+export default function AuthScreen({ initialMode = 'signin', onBack = null }) {
   const { signIn, signUp, enterDemoMode, isConfigured, sendPasswordReset, updatePassword } = useAuth();
   const [mode, setMode] = useState(initialMode); // 'signin' | 'signup' | 'reset' | 'newPassword'
   const [email, setEmail] = useState('');
@@ -79,6 +79,13 @@ export default function AuthScreen({ initialMode = 'signin' }) {
       {/* Фон */}
       <div className="fixed inset-0 bg-gradient-to-br from-cyan-100 via-blue-100 to-indigo-200" />
       <div className="fixed inset-0 bg-[radial-gradient(circle_at_20%_30%,rgba(10,186,181,0.18)_0%,transparent_45%),radial-gradient(circle_at_80%_80%,rgba(102,126,234,0.18)_0%,transparent_45%)] pointer-events-none" />
+
+      {onBack && (
+        <button type="button" onClick={onBack}
+          className="fixed top-4 left-4 z-20 px-3.5 py-2 rounded-full text-sm font-medium text-gray-600 hover:text-gray-900 bg-white/60 backdrop-blur-md ring-1 ring-white/50 shadow-sm">
+          ← Что такое Winfinity
+        </button>
+      )}
 
       {/* Карточка */}
       <div className="relative z-10 w-full max-w-sm fluid-glass-card p-8">

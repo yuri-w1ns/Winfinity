@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './context/authContext';
 import AuthScreen from './components/AuthScreen';
+import Landing from './components/Landing';
 import { sectionTitle } from './lib/sections';
 import PrivacyPage from './components/PrivacyPage';
 import Sidebar from './components/Sidebar';
@@ -410,14 +411,20 @@ function AppShell() {
 
 // App — тонкий «привратник»: решает, что показать в зависимости от авторизации.
 // Пока идёт проверка — загрузка; не вошёл — экран входа; вошёл — приложение.
+// Входил ли кто-то на этом устройстве. Новичку показываем приветственную страницу.
+const HAD_ACCOUNT_KEY = 'winfinity_had_account';
+const hadAccount = () => { try { return localStorage.getItem(HAD_ACCOUNT_KEY) === '1'; } catch { return false; } };
+const markHadAccount = () => { try { localStorage.setItem(HAD_ACCOUNT_KEY, '1'); } catch { /* приватный режим */ } };
+
 function App() {
-  const { user, loading, recovery, authIntent } = useAuth();
+  const { user, loading, recovery, authIntent, openAuth, enterDemoMode } = useAuth();
   const loadData = useAppStore((s) => s.load);
   const { pathname, search } = useLocation();
 
   // Пользователь сменился (вход, выход, гость) — загружаем его данные в хранилище.
   useEffect(() => {
     loadData(user);
+    if (user) markHadAccount();
   }, [user, loadData]);
 
   // Страница конфиденциальности доступна всем, даже без входа.
@@ -437,7 +444,11 @@ function App() {
   if (!user) {
     // Пришёл по ссылке друга, но ещё не вошёл: запомним код, добавим после входа.
     if (pathname === '/friends') rememberPendingCode(new URLSearchParams(search).get(INVITE_PARAM));
-    return <AuthScreen key={authIntent || 'signin'} initialMode={authIntent || 'signin'} />;
+    // Кто уже входил на этом устройстве, сразу видит форму входа; новичок — приветственную страницу.
+    if (!authIntent && !hadAccount()) {
+      return <Landing onSignup={() => openAuth('signup')} onSignin={() => openAuth('signin')} onDemo={enterDemoMode} />;
+    }
+    return <AuthScreen key={authIntent || 'signin'} initialMode={authIntent || 'signin'} onBack={hadAccount() ? null : () => openAuth(null)} />;
   }
   // Открыл ссылку из письма «сбросить пароль»: сначала новый пароль, потом приложение.
   if (recovery) return <AuthScreen initialMode="newPassword" />;
