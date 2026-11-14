@@ -4,6 +4,8 @@ import { useWeekSummaryStore } from '../lib/weekSummaryStore';
 import { weekSummary, summaryWeekFor, friendsWeek } from '../lib/weekSummary';
 import { fetchFriends } from '../lib/friends';
 import { fetchDuels, duelScore } from '../lib/duels';
+import { shareWeekCard } from '../lib/shareCard';
+import { showToast } from '../lib/toast';
 import { readJSON, writeJSON } from '../lib/localStore';
 import { parseDay } from '../lib/gameRules';
 import { plural } from '../lib/plural';
@@ -46,7 +48,22 @@ export default function WeeklySummary() {
   }, [ready, open]);
 
   const s = useMemo(() => (start ? weekSummary(completions, start) : null), [completions, start]);
+  const friends = useFriendsWeek(start, s?.xp ?? 0);
+  const userName = useAppStore((st) => st.userName);
+  const [sharing, setSharing] = useState(false);
   if (!s) return null;
+
+  const share = async () => {
+    setSharing(true);
+    try {
+      const result = await shareWeekCard(s, { name: userName, friends });
+      if (result === 'downloaded') showToast({ message: 'Картинка сохранена. Выложи её в сторис и отметь друзей' });
+    } catch {
+      showToast({ message: 'Не получилось сделать картинку. Попробуй ещё раз.' });
+    } finally {
+      setSharing(false);
+    }
+  };
 
   const diff = s.xp - s.prevXp;
   const verdict = s.xp === 0
@@ -79,22 +96,28 @@ export default function WeeklySummary() {
           {s.topStat && <li>📈 Больше всего прокачал: <b>{s.topStat.name}</b> (+{s.topStat.gain})</li>}
         </ul>
       )}
-      <FriendsWeek start={s.start} myXp={s.xp} />
-      <button type="button" onClick={close} className="mt-6 w-full py-3 rounded-xl text-sm font-semibold text-white bg-brand-500 hover:bg-brand-500/90 transition-colors">
-        Погнали дальше
-      </button>
+      <FriendsWeek view={friends} />
+      <div className="mt-6 grid grid-cols-2 gap-2">
+        <button type="button" onClick={share} disabled={sharing || s.xp <= 0}
+          className="py-3 rounded-xl text-sm font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 disabled:opacity-50 transition-colors">
+          {sharing ? 'Рисую…' : 'Поделиться'}
+        </button>
+        <button type="button" onClick={close} className="py-3 rounded-xl text-sm font-semibold text-white bg-brand-500 hover:bg-brand-500/90 transition-colors">
+          Погнали дальше
+        </button>
+      </div>
     </Modal>
   );
 }
 
 // Неделя с друзьями: тройка лидеров с тобой, твоё место и итог дуэли недели.
-// Только с аккаунтом и если есть друзья; если friends.sql не выполнен, блока просто нет.
-function FriendsWeek({ start, myXp }) {
+// Только с аккаунтом и если есть друзья; если friends.sql не выполнен — null.
+function useFriendsWeek(start, myXp) {
   const user = useAppStore((s) => s.user);
   const isLocal = useAppStore((s) => s.isLocal);
   const completions = useAppStore((s) => s.completions);
   const [data, setData] = useState(null);
-  const enabled = Boolean(user) && !isLocal;
+  const enabled = Boolean(user) && !isLocal && Boolean(start);
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -106,7 +129,7 @@ function FriendsWeek({ start, myXp }) {
   }, [enabled, start]);
 
   const view = useMemo(() => {
-    if (!data?.rows?.length) return null;
+    if (!start || !data?.rows?.length) return null;
     const week = friendsWeek(data.rows, myXp, start);
     const duel = data.duels.find((d) => d.week === start);
     let duelLine = null;
@@ -121,7 +144,10 @@ function FriendsWeek({ start, myXp }) {
     }
     return { ...week, duelLine };
   }, [data, myXp, start, completions, user]);
+  return view;
+}
 
+function FriendsWeek({ view }) {
   if (!view) return null;
   const top = view.list.filter((r, i) => i < 3 || r.me);
   const headline = view.place === 1

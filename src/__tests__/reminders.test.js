@@ -21,6 +21,15 @@ describe('напоминания Гира', () => {
     expect(pendingToday(items, done, today).map((i) => i.id)).toEqual(['a']);
   });
 
+  it('вечером серия под угрозой важнее списка дел', () => {
+    const yesterday = [{ itemId: 'x', day: '2026-11-04', kind: 'done' }];
+    const r = buildReminder('evening', items, yesterday, today);
+    expect(r.title).toBe('Гир: серия сгорит в полночь 🔥');
+    expect(r.body).toContain('Позвонить');
+    // Сегодня уже было дело — обычный список.
+    expect(buildReminder('evening', items, [...yesterday, { itemId: 'y', day: today, kind: 'done' }], today).title).toBe('Гир: ещё 2 дела ждут тебя');
+  });
+
   it('текст с правильным склонением, пусто — молчим', () => {
     expect(buildReminder('morning', items, [], today).title).toBe('Гир: на сегодня 2 дела');
     expect(buildReminder('evening', [], [], today)).toBeNull();
