@@ -10,6 +10,7 @@ import { confirmDialog } from '../lib/dialog';
 import { showToast } from '../lib/toast';
 import { plural } from '../lib/plural';
 import { localDay } from '../lib/gameRules';
+import { PHRASES, phraseText } from '../lib/phrases';
 import Avatar from './ui/Avatar';
 import LeagueCard from './LeagueCard';
 import { IconFlame, IconFriends, IconSwords, IconTarget } from './Icons';
@@ -191,15 +192,15 @@ function Friends({ userId }) {
     }
   };
 
-  const cheer = async (f) => {
+  const cheer = async (f, emoji = '🔥') => {
     const today = localDay();
     // Сразу показываем «отправлено»: ответа базы ждать не нужно, при ошибке вернём.
     const mark = (value) => setRows((prev) => (prev || []).map((r) => (r.id === f.id ? { ...r, cheered_on: value } : r)));
     const before = rows?.find((r) => r.id === f.id)?.cheered_on ?? null;
     mark(today);
     try {
-      await sendCheer(f.id, today);
-      showToast({ message: `${f.name} получит твой огонёк 🔥` });
+      await sendCheer(f.id, today, emoji);
+      showToast({ message: `${f.name} получит: ${emoji} ${phraseText(emoji)}` });
     } catch (err) {
       mark(before);
       showToast({ message: friendError(err) });
@@ -251,12 +252,12 @@ function Friends({ userId }) {
             </p>
           )}
           <ul className="mt-2 divide-y divide-gray-200/60">
-            {friends.map((f, i) => <FriendRow key={f.id} f={f} place={i + 1} onRemove={() => remove(f)} onCheer={() => cheer(f)} onDuel={() => duel(f)} onChallenge={(title) => challenge(f, title)} duo={duo} onPartner={(on) => pickPartner(f, on)} />)}
+            {friends.map((f, i) => <FriendRow key={f.id} f={f} place={i + 1} onRemove={() => remove(f)} onCheer={(emoji) => cheer(f, emoji)} onDuel={() => duel(f)} onChallenge={(title) => challenge(f, title)} duo={duo} onPartner={(on) => pickPartner(f, on)} />)}
           </ul>
         </section>
 
         <p className="text-[11px] text-gray-500 text-center px-4">
-          Друзья видят твоё имя, аватарку, уровень, серию и сколько дел ты сделал. Названия задач не видит никто. Огонёк «Красава» можно дать каждому другу раз в день.
+          Друзья видят твоё имя, аватарку, уровень, серию и сколько дел ты сделал. Названия задач не видит никто. Одну фразу («Красава» или другую из списка) можно отправить каждому другу раз в день.
         </p>
       </div>
     </div>
@@ -306,8 +307,9 @@ const MEDALS = ['🥇', '🥈', '🥉'];
 
 function FriendRow({ f, place, onRemove, onCheer, onDuel, onChallenge, duo, onPartner }) {
   const [composing, setComposing] = useState(false);
+  const [phrasing, setPhrasing] = useState(false);
   return (
-    <li className="py-3 flex items-center gap-3">
+    <li className="py-3 flex flex-wrap items-center gap-3">
       <span className="w-6 text-center text-sm font-bold text-gray-500 tabular-nums" aria-label={`Место ${place}`}>
         {f.weekXp > 0 && MEDALS[place - 1] ? MEDALS[place - 1] : place}
       </span>
@@ -346,21 +348,45 @@ function FriendRow({ f, place, onRemove, onCheer, onDuel, onChallenge, duo, onPa
       </div>
       <div className="text-right flex-shrink-0 flex flex-col items-end gap-1">
         <p className="text-sm font-bold text-gray-800 tabular-nums">{f.weekXp} XP</p>
-        <button
-          type="button"
-          onClick={onCheer}
-          disabled={f.cheeredToday}
-          aria-label={f.cheeredToday ? `${f.name} уже получил огонёк сегодня` : `Подбодрить ${f.name}`}
-          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
-            f.cheeredToday ? 'bg-orange-100/70 text-orange-500' : 'bg-orange-500 text-white hover:bg-orange-600 active:scale-95'
-          }`}
-        >
-          <IconFlame className="w-3.5 h-3.5" />{f.cheeredToday ? 'Отправлено' : 'Красава'}
-        </button>
+        <div className="inline-flex">
+          <button
+            type="button"
+            onClick={() => onCheer('🔥')}
+            disabled={f.cheeredToday}
+            aria-label={f.cheeredToday ? `${f.name} уже получил фразу сегодня` : `Подбодрить ${f.name}`}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold transition-colors ${
+              f.cheeredToday ? 'rounded-lg bg-orange-100/70 text-orange-500' : 'rounded-l-lg bg-orange-500 text-white hover:bg-orange-600 active:scale-95'
+            }`}
+          >
+            <IconFlame className="w-3.5 h-3.5" />{f.cheeredToday ? 'Отправлено' : 'Красава'}
+          </button>
+          {!f.cheeredToday && (
+            <button
+              type="button"
+              onClick={() => setPhrasing((v) => !v)}
+              aria-expanded={phrasing}
+              aria-label="Выбрать другую фразу"
+              title="Другие фразы"
+              className="px-1.5 rounded-r-lg bg-orange-500 text-white hover:bg-orange-600 border-l border-orange-400/70"
+            >
+              <svg className={`w-3 h-3 transition-transform ${phrasing ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" /></svg>
+            </button>
+          )}
+        </div>
         <button type="button" onClick={onRemove} className="text-[11px] text-gray-500 hover:text-red-600">
           убрать
         </button>
       </div>
+        {phrasing && !f.cheeredToday && (
+          <div className="basis-full -mt-1 flex flex-wrap gap-1 sm:pl-[5.75rem]" role="group" aria-label={`Фраза для ${f.name}`}>
+            {PHRASES.map((p) => (
+              <button key={p.emoji} type="button" onClick={() => { setPhrasing(false); onCheer(p.emoji); }}
+                className="px-2 py-1 rounded-lg bg-orange-50/90 hover:bg-orange-100 text-[11px] font-medium text-orange-800">
+                {p.emoji} {p.text}
+              </button>
+            ))}
+          </div>
+        )}
     </li>
   );
 }

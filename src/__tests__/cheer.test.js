@@ -36,7 +36,7 @@ describe('пуш огонька', () => {
     });
     const send = vi.fn().mockResolvedValue();
     expect(await pushCheer(db, 'me', 'fr', send)).toEqual({ sent: 2 });
-    expect(JSON.parse(send.mock.calls[0][1])).toMatchObject({ title: '🔥 W1ns: красава!', url: '/friends' });
+    expect(JSON.parse(send.mock.calls[0][1])).toMatchObject({ title: '🔥 W1ns', body: 'Красава!', url: '/friends' });
     // Второй вызов — огонёк уже «отпушен», ничего не шлём.
     expect(await pushCheer(db, 'me', 'fr', send)).toEqual({ sent: 0 });
     expect(send).toHaveBeenCalledTimes(2);

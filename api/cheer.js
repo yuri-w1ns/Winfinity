@@ -5,6 +5,7 @@
 // ============================================================
 import { createClient } from '@supabase/supabase-js';
 import webpush from 'web-push';
+import { phraseText } from '../src/lib/phrases.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const env = (name) => (process.env[name] || '').trim().replace(/^['"]|['"]$/g, '');
@@ -60,8 +61,8 @@ export async function pushCheer(db, fromId, toId, send) {
   if (subsError) throw subsError;
   const name = profile?.name || 'Друг';
   const payload = JSON.stringify({
-    title: `${taken[0].emoji} ${name}: красава!`,
-    body: 'Друг заметил твой прогресс. Не сбавляй темп.',
+    title: `${taken[0].emoji} ${name}`,
+    body: phraseText(taken[0].emoji),
     tag: `winfinity-cheer-${fromId}`,
     url: '/friends',
   });
