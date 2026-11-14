@@ -424,6 +424,7 @@ function App() {
   const { user, loading, recovery, authIntent, openAuth, enterDemoMode } = useAuth();
   const loadData = useAppStore((s) => s.load);
   const { pathname, search } = useLocation();
+  const go = useNavigate();
 
   // Пользователь сменился (вход, выход, гость) — загружаем его данные в хранилище.
   useEffect(() => {
@@ -433,6 +434,12 @@ function App() {
 
   // Страница конфиденциальности доступна всем, даже без входа.
   if (pathname === '/privacy') return <PrivacyPage />;
+
+  // Лендинг по прямой ссылке: открывается всегда, даже если ты уже входил на этом устройстве.
+  if (pathname === '/welcome') {
+    const leave = (fn) => () => { go('/'); if (!user) fn(); };
+    return <Landing onSignup={leave(() => openAuth('signup'))} onSignin={leave(() => openAuth('signin'))} onDemo={leave(enterDemoMode)} />;
+  }
 
   if (loading) {
     return (
