@@ -7,9 +7,12 @@ export const useAmbientStore = create(
     (set) => ({
       sound: 'off',
       volume: 0.5,
-      setSound: (sound) => set({ sound }),
+      // Послушать фон прямо сейчас, без фокуса (кнопка ▶ в плеере). Не запоминается.
+      preview: false,
+      setSound: (sound) => set(sound === 'off' ? { sound, preview: false } : { sound }),
+      setPreview: (preview) => set({ preview: Boolean(preview) }),
       setVolume: (volume) => set({ volume: Math.min(1, Math.max(0, Number(volume) || 0)) }),
     }),
-    { name: 'winfinity_ambient' },
+    { name: 'winfinity_ambient', partialize: ({ sound, volume }) => ({ sound, volume }) },
   ),
 );

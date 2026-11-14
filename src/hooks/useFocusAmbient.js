@@ -4,10 +4,13 @@ import { useAmbientStore } from '../store/useAmbientStore';
 import { AMBIENT_SOUNDS } from '../data/ambient';
 import { startAmbient, stopAmbient, setAmbientVolume } from '../lib/ambient';
 
-// Фон играет, только пока идёт фокус: на паузе, в перерыве и после конца — тишина.
+// Фон играет, пока идёт фокус (на паузе, в перерыве и после конца — тишина)
+// или пока человек сам слушает его в плеере.
 // Подключён в App, поэтому звук не пропадает, если уйти с экрана «Фокус».
 export function useFocusAmbient() {
-  const playing = usePomodoroStore((s) => s.phase === 'work' && s.status === 'running');
+  const focusing = usePomodoroStore((s) => s.phase === 'work' && s.status === 'running');
+  const preview = useAmbientStore((s) => s.preview);
+  const playing = focusing || preview;
   const sound = useAmbientStore((s) => s.sound);
   const volume = useAmbientStore((s) => s.volume);
 
