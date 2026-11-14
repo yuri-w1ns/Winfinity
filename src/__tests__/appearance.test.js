@@ -50,3 +50,16 @@ describe('стиль приложения', async () => {
     expect(document.documentElement.dataset.style).toBe('glass');
   });
 });
+
+describe('плеер фона', async () => {
+  const { stepTrack } = await import('../data/ambient');
+  const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  it('листает по кругу, с тишины начинает с края', () => {
+    expect(stepTrack(list, 'a', 1)).toBe('b');
+    expect(stepTrack(list, 'c', 1)).toBe('a');
+    expect(stepTrack(list, 'a', -1)).toBe('c');
+    expect(stepTrack(list, 'off', 1)).toBe('a');
+    expect(stepTrack(list, 'off', -1)).toBe('c');
+    expect(stepTrack([], 'a', 1)).toBe('off');
+  });
+});
