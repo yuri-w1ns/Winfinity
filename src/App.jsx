@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './context/authContext';
 import AuthScreen from './components/AuthScreen';
+import NotFound from './components/NotFound';
+import NeuLoader from './components/neu/NeuLoader';
 import Landing from './components/Landing';
 import { sectionTitle } from './lib/sections';
 import PrivacyPage from './components/PrivacyPage';
@@ -185,8 +187,8 @@ function AppShell() {
           <AchievementsView states={achievementStates} />
         }
       />
-      {/* Фолбэк: любой неизвестный путь -> главная */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      {/* Неизвестный адрес: страница 404 с кнопкой домой */}
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 
@@ -432,11 +434,8 @@ function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-cyan-100 via-blue-100 to-indigo-200">
-        <div className="flex items-center gap-3 px-6 py-2.5 rounded-full bg-white/60 backdrop-blur-md ring-1 ring-white/50 shadow-sm">
-          <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse" />
-          <span className="text-sm font-medium text-gray-600">Загрузка…</span>
-        </div>
+      <div className="min-h-screen flex items-center justify-center neu-surface">
+        <NeuLoader />
       </div>
     );
   }
