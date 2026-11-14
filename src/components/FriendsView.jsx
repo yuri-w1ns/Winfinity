@@ -11,6 +11,7 @@ import { showToast } from '../lib/toast';
 import { plural } from '../lib/plural';
 import { localDay } from '../lib/gameRules';
 import Avatar from './ui/Avatar';
+import LeagueCard from './LeagueCard';
 import { IconFlame, IconFriends, IconSwords, IconTarget } from './Icons';
 import { fetchDuels, startDuel, duelsByFriend } from '../lib/duels';
 import {
@@ -209,6 +210,7 @@ function Friends({ userId }) {
     <div className="flex-1 h-full overflow-y-auto scroll-fade p-3 sm:p-6 custom-scrollbar">
       <div className="max-w-3xl mx-auto space-y-4 pb-6">
         {incoming.length > 0 && <IncomingChallenges list={incoming} names={names} onAnswer={answer} />}
+        <LeagueCard className={CARD} style={cardStyle} />
         <MyCode code={myCode} />
 
         <form onSubmit={submit} className={CARD} style={cardStyle}>

@@ -8,9 +8,13 @@ import { readJSON, writeJSON } from '../lib/localStore';
 import { showToast } from '../lib/toast';
 import { playSound } from '../lib/sounds';
 import { supabase } from '../lib/supabaseClient';
+import { joinLeague, leagueResult } from '../lib/leagues';
+import { weekStart } from '../lib/streak';
+import { localDay } from '../lib/gameRules';
 
 const DUELS_SEEN_KEY = 'winfinity_duels_seen';
 const CHALLENGES_SEEN_KEY = 'winfinity_challenges_seen';
+const LEAGUE_SEEN_KEY = 'winfinity_league_seen';
 
 // Имена друзей нужны только для текста тоста, поэтому грузим их лениво.
 const friendNames = async () => new Map((await fetchFriends()).map((f) => [f.id, f.name || 'Друг']));
@@ -54,6 +58,18 @@ async function challengeNotice(myId, list, names) {
   return parts.join(' · ');
 }
 
+// Итог прошлой недели в лиге: один раз за неделю, когда тебя записали в новую группу.
+// XP проверяет база: журнал при входе может быть ещё не загружен.
+async function leagueNotice(myId) {
+  const week = weekStart(localDay());
+  const seen = readJSON(LEAGUE_SEEN_KEY, {});
+  if (seen[myId] === week) return '';
+  const info = await joinLeague();
+  if (!info.joined) return '';
+  writeJSON(LEAGUE_SEEN_KEY, { ...seen, [myId]: week });
+  return leagueResult(info)?.text || '';
+}
+
 // События от друзей: огоньки, дуэли, испытания. Проверяем при входе, при возврате
 // во вкладку (не чаще раза в минуту) и когда ты что-то выполнил — вдруг это испытание.
 export function useFriendEvents() {
@@ -79,14 +95,15 @@ export function useFriendEvents() {
       const names = async () => (cache ??= await friendNames().catch(() => new Map()));
       try {
         // Каждая часть сама по себе: если какой-то SQL не выполнен, остальное работает.
-        const [cheers, duel, challenge] = await Promise.all([
+        const [cheers, duel, challenge, league] = await Promise.all([
           takeCheers().then(cheersMessage).catch(() => ''),
           duelNotice(myId, names).catch(() => ''),
           fetchChallenges()
             .then((list) => { challengesRef.current = list; return challengeNotice(myId, list, names); })
             .catch(() => ''),
+          leagueNotice(myId).catch(() => ''),
         ]);
-        const message = [challenge, duel, cheers].filter(Boolean).join(' · ');
+        const message = [league, challenge, duel, cheers].filter(Boolean).join(' · ');
         if (!alive || !message) return;
         playSound('remind');
         showToast({ message, actionText: 'К друзьям', onAction: () => navigate('/friends'), duration: 8000 });
