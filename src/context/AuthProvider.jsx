@@ -74,6 +74,8 @@ export function AuthProvider({ children }) {
       return supabase ? unsubscribePush().then(() => supabase.auth.signOut()) : Promise.resolve();
     },
     authIntent,
+    // С приветственной страницы: открыть вход ('signin'), регистрацию ('signup') или вернуться (null).
+    openAuth: (mode) => setAuthIntent(mode),
     // Гость нажал «Создать аккаунт»: выходим из демо сразу на регистрацию.
     leaveDemo: (mode = 'signup') => {
       localStorage.removeItem(DEMO_USER_KEY);
