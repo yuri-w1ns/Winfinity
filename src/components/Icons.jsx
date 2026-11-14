@@ -204,3 +204,9 @@ export const IconSwords = ({ className, ...props }) => (
         </g>
     </svg>
 );
+
+export const IconTrophy = ({ className, ...props }) => (
+    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" {...props}>
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4" />
+    </svg>
+);
