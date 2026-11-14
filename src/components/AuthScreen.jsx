@@ -1,5 +1,10 @@
 import { useState } from 'react';
 import { useAuth } from '../context/authContext';
+import { useResolvedTheme } from '../hooks/useResolvedTheme';
+import { DEFAULT_BACKGROUND_BLUR, DEFAULT_DARK_BACKGROUND } from '../store/useAppStore';
+import Mascot from './onboarding/Mascot';
+
+const glassStyle = { background: 'rgb(var(--white) / 0.72)' };
 
 // Переводим технические сообщения Supabase на понятный русский.
 function humanError(message = '') {
@@ -23,17 +28,20 @@ export default function AuthScreen({ initialMode = 'signin', onBack = null }) {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
-
-
+  const [showPassword, setShowPassword] = useState(false);
+  const theme = useResolvedTheme();
+  const bg = theme === 'dark' ? DEFAULT_DARK_BACKGROUND : DEFAULT_BACKGROUND_BLUR;
   const isSignup = mode === 'signup';
   const isReset = mode === 'reset';
   const isNewPassword = mode === 'newPassword';
+  // Заголовок, реплика Гира и кнопка — под каждый режим.
   const TEXT = {
-    signin: ['С возвращением', 'Войди, чтобы продолжить', 'Войти'],
-    signup: ['Создать аккаунт', 'Начни прокачивать продуктивность', 'Зарегистрироваться'],
-    reset: ['Сброс пароля', 'Пришлём ссылку для нового пароля на почту', 'Отправить ссылку'],
-    newPassword: ['Новый пароль', 'Придумай новый пароль для входа', 'Сохранить пароль'],
+    signin: ['Вход', 'Привет! Серия и уровень ждут тебя.', 'Войти'],
+    signup: ['Регистрация', 'Аккаунт сохранит прогресс на всех устройствах.', 'Создать аккаунт'],
+    reset: ['Сброс пароля', 'Пришлю на почту ссылку для нового пароля.', 'Отправить ссылку'],
+    newPassword: ['Новый пароль', 'Придумай новый пароль, и сразу пущу внутрь.', 'Сохранить пароль'],
   }[mode];
+  const tabs = mode === 'signin' || mode === 'signup';
 
   const switchMode = (next) => {
     setMode(next);
@@ -75,142 +83,144 @@ export default function AuthScreen({ initialMode = 'signin', onBack = null }) {
   };
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center overflow-hidden p-4">
-      {/* Фон */}
-      <div className="fixed inset-0 bg-gradient-to-br from-cyan-100 via-blue-100 to-indigo-200" />
-      <div className="fixed inset-0 bg-[radial-gradient(circle_at_20%_30%,rgba(10,186,181,0.18)_0%,transparent_45%),radial-gradient(circle_at_80%_80%,rgba(102,126,234,0.18)_0%,transparent_45%)] pointer-events-none" />
+    <div className="min-h-screen relative overflow-x-hidden text-gray-800">
+      <div className="fixed inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${bg})` }} aria-hidden="true" />
+      <div className="fixed inset-0 bg-gray-50/55" aria-hidden="true" />
 
-      {onBack && (
-        <button type="button" onClick={onBack}
-          className="fixed top-4 left-4 z-20 px-3.5 py-2 rounded-full text-sm font-medium text-gray-600 hover:text-gray-900 bg-white/60 backdrop-blur-md ring-1 ring-white/50 shadow-sm">
-          ← Что такое Winfinity
-        </button>
-      )}
-
-      {/* Карточка */}
-      <div className="relative z-10 w-full max-w-sm fluid-glass-card p-8">
-        {/* Лого-пилюля в стиле Dynamic Island */}
-        <div className="flex justify-center mb-6">
-          <div className="flex items-center gap-3 px-6 py-2.5 rounded-full bg-white/60 backdrop-blur-md ring-1 ring-white/50 shadow-sm">
-            <span className="w-2 h-2 rounded-full bg-brand-500" />
-            <span className="text-base font-semibold tracking-[0.2em] text-gray-700">WINFINITY</span>
+      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 min-h-screen flex flex-col">
+        <header className="flex items-center justify-between py-5">
+          <div className="flex items-center gap-2.5 px-4 py-2 rounded-full border border-white/60 backdrop-blur-md" style={glassStyle}>
+            <img src="/icon/logo-mark.png" alt="" className="h-5 w-auto" draggable="false" />
+            <span className="text-sm font-semibold tracking-[0.2em] text-gray-700">WINFINITY</span>
           </div>
-        </div>
-
-        <h1 className="text-xl font-bold text-gray-800 text-center mb-1">{TEXT[0]}</h1>
-        <p className="text-sm text-gray-500 text-center mb-6">{TEXT[1]}</p>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {!isNewPassword && (
-            <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1.5">Email</label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="glass-input w-full"
-                autoComplete="email"
-              />
-            </div>
+          {onBack && (
+            <button type="button" onClick={onBack}
+              className="px-4 py-2 rounded-full text-sm font-semibold text-gray-700 border border-white/60 backdrop-blur-md hover:text-gray-900" style={glassStyle}>
+              Что это такое?
+            </button>
           )}
+        </header>
 
-          {!isReset && (
-            <div>
-              <div className="flex items-baseline justify-between mb-1.5">
-                <label className="block text-xs font-medium text-gray-500">{isNewPassword ? 'Новый пароль' : 'Пароль'}</label>
-                {mode === 'signin' && (
-                  <button type="button" onClick={() => switchMode('reset')} className="text-xs text-gray-500 hover:text-brand-500 hover:underline">
-                    Забыли пароль?
-                  </button>
+        <main className="flex-1 flex items-center justify-center pb-16">
+          <div className="w-full max-w-sm">
+            {/* Гир встречает: реплика меняется вместе с режимом */}
+            <div className="flex items-end gap-3 mb-3 px-1">
+              <Mascot mood={mode === 'signin' ? 'hi' : 'hint'} className="w-14 h-14 flex-shrink-0" />
+              <p className="mb-2 px-3.5 py-2 rounded-2xl rounded-bl-md text-sm text-gray-700 border border-white/60 backdrop-blur-md" style={glassStyle}>
+                {TEXT[1]}
+              </p>
+            </div>
+
+            <div className="rounded-3xl border border-white/60 shadow-[0_8px_32px_rgba(0,0,0,0.08)] backdrop-blur-xl p-6 sm:p-7" style={glassStyle}>
+              {tabs ? (
+                <div className="grid grid-cols-2 p-1 mb-6 rounded-xl bg-gray-900/5" role="tablist" aria-label="Вход или регистрация">
+                  {[['signin', 'Вход'], ['signup', 'Регистрация']].map(([key, label]) => (
+                    <button key={key} type="button" role="tab" aria-selected={mode === key} onClick={() => switchMode(key)}
+                      className={`py-2 rounded-lg text-sm font-semibold transition-colors ${mode === key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <h1 className="text-xl font-bold text-gray-900 mb-5">{TEXT[0]}</h1>
+              )}
+              {tabs && <h1 className="sr-only">{TEXT[0]}</h1>}
+
+              <form onSubmit={handleSubmit} className="space-y-4">
+                {!isNewPassword && (
+                  <div>
+                    <label htmlFor="auth-email" className="block text-xs font-medium text-gray-600 mb-1.5">Email</label>
+                    <input
+                      id="auth-email"
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="glass-input w-full"
+                      autoComplete="email"
+                    />
+                  </div>
                 )}
-              </div>
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="минимум 6 символов"
-                className="glass-input w-full"
-                autoComplete={isSignup || isNewPassword ? 'new-password' : 'current-password'}
-              />
-            </div>
-          )}
 
-          {error && (
-            <p className="text-sm text-red-600 bg-red-100/60 border border-red-200 rounded-xl px-3 py-2">
-              {error}
+                {!isReset && (
+                  <div>
+                    <div className="flex items-baseline justify-between mb-1.5">
+                      <label htmlFor="auth-password" className="block text-xs font-medium text-gray-600">{isNewPassword ? 'Новый пароль' : 'Пароль'}</label>
+                      {mode === 'signin' && (
+                        <button type="button" onClick={() => switchMode('reset')} className="text-xs text-gray-500 hover:text-brand-700 hover:underline">
+                          Забыл пароль?
+                        </button>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <input
+                        id="auth-password"
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        minLength={6}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder={isSignup || isNewPassword ? 'минимум 6 символов' : ''}
+                        className="glass-input w-full pr-20"
+                        autoComplete={isSignup || isNewPassword ? 'new-password' : 'current-password'}
+                      />
+                      <button type="button" onClick={() => setShowPassword((v) => !v)}
+                        className="absolute inset-y-0 right-0 px-3 text-xs font-medium text-gray-500 hover:text-gray-800"
+                        aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}>
+                        {showPassword ? 'Скрыть' : 'Показать'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {error && (
+                  <p role="alert" className="text-sm text-red-600 bg-red-100/60 border border-red-200 rounded-xl px-3 py-2">
+                    {error}
+                  </p>
+                )}
+                {info && (
+                  <p role="status" className="text-sm text-emerald-700 bg-emerald-100/60 border border-emerald-200 rounded-xl px-3 py-2">
+                    {info}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="w-full py-3 rounded-xl font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-600/25 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {busy ? 'Секунду…' : TEXT[2]}
+                </button>
+              </form>
+
+              {isReset && (
+                <button type="button" onClick={() => switchMode('signin')} className="mt-4 text-sm font-semibold text-brand-700 hover:underline">
+                  ← Назад ко входу
+                </button>
+              )}
+            </div>
+
+            {tabs && (
+              <button type="button" onClick={enterDemoMode}
+                className="mt-4 w-full py-3 rounded-2xl text-sm font-semibold text-gray-700 hover:text-gray-900 border border-white/60 backdrop-blur-md transition-colors" style={glassStyle}>
+                Попробовать без регистрации
+              </button>
+            )}
+
+            <p className="mt-4 text-center text-xs text-gray-500">
+              {tabs && 'Без регистрации прогресс хранится на этом устройстве. '}
+              <a href="/privacy" className="underline hover:text-gray-700">Конфиденциальность</a>
             </p>
-          )}
-          {info && (
-            <p className="text-sm text-emerald-700 bg-emerald-100/60 border border-emerald-200 rounded-xl px-3 py-2">
-              {info}
-            </p>
-          )}
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full py-3 rounded-xl font-semibold text-white bg-brand-500 hover:bg-brand-700 active:scale-[0.99] transition-all shadow-md disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {busy ? 'Секунду…' : TEXT[2]}
-          </button>
-        </form>
-
-        {isNewPassword ? null : isReset ? (
-          <div className="text-center mt-4 text-sm text-gray-500">
-            <button type="button" onClick={() => switchMode('signin')} className="font-semibold text-brand-500 hover:underline">
-              ← Назад ко входу
-            </button>
+            {!isConfigured && (
+              <p className="text-[11px] text-amber-700 text-center mt-3 bg-amber-50/70 p-2 rounded-lg border border-amber-200/50">
+                Supabase не настроен: для облака заполни .env.local по .env.example
+              </p>
+            )}
           </div>
-        ) : (
-            <>
-
-          <div className="text-center mt-4 text-sm text-gray-500">
-            {isSignup ? 'Уже есть аккаунт?' : 'Ещё нет аккаунта?'}{' '}
-            <button
-              type="button"
-              onClick={() => switchMode(isSignup ? 'signin' : 'signup')}
-              className="font-semibold text-brand-500 hover:underline"
-            >
-              {isSignup ? 'Войти' : 'Создать'}
-            </button>
-          </div>
-
-          {/* Разделитель и кнопка Демо-режима */}
-          <div className="relative my-5">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-300/40" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-white/80 px-2 text-gray-400 font-medium">или</span>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={enterDemoMode}
-            className="w-full py-2.5 rounded-xl font-medium text-xs text-gray-600 bg-white/50 hover:bg-white/80 border border-gray-200 shadow-sm transition-all flex items-center justify-center gap-2"
-          >
-            <span>🚀</span>
-            Войти в демо-режим (без регистрации)
-          </button>
-          </>
-        )}
-
-        <p className="text-[11px] text-gray-500 text-center mt-4">
-          <a href="/privacy" className="hover:underline">Конфиденциальность</a>
-        </p>
-
-        {!isConfigured && (
-          <p className="text-[11px] text-amber-600/90 text-center mt-3 bg-amber-50/70 p-2 rounded-lg border border-amber-200/50">
-            ℹ️ Supabase не настроен. Для облачной синхронизации настройте .env.local по .env.example
-          </p>
-        )}
+        </main>
       </div>
     </div>
   );
 }
-
