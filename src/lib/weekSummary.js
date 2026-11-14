@@ -53,3 +53,18 @@ export function summaryWeekFor(now = new Date()) {
   if (dow === 1) return weekStart(addDays(today, -1));
   return null;
 }
+
+// Неделя с друзьями: XP каждого за неделю start…start+6 и твоё место.
+// rows — ответ friends_overview (activity: [{ d, xp }]), myXp — твой XP за ту же неделю.
+export function friendsWeek(rows, myXp, start) {
+  const end = addDays(start, 6);
+  const sumWeek = (activity) => Math.max(0, (activity || [])
+    .filter((a) => a.d >= start && a.d <= end)
+    .reduce((sum, a) => sum + (Number(a.xp) || 0), 0));
+  const list = [
+    { id: 'me', name: 'Ты', xp: Math.max(0, myXp), me: true },
+    ...(rows || []).map((r) => ({ id: r.id, name: r.name || 'Друг', xp: sumWeek(r.activity), me: false })),
+  ].sort((a, b) => b.xp - a.xp || (a.me ? -1 : b.me ? 1 : 0));
+  const place = list.findIndex((r) => r.me) + 1;
+  return { list, place, beaten: list.length - place, friends: list.length - 1 };
+}
