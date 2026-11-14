@@ -1,7 +1,9 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { useWeekSummaryStore } from '../lib/weekSummaryStore';
-import { weekSummary, summaryWeekFor } from '../lib/weekSummary';
+import { weekSummary, summaryWeekFor, friendsWeek } from '../lib/weekSummary';
+import { fetchFriends } from '../lib/friends';
+import { fetchDuels, duelScore } from '../lib/duels';
 import { readJSON, writeJSON } from '../lib/localStore';
 import { parseDay } from '../lib/gameRules';
 import { plural } from '../lib/plural';
@@ -77,9 +79,69 @@ export default function WeeklySummary() {
           {s.topStat && <li>📈 Больше всего прокачал: <b>{s.topStat.name}</b> (+{s.topStat.gain})</li>}
         </ul>
       )}
+      <FriendsWeek start={s.start} myXp={s.xp} />
       <button type="button" onClick={close} className="mt-6 w-full py-3 rounded-xl text-sm font-semibold text-white bg-brand-500 hover:bg-brand-500/90 transition-colors">
         Погнали дальше
       </button>
     </Modal>
+  );
+}
+
+// Неделя с друзьями: тройка лидеров с тобой, твоё место и итог дуэли недели.
+// Только с аккаунтом и если есть друзья; если friends.sql не выполнен, блока просто нет.
+function FriendsWeek({ start, myXp }) {
+  const user = useAppStore((s) => s.user);
+  const isLocal = useAppStore((s) => s.isLocal);
+  const completions = useAppStore((s) => s.completions);
+  const [data, setData] = useState(null);
+  const enabled = Boolean(user) && !isLocal;
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let alive = true;
+    Promise.all([fetchFriends(), fetchDuels().catch(() => [])])
+      .then(([rows, duels]) => { if (alive) setData({ rows, duels }); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [enabled, start]);
+
+  const view = useMemo(() => {
+    if (!data?.rows?.length) return null;
+    const week = friendsWeek(data.rows, myXp, start);
+    const duel = data.duels.find((d) => d.week === start);
+    let duelLine = null;
+    if (duel) {
+      const friendId = duel.user_a === user.id ? duel.user_b : duel.user_a;
+      const friend = data.rows.find((r) => r.id === friendId);
+      if (friend) {
+        const score = duelScore(start, completions, friend.activity || []);
+        const verdict = !score.finished ? 'ещё идёт' : score.lead === 'me' ? 'победа' : score.lead === 'them' ? 'поражение' : 'ничья';
+        duelLine = `⚔️ Дуэль с ${friend.name || 'другом'}: ${verdict}, ${score.me} : ${score.them}`;
+      }
+    }
+    return { ...week, duelLine };
+  }, [data, myXp, start, completions, user]);
+
+  if (!view) return null;
+  const top = view.list.filter((r, i) => i < 3 || r.me);
+  const headline = view.place === 1
+    ? `Ты лучший среди друзей на этой неделе 👑`
+    : `${view.place}-е место среди ${view.friends + 1}. Обогнал ${view.beaten} из ${view.friends}`;
+
+  return (
+    <div className="mt-4 p-3 rounded-2xl bg-gray-50 border border-gray-100">
+      <p className="text-xs font-semibold text-gray-500">С друзьями</p>
+      <p className="mt-0.5 text-sm font-semibold text-gray-800">{headline}</p>
+      <ol className="mt-2 space-y-1">
+        {top.map((r) => (
+          <li key={r.id} className={`flex items-center gap-2 text-sm ${r.me ? 'font-semibold text-gray-900' : 'text-gray-700'}`}>
+            <span className="w-5 text-right text-xs text-gray-500 tabular-nums">{view.list.indexOf(r) + 1}</span>
+            <span className="flex-1 min-w-0 truncate">{r.name}</span>
+            <span className="tabular-nums">{r.xp} XP</span>
+          </li>
+        ))}
+      </ol>
+      {view.duelLine && <p className="mt-2 text-xs font-medium text-gray-600">{view.duelLine}</p>}
+    </div>
   );
 }
