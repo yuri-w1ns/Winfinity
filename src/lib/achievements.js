@@ -8,7 +8,6 @@ import { QUEST_ALL_BONUS_ID, STAT_KEYS, isHabit, isDueOn, addDays } from './game
 import { isDone, isFocus, isActivity } from './completions';
 import { calculateLevel } from '../utils/statsCalculator';
 import { plural } from './plural';
-import { bossHistory } from './boss';
 
 export { plural };
 
@@ -133,12 +132,6 @@ export const ACHIEVEMENTS = [
     metric: ({ completions }) => countMetric(
       completions.filter((c) => isDone(c) && c.questId === QUEST_ALL_BONUS_ID).map((c) => c.completedAt)
     ),
-  },
-  {
-    id: 'boss_slayer', category: 'deeds', icon: '🐉', title: 'Охотник на боссов', tiers: [1, 5, 20],
-    goal: (n) => (n === 1 ? 'Победи босса недели' : `Победи ${count(n, 'босса', 'боссов', 'боссов')} недели`),
-    fact: (n) => (n === 1 ? 'Первый босс повержен' : `${count(n, 'босс', 'босса', 'боссов')} повержено`),
-    metric: ({ completions }) => countMetric(bossHistory(completions).filter((f) => f.defeated).map((f) => f.defeatedAt)),
   },
   {
     id: 'mood_days', category: 'habits', icon: '🪞', title: 'Знаю себя', tiers: [7, 30, 100],
