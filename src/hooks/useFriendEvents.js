@@ -9,12 +9,14 @@ import { showToast } from '../lib/toast';
 import { playSound } from '../lib/sounds';
 import { supabase } from '../lib/supabaseClient';
 import { joinLeague, leagueResult } from '../lib/leagues';
+import { fetchSquad, squadProgress, claimSquadBonus, SQUAD_BONUS_XP } from '../lib/squads';
 import { weekStart } from '../lib/streak';
 import { localDay } from '../lib/gameRules';
 
 const DUELS_SEEN_KEY = 'winfinity_duels_seen';
 const CHALLENGES_SEEN_KEY = 'winfinity_challenges_seen';
 const LEAGUE_SEEN_KEY = 'winfinity_league_seen';
+const SQUAD_INVITES_SEEN_KEY = 'winfinity_squad_invites_seen';
 
 // Имена друзей нужны только для текста тоста, поэтому грузим их лениво.
 const friendNames = async () => new Map((await fetchFriends()).map((f) => [f.id, f.name || 'Друг']));
@@ -70,6 +72,23 @@ async function leagueNotice(myId) {
   return leagueResult(info)?.text || '';
 }
 
+// Отряд: новые приглашения и бонус, когда цель недели взята (забираем сами).
+async function squadNotice(myId) {
+  const status = await fetchSquad();
+  const parts = [];
+  const seen = readJSON(SQUAD_INVITES_SEEN_KEY, {});
+  const known = new Set(seen[myId] || []);
+  const fresh = status.invites.filter((i) => !known.has(i.squad));
+  writeJSON(SQUAD_INVITES_SEEN_KEY, { ...seen, [myId]: status.invites.map((i) => i.squad) });
+  if (fresh.length) parts.push(`${fresh[0].from || 'Друг'} зовёт тебя в отряд «${fresh[0].name}»`);
+  // Пока журнал не загружен, не знаем, забран ли бонус: не трогаем.
+  if (status.squad && !useAppStore.getState().loading) {
+    const p = squadProgress(status, useAppStore.getState().completions);
+    if (p.reached && !p.claimed && claimSquadBonus()) parts.push(`Отряд «${status.squad.name}» взял цель недели: +${SQUAD_BONUS_XP} XP`);
+  }
+  return parts.join(' · ');
+}
+
 // События от друзей: огоньки, дуэли, испытания. Проверяем при входе, при возврате
 // во вкладку (не чаще раза в минуту) и когда ты что-то выполнил — вдруг это испытание.
 export function useFriendEvents() {
@@ -95,15 +114,16 @@ export function useFriendEvents() {
       const names = async () => (cache ??= await friendNames().catch(() => new Map()));
       try {
         // Каждая часть сама по себе: если какой-то SQL не выполнен, остальное работает.
-        const [cheers, duel, challenge, league] = await Promise.all([
+        const [cheers, duel, challenge, league, squad] = await Promise.all([
           takeCheers().then(cheersMessage).catch(() => ''),
           duelNotice(myId, names).catch(() => ''),
           fetchChallenges()
             .then((list) => { challengesRef.current = list; return challengeNotice(myId, list, names); })
             .catch(() => ''),
           leagueNotice(myId).catch(() => ''),
+          squadNotice(myId).catch(() => ''),
         ]);
-        const message = [league, challenge, duel, cheers].filter(Boolean).join(' · ');
+        const message = [squad, league, challenge, duel, cheers].filter(Boolean).join(' · ');
         if (!alive || !message) return;
         playSound('remind');
         showToast({ message, actionText: 'К друзьям', onAction: () => navigate('/friends'), duration: 8000 });

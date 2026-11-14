@@ -39,11 +39,18 @@ const ERRORS = {
   too_many_challenges: 'Другу уже висят 3 твоих испытания. Подожди, пока ответит.',
   bad_title: 'Напиши, что сделать: до 80 символов.',
   challenge_not_found: 'Это испытание уже неактуально.',
+  already_in_squad: 'Ты уже в отряде. Сначала выйди из него.',
+  friend_in_squad: 'Друг уже в другом отряде.',
+  squad_full: 'В отряде уже 5 человек.',
+  bad_name: 'Название отряда: от 1 до 30 символов.',
+  no_invite: 'Это приглашение уже неактуально.',
+  not_in_squad: 'Сначала создай отряд.',
 };
 export function friendError(error) {
   const msg = String(error?.message || error || '');
   const key = Object.keys(ERRORS).find((k) => msg.includes(k));
   if (key) return ERRORS[key];
+  if (/squad/i.test(msg)) return 'Отряды ещё не включены в базе: нужно выполнить supabase/squads.sql.';
   if (/challenge/i.test(msg)) return 'Испытания ещё не включены в базе: нужно выполнить supabase/challenges.sql.';
   if (/start_duel|duels/i.test(msg)) return 'Дуэли ещё не включены в базе: нужно выполнить supabase/duels.sql.';
   if (/send_cheer|take_cheers/i.test(msg)) return 'Огоньки ещё не включены в базе: нужно выполнить supabase/cheers.sql.';
