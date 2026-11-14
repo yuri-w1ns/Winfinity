@@ -21,6 +21,7 @@ import {
   fetchChallenges, sendChallenge, acceptChallenge, declineChallenge, CHALLENGE_IDEAS, CHALLENGE_TITLE_MAX, CHALLENGE_BONUS_XP,
 } from '../lib/challenges';
 import { fetchDuoStatus, setDuoPartner, DUO_TARGET, DUO_BONUS_XP } from '../lib/duo';
+import { fetchReferrals, REFERRAL_TARGET, REFERRAL_INVITER_XP, REFERRAL_INVITEE_XP } from '../lib/referrals';
 
 const CARD = 'p-4 sm:p-5 rounded-2xl border border-white/80 shadow-[0_4px_16px_rgba(0,0,0,0.05)]';
 const cardStyle = { background: 'rgb(var(--white) / 0.7)' };
@@ -61,6 +62,7 @@ function Friends({ userId }) {
   const [challenges, setChallenges] = useState([]);
   const [duo, setDuo] = useState(null);
   const [squad, setSquad] = useState(null);
+  const [referrals, setReferrals] = useState(null);
   const completions = useAppStore((s) => s.completions);
 
   const reload = useCallback(async () => {
@@ -85,6 +87,8 @@ function Friends({ userId }) {
     fetchChallenges().then((data) => { if (alive) setChallenges(data); }).catch(() => {});
     fetchDuoStatus().then((data) => { if (alive) setDuo(data); }).catch(() => {});
     fetchSquad().then((data) => { if (alive) setSquad(data); }).catch(() => {});
+    // Без referrals.sql награды за приглашение просто не показываем.
+    fetchReferrals().then((data) => { if (alive) setReferrals(data); }).catch(() => {});
     return () => { alive = false; };
   }, [userId]);
 
@@ -229,7 +233,7 @@ function Friends({ userId }) {
         {incoming.length > 0 && <IncomingChallenges list={incoming} names={names} onAnswer={answer} />}
         <LeagueCard className={CARD} style={cardStyle} />
         <SquadCard status={squad} userId={userId} onChange={reloadSquad} className={CARD} style={cardStyle} />
-        <MyCode code={myCode} />
+        <MyCode code={myCode} referrals={referrals} />
 
         <form onSubmit={submit} className={CARD} style={cardStyle}>
           <label htmlFor="friend-code" className="block text-sm font-semibold text-gray-700">Добавить друга</label>
@@ -281,7 +285,7 @@ function Friends({ userId }) {
   );
 }
 
-function MyCode({ code }) {
+function MyCode({ code, referrals }) {
   const link = code ? inviteLink(code) : '';
   const copy = async () => {
     try {
@@ -297,26 +301,71 @@ function MyCode({ code }) {
     } catch { /* закрыл окно — ничего страшного */ }
   };
   return (
-    <section className={`${CARD} flex flex-col sm:flex-row sm:items-center gap-3`} style={cardStyle} aria-label="Твой код">
-      <div className="flex-1 min-w-0">
-        <p className="text-xs font-medium text-gray-500">Твой код друга</p>
-        <p className="mt-0.5 text-3xl font-extrabold font-mono tracking-[0.15em] text-gray-800 select-all">
-          {code || '···-···'}
-        </p>
-      </div>
-      <div className="flex gap-2">
-        <button type="button" onClick={copy} disabled={!code}
-          className="px-3.5 py-2 rounded-xl bg-white/80 hover:bg-white border border-gray-200 text-sm font-medium text-gray-700 disabled:opacity-50">
-          Скопировать ссылку
-        </button>
-        {typeof navigator !== 'undefined' && navigator.share && (
-          <button type="button" onClick={share} disabled={!code}
-            className="px-3.5 py-2 rounded-xl bg-brand-600 text-white text-sm font-semibold shadow disabled:opacity-50">
-            Поделиться
+    <section className={CARD} style={cardStyle} aria-label="Твой код">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="flex-1 min-w-0">
+          <p className="text-xs font-medium text-gray-500">Твой код друга</p>
+          <p className="mt-0.5 text-3xl font-extrabold font-mono tracking-[0.15em] text-gray-800 select-all">
+            {code || '···-···'}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" onClick={copy} disabled={!code}
+            className="px-3.5 py-2 rounded-xl bg-white/80 hover:bg-white border border-gray-200 text-sm font-medium text-gray-700 disabled:opacity-50">
+            Скопировать ссылку
           </button>
-        )}
+          {typeof navigator !== 'undefined' && navigator.share && (
+            <button type="button" onClick={share} disabled={!code}
+              className="px-3.5 py-2 rounded-xl bg-brand-600 text-white text-sm font-semibold shadow disabled:opacity-50">
+              Поделиться
+            </button>
+          )}
+        </div>
       </div>
+      {referrals && <Referrals status={referrals} />}
     </section>
+  );
+}
+
+// Награда за приглашение: условие и прогресс каждого приглашённого.
+function Referrals({ status }) {
+  const { invited, inviter } = status;
+  return (
+    <div className="mt-3 pt-3 border-t border-gray-200/70">
+      <p className="text-xs text-gray-600">
+        Друг пришёл по твоей ссылке и сделал первые {REFERRAL_TARGET} дела: тебе <b className="text-gray-800">+{REFERRAL_INVITER_XP} XP</b>, ему +{REFERRAL_INVITEE_XP} XP.
+      </p>
+      {inviter && inviter.deeds < REFERRAL_TARGET && (
+        <p className="mt-1.5 text-xs font-medium text-brand-700">
+          Тебя пригласил {inviter.name || 'друг'}. Сделай ещё {REFERRAL_TARGET - inviter.deeds} {plural(REFERRAL_TARGET - inviter.deeds, 'дело', 'дела', 'дел')}, и вам обоим бонус.
+        </p>
+      )}
+      {invited.length > 0 && (
+        <ul className="mt-2 space-y-1.5">
+          {invited.map((f) => {
+            const done = f.deeds >= REFERRAL_TARGET;
+            return (
+              <li key={f.id} className="flex items-center gap-2.5">
+                <Avatar src={f.avatar} name={f.name} className="w-6 h-6 flex-shrink-0" textClassName="text-[10px]" />
+                <span className="flex-1 min-w-0 truncate text-sm text-gray-700">{f.name || 'Друг'}</span>
+                {done ? (
+                  <span className="text-xs font-semibold text-emerald-700">+{REFERRAL_INVITER_XP} XP</span>
+                ) : (
+                  <span className="flex items-center gap-1.5 text-xs text-gray-500 tabular-nums" aria-label={`${f.deeds} из ${REFERRAL_TARGET} дел`}>
+                    <span className="flex gap-0.5" aria-hidden="true">
+                      {Array.from({ length: REFERRAL_TARGET }, (_, i) => (
+                        <span key={i} className={`w-2 h-2 rounded-full ${i < f.deeds ? 'bg-brand-500' : 'bg-gray-300'}`} />
+                      ))}
+                    </span>
+                    {f.deeds}/{REFERRAL_TARGET}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
 

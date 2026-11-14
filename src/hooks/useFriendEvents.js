@@ -10,6 +10,7 @@ import { playSound } from '../lib/sounds';
 import { supabase } from '../lib/supabaseClient';
 import { joinLeague, leagueResult } from '../lib/leagues';
 import { fetchSquad, squadProgress, claimSquadBonus, SQUAD_BONUS_XP } from '../lib/squads';
+import { fetchReferrals, referralBonuses, claimReferralBonus, referralText } from '../lib/referrals';
 import { weekStart } from '../lib/streak';
 import { localDay } from '../lib/gameRules';
 
@@ -89,6 +90,17 @@ async function squadNotice(myId) {
   return parts.join(' · ');
 }
 
+// Приглашённый друг сделал первые дела (или я сам, если меня пригласили) — забираем бонус.
+async function referralNotice(myId) {
+  const status = await fetchReferrals();
+  // Пока журнал не загружен, не знаем, забран ли бонус: не трогаем.
+  if (useAppStore.getState().loading) return '';
+  return referralBonuses(status, myId, useAppStore.getState().completions)
+    .filter(claimReferralBonus)
+    .map(referralText)
+    .join(' · ');
+}
+
 // События от друзей: огоньки, дуэли, испытания. Проверяем при входе, при возврате
 // во вкладку (не чаще раза в минуту) и когда ты что-то выполнил — вдруг это испытание.
 export function useFriendEvents() {
@@ -114,7 +126,7 @@ export function useFriendEvents() {
       const names = async () => (cache ??= await friendNames().catch(() => new Map()));
       try {
         // Каждая часть сама по себе: если какой-то SQL не выполнен, остальное работает.
-        const [cheers, duel, challenge, league, squad] = await Promise.all([
+        const [cheers, duel, challenge, league, squad, referral] = await Promise.all([
           takeCheers().then(cheersMessage).catch(() => ''),
           duelNotice(myId, names).catch(() => ''),
           fetchChallenges()
@@ -122,8 +134,9 @@ export function useFriendEvents() {
             .catch(() => ''),
           leagueNotice(myId).catch(() => ''),
           squadNotice(myId).catch(() => ''),
+          referralNotice(myId).catch(() => ''),
         ]);
-        const message = [squad, league, challenge, duel, cheers].filter(Boolean).join(' · ');
+        const message = [referral, squad, league, challenge, duel, cheers].filter(Boolean).join(' · ');
         if (!alive || !message) return;
         playSound('remind');
         showToast({ message, actionText: 'К друзьям', onAction: () => navigate('/friends'), duration: 8000 });
