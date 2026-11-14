@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { useAuth } from '../context/authContext';
-import { useResolvedTheme } from '../hooks/useResolvedTheme';
-import { DEFAULT_BACKGROUND_BLUR, DEFAULT_DARK_BACKGROUND } from '../store/useAppStore';
 import Mascot from './onboarding/Mascot';
 
-const glassStyle = { background: 'rgb(var(--white) / 0.72)' };
+// Иконки полей — как в исходной форме: человек и замок.
+const IconUser = (p) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...p}><circle cx="12" cy="7.5" r="4.5" /><path d="M3.5 21a8.5 8.5 0 0 1 17 0z" /></svg>
+);
+const IconLock = (p) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...p}><path d="M7 10V7.5a5 5 0 0 1 10 0V10h.5A2.5 2.5 0 0 1 20 12.5v7a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 19.5v-7A2.5 2.5 0 0 1 6.5 10zm2 0h6V7.5a3 3 0 0 0-6 0z" /></svg>
+);
 
 // Переводим технические сообщения Supabase на понятный русский.
 function humanError(message = '') {
@@ -29,8 +33,6 @@ export default function AuthScreen({ initialMode = 'signin', onBack = null }) {
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const theme = useResolvedTheme();
-  const bg = theme === 'dark' ? DEFAULT_DARK_BACKGROUND : DEFAULT_BACKGROUND_BLUR;
   const isSignup = mode === 'signup';
   const isReset = mode === 'reset';
   const isNewPassword = mode === 'newPassword';
@@ -83,19 +85,15 @@ export default function AuthScreen({ initialMode = 'signin', onBack = null }) {
   };
 
   return (
-    <div className="min-h-screen relative overflow-x-hidden text-gray-800">
-      <div className="fixed inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${bg})` }} aria-hidden="true" />
-      <div className="fixed inset-0 bg-gray-50/55" aria-hidden="true" />
-
-      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 min-h-screen flex flex-col">
+    <div className="min-h-screen neu-surface overflow-x-hidden">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 min-h-screen flex flex-col">
         <header className="flex items-center justify-between py-5">
-          <div className="flex items-center gap-2.5 px-4 py-2 rounded-full border border-white/60 backdrop-blur-md" style={glassStyle}>
+          <div className="flex items-center gap-2.5 px-4 py-2 rounded-full neu-raised-sm">
             <img src="/icon/logo-mark.png" alt="" className="h-5 w-auto" draggable="false" />
-            <span className="text-sm font-semibold tracking-[0.2em] text-gray-700">WINFINITY</span>
+            <span className="text-sm font-semibold tracking-[0.2em]">WINFINITY</span>
           </div>
           {onBack && (
-            <button type="button" onClick={onBack}
-              className="px-4 py-2 rounded-full text-sm font-semibold text-gray-700 border border-white/60 backdrop-blur-md hover:text-gray-900" style={glassStyle}>
+            <button type="button" onClick={onBack} className="px-4 py-2 rounded-full text-sm font-semibold neu-btn">
               Что это такое?
             </button>
           )}
@@ -104,56 +102,58 @@ export default function AuthScreen({ initialMode = 'signin', onBack = null }) {
         <main className="flex-1 flex items-center justify-center pb-16">
           <div className="w-full max-w-sm">
             {/* Гир встречает: реплика меняется вместе с режимом */}
-            <div className="flex items-end gap-3 mb-3 px-1">
+            <div className="flex items-end gap-3 mb-5 px-1">
               <Mascot mood={mode === 'signin' ? 'hi' : 'hint'} className="w-14 h-14 flex-shrink-0" />
-              <p className="mb-2 px-3.5 py-2 rounded-2xl rounded-bl-md text-sm text-gray-700 border border-white/60 backdrop-blur-md" style={glassStyle}>
-                {TEXT[1]}
-              </p>
+              <p className="mb-2 px-3.5 py-2 rounded-2xl rounded-bl-md text-sm neu-raised-sm">{TEXT[1]}</p>
             </div>
 
-            <div className="rounded-3xl border border-white/60 shadow-[0_8px_32px_rgba(0,0,0,0.08)] backdrop-blur-xl p-6 sm:p-7" style={glassStyle}>
+            <div className="rounded-[28px] neu-raised p-6 sm:p-8">
               {tabs ? (
-                <div className="grid grid-cols-2 p-1 mb-6 rounded-xl bg-gray-900/5" role="tablist" aria-label="Вход или регистрация">
+                <div className="grid grid-cols-2 gap-1 p-1.5 mb-7 rounded-full neu-pressed" role="tablist" aria-label="Вход или регистрация">
                   {[['signin', 'Вход'], ['signup', 'Регистрация']].map(([key, label]) => (
                     <button key={key} type="button" role="tab" aria-selected={mode === key} onClick={() => switchMode(key)}
-                      className={`py-2 rounded-lg text-sm font-semibold transition-colors ${mode === key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>
+                      className={`py-2 rounded-full text-sm font-semibold transition-shadow ${mode === key ? 'neu-raised-sm' : 'neu-muted hover:opacity-80'}`}>
                       {label}
                     </button>
                   ))}
                 </div>
               ) : (
-                <h1 className="text-xl font-bold text-gray-900 mb-5">{TEXT[0]}</h1>
+                <h1 className="text-2xl font-bold mb-6">{TEXT[0]}</h1>
               )}
               {tabs && <h1 className="sr-only">{TEXT[0]}</h1>}
 
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-5">
                 {!isNewPassword && (
                   <div>
-                    <label htmlFor="auth-email" className="block text-xs font-medium text-gray-600 mb-1.5">Email</label>
-                    <input
-                      id="auth-email"
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      className="glass-input w-full"
-                      autoComplete="email"
-                    />
+                    <label htmlFor="auth-email" className="block text-xs font-semibold neu-muted mb-2 pl-4">Email</label>
+                    <div className="relative">
+                      <IconUser className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 neu-muted" />
+                      <input
+                        id="auth-email"
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@example.com"
+                        className="neu-input w-full h-12 pl-11 pr-4 text-[15px]"
+                        autoComplete="email"
+                      />
+                    </div>
                   </div>
                 )}
 
                 {!isReset && (
                   <div>
-                    <div className="flex items-baseline justify-between mb-1.5">
-                      <label htmlFor="auth-password" className="block text-xs font-medium text-gray-600">{isNewPassword ? 'Новый пароль' : 'Пароль'}</label>
+                    <div className="flex items-baseline justify-between mb-2 px-4">
+                      <label htmlFor="auth-password" className="block text-xs font-semibold neu-muted">{isNewPassword ? 'Новый пароль' : 'Пароль'}</label>
                       {mode === 'signin' && (
-                        <button type="button" onClick={() => switchMode('reset')} className="text-xs text-gray-500 hover:text-brand-700 hover:underline">
+                        <button type="button" onClick={() => switchMode('reset')} className="text-xs neu-muted hover:underline">
                           Забыл пароль?
                         </button>
                       )}
                     </div>
                     <div className="relative">
+                      <IconLock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 neu-muted" />
                       <input
                         id="auth-password"
                         type={showPassword ? 'text' : 'password'}
@@ -162,11 +162,11 @@ export default function AuthScreen({ initialMode = 'signin', onBack = null }) {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder={isSignup || isNewPassword ? 'минимум 6 символов' : ''}
-                        className="glass-input w-full pr-20"
+                        className="neu-input w-full h-12 pl-11 pr-24 text-[15px]"
                         autoComplete={isSignup || isNewPassword ? 'new-password' : 'current-password'}
                       />
                       <button type="button" onClick={() => setShowPassword((v) => !v)}
-                        className="absolute inset-y-0 right-0 px-3 text-xs font-medium text-gray-500 hover:text-gray-800"
+                        className="absolute inset-y-0 right-0 px-4 text-xs font-semibold neu-muted hover:underline"
                         aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}>
                         {showPassword ? 'Скрыть' : 'Показать'}
                       </button>
@@ -175,46 +175,38 @@ export default function AuthScreen({ initialMode = 'signin', onBack = null }) {
                 )}
 
                 {error && (
-                  <p role="alert" className="text-sm text-red-600 bg-red-100/60 border border-red-200 rounded-xl px-3 py-2">
-                    {error}
-                  </p>
+                  <p role="alert" className="text-sm font-medium text-red-600 neu-pressed rounded-2xl px-4 py-2.5">{error}</p>
                 )}
                 {info && (
-                  <p role="status" className="text-sm text-emerald-700 bg-emerald-100/60 border border-emerald-200 rounded-xl px-3 py-2">
-                    {info}
-                  </p>
+                  <p role="status" className="text-sm font-medium text-emerald-700 neu-pressed rounded-2xl px-4 py-2.5">{info}</p>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="w-full py-3 rounded-xl font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-600/25 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-                >
+                <button type="submit" disabled={busy}
+                  className="w-full h-12 rounded-full font-semibold neu-accent disabled:opacity-60 disabled:cursor-not-allowed">
                   {busy ? 'Секунду…' : TEXT[2]}
                 </button>
               </form>
 
               {isReset && (
-                <button type="button" onClick={() => switchMode('signin')} className="mt-4 text-sm font-semibold text-brand-700 hover:underline">
+                <button type="button" onClick={() => switchMode('signin')} className="mt-5 text-sm font-semibold neu-muted hover:underline">
                   ← Назад ко входу
                 </button>
               )}
             </div>
 
             {tabs && (
-              <button type="button" onClick={enterDemoMode}
-                className="mt-4 w-full py-3 rounded-2xl text-sm font-semibold text-gray-700 hover:text-gray-900 border border-white/60 backdrop-blur-md transition-colors" style={glassStyle}>
+              <button type="button" onClick={enterDemoMode} className="mt-6 w-full h-12 rounded-full text-sm font-semibold neu-btn">
                 Попробовать без регистрации
               </button>
             )}
 
-            <p className="mt-4 text-center text-xs text-gray-500">
+            <p className="mt-5 text-center text-xs neu-muted">
               {tabs && 'Без регистрации прогресс хранится на этом устройстве. '}
-              <a href="/privacy" className="underline hover:text-gray-700">Конфиденциальность</a>
+              <a href="/privacy" className="underline">Конфиденциальность</a>
             </p>
 
             {!isConfigured && (
-              <p className="text-[11px] text-amber-700 text-center mt-3 bg-amber-50/70 p-2 rounded-lg border border-amber-200/50">
+              <p className="text-[11px] text-amber-700 text-center mt-3 neu-pressed rounded-2xl p-2">
                 Supabase не настроен: для облака заполни .env.local по .env.example
               </p>
             )}
