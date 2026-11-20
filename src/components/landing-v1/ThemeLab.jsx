@@ -23,8 +23,8 @@ function Choice({ label, options, value, onChange }) {
       <dt>{label}</dt>
       <dd role="group" aria-label={label}>
         {options.map(([id, name, swatch]) => (
-          <button key={id} type="button" className="lp-chip" aria-pressed={value === id} onClick={() => onChange(id)}>
-            {swatch && <span className="lp-sw" style={{ background: swatch }} />}{name}
+          <button key={id} type="button" className="lv-chip" aria-pressed={value === id} onClick={() => onChange(id)}>
+            {swatch && <span className="lv-sw" style={{ background: swatch }} />}{name}
           </button>
         ))}
       </dd>
@@ -84,25 +84,25 @@ export default function ThemeLab() {
   const keep = () => { setStyle(style); setTheme(theme); setAccent(accent); setSaved(true); };
 
   return (
-    <section id="themes" className="lp-themes" aria-labelledby="themes-h">
-      <div className="lp-th-in">
-        <dl className="lp-th-groups" data-r>
+    <section id="themes" className="lv-themes" aria-labelledby="themes-h">
+      <div className="lv-th-in">
+        <dl className="lv-th-groups" data-r>
           <Choice label="Стиль" options={STYLE_OPTS} value={style} onChange={pick(setS)} />
           <Choice label="Тема" options={THEME_OPTS} value={theme} onChange={pick(setT)} />
           <Choice label="Акцент" options={ACCENT_OPTS} value={accent} onChange={pick(setA)} />
         </dl>
-        <p className="lp-th-note" data-r style={{ '--d': 1 }}>
+        <p className="lv-th-note" data-r style={{ '--d': 1 }}>
           Восемь сочетаний, и это только начало: свой фон, своя аватарка, свой порядок блоков.
         </p>
-        <div className="lp-th-keep" data-r style={{ '--d': 2 }}>
-          <button type="button" className="lp-btn lp-btn--paper" onClick={keep}>{saved ? 'Сохранено' : 'Оставить так'}</button>
-          <span aria-live="polite" className="lp-s">{saved ? 'Приложение откроется в этой теме.' : ''}</span>
+        <div className="lv-th-keep" data-r style={{ '--d': 2 }}>
+          <button type="button" className="lv-btn lv-btn--paper" onClick={keep}>{saved ? 'Сохранено' : 'Оставить так'}</button>
+          <span aria-live="polite" className="lv-s">{saved ? 'Приложение откроется в этой теме.' : ''}</span>
         </div>
-        <h2 id="themes-h" className="lp-l lp-th-word">Твоя тема,<span className="sr-only"> твои правила</span></h2>
+        <h2 id="themes-h" className="lv-l lv-th-word">Твоя тема,<span className="sr-only"> твои правила</span></h2>
       </div>
-      <div className="lp-th-out">
+      <div className="lv-th-out">
         <div data-r><Preview style={style} theme={theme} accent={accent} /></div>
-        <p className="lp-l lp-th-word" aria-hidden="true">твои правила</p>
+        <p className="lv-l lv-th-word" aria-hidden="true">твои правила</p>
       </div>
     </section>
   );
