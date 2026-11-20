@@ -31,16 +31,16 @@ export default function DeedLab() {
   const fill = (v) => { setText(v); setManual(null); };
 
   return (
-    <section id="deeds" className="lp-deed" style={{ '--field': bg, '--field-ink': ink }} aria-labelledby="deed-h">
-      <h2 id="deed-h" className="lp-m" data-r>Напиши любое дело, и увидишь, что оно качает</h2>
+    <section id="deeds" className="lv-deed" style={{ '--field': bg, '--field-ink': ink }} aria-labelledby="deed-h">
+      <h2 id="deed-h" className="lv-m" data-r>Напиши любое дело, и увидишь, что оно качает</h2>
       <label className="sr-only" htmlFor="deed-input">Твоё дело</label>
       <input
-        id="deed-input" data-ui className="lp-deed-input selectable" value={text} maxLength={48}
+        id="deed-input" data-ui className="lv-deed-input selectable" value={text} maxLength={48}
         onChange={(e) => { setText(e.target.value); setManual(null); }}
         placeholder="Например, пробежка" autoComplete="off" spellCheck="false"
       />
 
-      <div className="lp-deed-out" aria-live="polite">
+      <div className="lv-deed-out" aria-live="polite">
         <div data-ui className="ui-card ui-deed">
           <div className="ui-deed-row">
             <span className="ui-check" style={meta ? { background: meta.color, borderColor: meta.color } : undefined}>
@@ -68,9 +68,9 @@ export default function DeedLab() {
         </div>
       </div>
 
-      <div className="lp-examples" role="group" aria-label="Примеры дел">
+      <div className="lv-examples" role="group" aria-label="Примеры дел">
         {EXAMPLES.map((ex) => (
-          <button key={ex} type="button" className="lp-link" onClick={() => fill(ex)}>{ex}</button>
+          <button key={ex} type="button" className="lv-link" onClick={() => fill(ex)}>{ex}</button>
         ))}
       </div>
     </section>

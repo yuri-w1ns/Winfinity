@@ -22,6 +22,8 @@ const FocusView = lazy(() => import('./components/FocusView'));
 const AnalyticsView = lazy(() => import('./components/AnalyticsView'));
 const ChatView = lazy(() => import('./components/ChatView'));
 const FriendsView = lazy(() => import('./components/FriendsView'));
+// Отложенный вариант лендинга грузим отдельно: его стили не должны попадать на остальные страницы.
+const LandingV1 = lazy(() => import('./components/landing-v1/LandingV1'));
 import NotificationToast from './components/NotificationToast';
 import MobileBottomNav from './components/MobileBottomNav';
 import MobileProfileModal from './components/MobileProfileModal';
@@ -436,9 +438,12 @@ function App() {
   if (pathname === '/privacy') return <PrivacyPage />;
 
   // Лендинг по прямой ссылке: открывается всегда, даже если ты уже входил на этом устройстве.
-  if (pathname === '/welcome') {
+  // /welcome/v1 — отложенный вариант «цветные главы», оставлен для сравнения.
+  if (pathname === '/welcome' || pathname === '/welcome/v1') {
     const leave = (fn) => () => { go('/'); if (!user) fn(); };
-    return <Landing onSignup={leave(() => openAuth('signup'))} onSignin={leave(() => openAuth('signin'))} onDemo={leave(enterDemoMode)} />;
+    const props = { onSignup: leave(() => openAuth('signup')), onSignin: leave(() => openAuth('signin')), onDemo: leave(enterDemoMode) };
+    if (pathname === '/welcome/v1') return <Suspense fallback={null}><LandingV1 {...props} /></Suspense>;
+    return <Landing {...props} />;
   }
 
   if (loading) {
