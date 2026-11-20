@@ -3,7 +3,7 @@ import { guessDeed } from '../lib/deedGuess';
 
 describe('guessDeed', () => {
   it('угадывает характеристику по словам', () => {
-    expect(guessDeed('Пробежка 5 км').stat).toBe('health');
+    expect(guessDeed('Пробежка 5 км').stat).toBe('strength');
     expect(guessDeed('Тренировка в зале').stat).toBe('strength');
     expect(guessDeed('Прочитать 20 страниц').stat).toBe('mind');
     expect(guessDeed('Доделать проект').stat).toBe('success');

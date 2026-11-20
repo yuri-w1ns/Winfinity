@@ -11,7 +11,7 @@ const NAIL = '#f7d6c6';
 const SLEEVE = '#ffb21e';
 
 const HandBack = () => (
-  <svg className="lp-hand-svg" viewBox="-140 0 560 928" aria-hidden="true">
+  <svg className="lv-hand-svg" viewBox="-140 0 560 928" aria-hidden="true">
     <path fill={SLEEVE} d="M250 800 L420 700 L560 860 L560 928 L320 928 Z" />
     <path fill={SKIN} d="M14 420 C-34 470 -44 600 -6 676 C34 752 132 800 236 826 C300 842 360 820 404 772 C440 732 430 680 400 640 C372 600 330 560 300 520 L300 380 Z" />
     <path fill={SKIN_DARK} d="M300 520 C330 560 372 600 400 640 C420 668 428 700 420 726 C396 690 350 650 300 610 Z" />
@@ -19,7 +19,7 @@ const HandBack = () => (
 );
 
 const HandFront = () => (
-  <svg className="lp-hand-svg" viewBox="-140 0 560 928" aria-hidden="true">
+  <svg className="lv-hand-svg" viewBox="-140 0 560 928" aria-hidden="true">
     {[300, 356, 412, 468].map((y, i) => (
       <g key={y}>
         <path fill={i % 2 ? SKIN : SKIN_DARK} d={`M352 ${y} C312 ${y - 2} 270 ${y + 2} 266 ${y + 22} C262 ${y + 42} 304 ${y + 48} 352 ${y + 46} Z`} />
@@ -33,27 +33,27 @@ const HandFront = () => (
 
 export default function HandPhone() {
   return (
-    <div className="lp-stage" data-progress>
-      <div className="lp-square" aria-hidden="true" />
-      <div className="lp-device">
+    <div className="lv-stage" data-progress>
+      <div className="lv-square" aria-hidden="true" />
+      <div className="lv-device">
         <HandBack />
-        <div className="lp-phone" data-ui aria-label="Экран приложения Winfinity">
-          <span className="lp-island" aria-hidden="true" />
+        <div className="lv-phone" data-ui aria-label="Экран приложения Winfinity">
+          <span className="lv-island" aria-hidden="true" />
           <PhoneScreen />
         </div>
         <HandFront />
       </div>
 
-      <div className="lp-out" style={{ left: '22%', top: '6%', width: '40%', '--x': -62, '--y': -38, '--r': '-4deg' }}>
+      <div className="lv-out" style={{ left: '22%', top: '6%', width: '40%', '--x': -62, '--y': -38, '--r': '-4deg' }}>
         <LevelCard level={8} xp={12} label="Новый уровень!" />
       </div>
-      <div className="lp-out" style={{ left: '30%', top: '30%', '--x': 150, '--y': -110, '--r': '6deg' }}>
+      <div className="lv-out" style={{ left: '30%', top: '30%', '--x': 150, '--y': -110, '--r': '6deg' }}>
         <XpToast xp={40} stat="strength" />
       </div>
-      <div className="lp-out" style={{ left: '22%', top: '44%', width: '40%', '--x': 78, '--y': 22, '--r': '3deg' }}>
+      <div className="lv-out" style={{ left: '22%', top: '44%', width: '40%', '--x': 78, '--y': 22, '--r': '3deg' }}>
         <StatBars />
       </div>
-      <div className="lp-out lp-out--streak" style={{ left: '20%', top: '70%', '--x': -55, '--y': 40, '--r': '-5deg' }}>
+      <div className="lv-out lv-out--streak" style={{ left: '20%', top: '70%', '--x': -55, '--y': 40, '--r': '-5deg' }}>
         <div data-ui className="ui-card ui-pad"><StreakRow size={26} /></div>
       </div>
     </div>
