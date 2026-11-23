@@ -120,14 +120,14 @@
 .lp img { display: block; max-width: 100%; }
 .lp :focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; border-radius: 12px; }
 
-/* ══ Живой фон ══
-   Три слоя обоев приложения (на светлом стекле — один мрамор в трёх ракурсах, на тёмном —
-   три «Космоса» из Настроек) сменяются по секциям. Поверх — свет настроения: мягкие пятна
-   цвета секции. В сцене характеристик фон окрашивается в цвет текущей стороны жизни.
-   Цвета и точки пятен — зарегистрированные свойства, поэтому они плавно перетекают. */
+/* ══ Фон, который едет вместе со страницей ══
+   У каждой секции свой фон: обои приложения (на светлом стекле — мрамор в разных ракурсах,
+   на тёмном — три «Космоса» из Настроек) и свет настроения в цвет секции. Фон нарисован на
+   самой секции, поэтому прокручивается вместе с контентом, как на обычной странице.
+   Соседние секции перекрываются краями и мягко перетекают друг в друга.
+   В сцене характеристик свет перекрашивается в цвет текущей стороны жизни. */
 @property --m1 { syntax: '<color>'; inherits: true; initial-value: #0abab5; }
 @property --m2 { syntax: '<color>'; inherits: true; initial-value: #6d4fe0; }
-@property --m3 { syntax: '<color>'; inherits: true; initial-value: #38bdf8; }
 @property --m1x { syntax: '<percentage>'; inherits: true; initial-value: 78%; }
 @property --m1y { syntax: '<percentage>'; inherits: true; initial-value: 18%; }
 @property --m2x { syntax: '<percentage>'; inherits: true; initial-value: 8%; }
@@ -137,79 +137,88 @@
   --wall-a: url('/bg/marble-v1.webp');
   --wall-b: url('/bg/marble-v1.webp');
   --wall-c: url('/bg/marble-v1.webp');
-  --mood-o: 0.3;
-  --mood-blend: normal;
-  transition: --m1 1.4s var(--ease), --m2 1.4s var(--ease), --m3 1.4s var(--ease),
-    --m1x 2.2s var(--ease), --m1y 2.2s var(--ease), --m2x 2.2s var(--ease), --m2y 2.2s var(--ease);
+  --mood-a: 34%;
+  background: var(--base);
 }
 .lp[data-t='dark'] {
   --wall-a: url('/bg/bg_2.jpg');
   --wall-b: url('/bg/bg_1.jpg');
   --wall-c: url('/bg/bg_4.jpg');
-  --mood-o: 0.5;
-  --mood-blend: screen;
+  --mood-a: 46%;
 }
-.lp[data-s='neu'] { --mood-o: 0.16; --mood-blend: normal; }
-.lp[data-s='neu'][data-t='dark'] { --mood-o: 0.12; }
+.lp[data-s='neu'] { --mood-a: 16%; }
+.lp[data-s='neu'][data-t='dark'] { --mood-a: 12%; }
 
-.lp[data-mood='hero']            { --m1: #0abab5; --m2: #6d4fe0; --m3: #38bdf8; --m1x: 78%; --m1y: 16%; --m2x: 6%;  --m2y: 84%; }
-.lp[data-mood='stat-health']     { --m1: #ef4444; --m2: #f97316; --m3: #fb7185; --m1x: 84%; --m1y: 40%; --m2x: 10%; --m2y: 20%; }
-.lp[data-mood='stat-strength']   { --m1: #f97316; --m2: #eab308; --m3: #ef4444; --m1x: 74%; --m1y: 70%; --m2x: 14%; --m2y: 14%; }
-.lp[data-mood='stat-mind']       { --m1: #8b5cf6; --m2: #6d4fe0; --m3: #38bdf8; --m1x: 86%; --m1y: 24%; --m2x: 8%;  --m2y: 76%; }
-.lp[data-mood='stat-success']    { --m1: #eab308; --m2: #f59e0b; --m3: #10b981; --m1x: 70%; --m1y: 30%; --m2x: 18%; --m2y: 88%; }
-.lp[data-mood='steps']           { --m1: #10b981; --m2: #0abab5; --m3: #a3e635; --m1x: 20%; --m1y: 22%; --m2x: 90%; --m2y: 80%; }
-.lp[data-mood='pocket']          { --m1: #6d4fe0; --m2: #0abab5; --m3: #ec4899; --m1x: 80%; --m1y: 50%; --m2x: 12%; --m2y: 30%; }
-.lp[data-mood='features']        { --m1: #38bdf8; --m2: #0abab5; --m3: #8b5cf6; --m1x: 50%; --m1y: 10%; --m2x: 90%; --m2y: 90%; }
-.lp[data-mood='heroes']          { --m1: #f59e0b; --m2: #ef4444; --m3: #fbbf24; --m1x: 24%; --m1y: 30%; --m2x: 84%; --m2y: 74%; }
-.lp[data-mood='looks']           { --m1: var(--acc); --m2: #38bdf8; --m3: #6d4fe0; --m1x: 70%; --m1y: 60%; --m2x: 16%; --m2y: 20%; }
-.lp[data-mood='cta']             { --m1: #0abab5; --m2: #10b981; --m3: #fbbf24; --m1x: 50%; --m1y: 100%; --m2x: 12%; --m2y: 70%; }
+.lp [data-mood] {
+  --wall: var(--wall-a);
+  --wpos: center;
+  transition: --m1 1.2s var(--ease), --m2 1.2s var(--ease), --m1x 1.8s var(--ease), --m1y 1.8s var(--ease), --m2x 1.8s var(--ease), --m2y 1.8s var(--ease);
+}
+[data-mood='hero']          { --m1: #0abab5; --m2: #6d4fe0; --m1x: 80%; --m1y: 20%; --m2x: 6%;  --m2y: 80%; }
+[data-mood='facts']         { --m1: #0abab5; --m2: #38bdf8; --m1x: 20%; --m1y: 50%; --m2x: 85%; --m2y: 50%; }
+[data-mood='stat-health']   { --m1: #ef4444; --m2: #f97316; --m1x: 84%; --m1y: 45%; --m2x: 10%; --m2y: 35%; }
+[data-mood='stat-strength'] { --m1: #f97316; --m2: #eab308; --m1x: 74%; --m1y: 60%; --m2x: 14%; --m2y: 30%; }
+[data-mood='stat-mind']     { --m1: #8b5cf6; --m2: #6d4fe0; --m1x: 86%; --m1y: 35%; --m2x: 8%;  --m2y: 65%; }
+[data-mood='stat-success']  { --m1: #eab308; --m2: #10b981; --m1x: 70%; --m1y: 45%; --m2x: 18%; --m2y: 70%; }
+[data-mood='steps']         { --m1: #10b981; --m2: #0abab5; --m1x: 15%; --m1y: 20%; --m2x: 90%; --m2y: 75%; }
+[data-mood='pocket']        { --m1: #6d4fe0; --m2: #ec4899; --m1x: 80%; --m1y: 50%; --m2x: 10%; --m2y: 30%; }
+[data-mood='features']      { --m1: #38bdf8; --m2: #0abab5; --m1x: 50%; --m1y: 15%; --m2x: 90%; --m2y: 85%; }
+[data-mood='heroes']        { --m1: #f59e0b; --m2: #ef4444; --m1x: 22%; --m1y: 35%; --m2x: 85%; --m2y: 70%; }
+[data-mood='looks']         { --m1: var(--acc); --m2: #38bdf8; --m1x: 70%; --m1y: 55%; --m2x: 15%; --m2y: 25%; }
+[data-mood='cta']           { --m1: #0abab5; --m2: #10b981; --m1x: 50%; --m1y: 90%; --m2x: 12%; --m2y: 40%; }
 
-.lp-bg {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  isolation: isolate;
-  background: var(--base);
+/* Какие обои под какой секцией */
+.lp [data-mood^='stat'], .lp [data-mood='steps'] { --wall: var(--wall-b); }
+.lp [data-mood='pocket'], .lp [data-mood='features'] { --wall: var(--wall-c); }
+.lp:not([data-t='dark']) [data-mood^='stat'], .lp:not([data-t='dark']) [data-mood='steps'] { --wpos: 18% 30%; }
+.lp:not([data-t='dark']) [data-mood='pocket'], .lp:not([data-t='dark']) [data-mood='features'] { --wpos: 82% 70%; }
+.lp:not([data-t='dark']) [data-mood='heroes'], .lp:not([data-t='dark']) [data-mood='cta'] { --wpos: 50% 90%; }
+.lp[data-s='neu'] [data-mood] { --wall: none; }
+
+.lp main > section, .lp-hero { position: relative; }
+.lp [data-mood]::before {
+  content: '';
+  position: absolute;
+  inset: -14vh 0;
+  z-index: -1;
   pointer-events: none;
-}
-.lp-bg > i { position: absolute; inset: 0; }
-.lp-bg > .lp-wall {
-  inset: -6%;
-  background: var(--wall-a) center / cover no-repeat;
-  opacity: 0;
-  transform: scale(calc(var(--ws, 1) + var(--gp, 0) * 0.08)) translate3d(0, calc(var(--gp, 0) * -3%), 0);
-  transition: opacity 1.1s var(--ease);
-  will-change: opacity, transform;
-}
-.lp-wall--b { background-image: var(--wall-b); }
-.lp-wall--c { background-image: var(--wall-c); }
-.lp:not([data-t='dark']) .lp-wall--b { --ws: 1.22; background-position: 18% 30%; }
-.lp:not([data-t='dark']) .lp-wall--c { --ws: 1.15; background-position: 82% 75%; }
-.lp[data-wall='a'] .lp-wall--a,
-.lp[data-wall='b'] .lp-wall--b,
-.lp[data-wall='c'] .lp-wall--c { opacity: 1; }
-.lp[data-s='neu'] .lp-wall { display: none; }
-.lp-bg::after { content: ''; position: absolute; inset: 0; z-index: 1; background: var(--dim); }
-.lp-mood {
-  z-index: 2;
-  opacity: var(--mood-o);
-  mix-blend-mode: var(--mood-blend);
   background:
-    radial-gradient(48vmax 42vmax at var(--m1x) var(--m1y), var(--m1), transparent 70%),
-    radial-gradient(40vmax 36vmax at var(--m2x) var(--m2y), var(--m2), transparent 70%),
-    radial-gradient(30vmax 26vmax at calc(100% - var(--m2x)) calc(var(--m1y) + 30%), var(--m3), transparent 70%); /* taste-skill-ignore: свет настроения секции */
-  transform: translate3d(0, calc(var(--gp, 0) * -4vh), 0) rotate(calc(var(--gp, 0) * 14deg)) scale(1.25);
+    radial-gradient(60vmax 50vmax at var(--m1x) var(--m1y), color-mix(in srgb, var(--m1) var(--mood-a), transparent), transparent 70%),
+    radial-gradient(50vmax 40vmax at var(--m2x) var(--m2y), color-mix(in srgb, var(--m2) var(--mood-a), transparent), transparent 70%),
+    linear-gradient(var(--dim), var(--dim)),
+    var(--wall) var(--wpos) / cover no-repeat,
+    var(--base); /* taste-skill-ignore: свет настроения секции */
+  -webkit-mask-image: linear-gradient(transparent, #000 14vh, #000 calc(100% - 14vh), transparent);
+  mask-image: linear-gradient(transparent, #000 14vh, #000 calc(100% - 14vh), transparent);
 }
+.lp-hero[data-mood]::before { inset: 0 0 -14vh; -webkit-mask-image: linear-gradient(#000 calc(100% - 14vh), transparent); mask-image: linear-gradient(#000 calc(100% - 14vh), transparent); }
+/* Высокие липкие сцены: растянутые на всю сцену обои стали бы мылом. Поэтому обои — отдельный
+   «кадр» в начале сцены, который уезжает вверх, пока листаешь, а дальше остаётся свет. */
+.lp .lp-scene[data-mood]::before { background:
+    radial-gradient(60vmax 50vmax at var(--m1x) var(--m1y), color-mix(in srgb, var(--m1) var(--mood-a), transparent), transparent 70%),
+    radial-gradient(50vmax 40vmax at var(--m2x) var(--m2y), color-mix(in srgb, var(--m2) var(--mood-a), transparent), transparent 70%),
+    var(--base); /* taste-skill-ignore: свет настроения секции */
+}
+.lp .lp-scene[data-mood]::after {
+  content: '';
+  position: absolute; left: 0; right: 0; top: -14vh; height: 150vh; z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(var(--dim), var(--dim)), var(--wall) var(--wpos) / cover no-repeat;
+  -webkit-mask-image: linear-gradient(transparent, #000 14vh, #000 70%, transparent);
+  mask-image: linear-gradient(transparent, #000 14vh, #000 70%, transparent);
+}
+.lp .lp-scene[data-mood='heroes']::after { top: auto; bottom: -14vh; -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 calc(100% - 14vh), transparent); mask-image: linear-gradient(transparent, #000 30%, #000 calc(100% - 14vh), transparent); }
+.lp[data-s='neu'] .lp-scene[data-mood]::after { display: none; }
+
 /* Зерно, как на печати: убирает «цифровую» гладкость градиентов. */
 .lp-grain {
-  z-index: 3;
-  opacity: 0.08;
+  position: fixed; inset: 0; z-index: 2; pointer-events: none;
+  opacity: 0.07;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-.lp[data-s='neu'] .lp-grain { opacity: 0.05; }
-.lp > :not(.lp-bg) { position: relative; z-index: 1; }
+.lp[data-s='neu'] .lp-grain { opacity: 0.04; }
+.lp > :not(.lp-grain) { position: relative; z-index: 1; }
 
 /* ---------- Материал ---------- */
 .k-glass {
@@ -965,3 +974,32 @@ html:has(.lp) { scroll-behavior: smooth; scroll-padding-top: 90px; }
   .lp-lvl-toast-t { min-width: 0; flex-basis: calc(100% - 120px); }
   .lp-lvl-toast .lp-btn { flex: 1; }
 }
+
+/* ══ Шаги: колода уходит вглубь ══ */
+.lp-card { transform: scale(calc(1 - var(--cover, 0) * 0.06)); transform-origin: 50% 0; }
+.lp-card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgb(0 0 0 / calc(var(--cover, 0) * 0.28)); pointer-events: none; }
+.lp[data-t='light'] .lp-card::after, .lp:not([data-t]) .lp-card::after { background: rgb(120 140 170 / calc(var(--cover, 0) * 0.22)); }
+
+/* ══ Герои: закрытые серые с замком, открываются по одному, пока едет лента ══ */
+.lp-hero-card:not(.is-open) { --lock: clamp(0, (var(--k) - var(--p, 0)) * 10, 1); position: relative; }
+.lp-hero-card:not(.is-open) img { filter: grayscale(var(--lock)) brightness(calc(1 - var(--lock) * 0.3)) blur(calc(var(--lock) * 3px)); transition: filter 400ms var(--ease); }
+.lp-hero-card:not(.is-open) small { transform: scale(calc(1 + (1 - var(--lock)) * 0.12)); }
+.lp-lock { position: absolute; left: 50%; top: 96px; z-index: 2; display: grid; place-items: center; width: 52px; height: 52px; margin-left: -26px; border-radius: 50%; color: #fff; background: rgb(15 18 26 / 0.55); opacity: var(--lock); transform: scale(calc(0.6 + var(--lock) * 0.4)); pointer-events: none; }
+
+/* ══ Бенто: живая лига, последний квест, тепловая карта заполняется ══ */
+.lp-league { position: relative; height: calc(4 * 50px + 3 * 8px); }
+.lp-league li { position: absolute; left: 0; right: 0; top: 0; height: 50px; transform: translateY(calc(var(--r) * 58px)); transition: transform 700ms cubic-bezier(0.3, 1.3, 0.4, 1); }
+.lp-quest-bonus { justify-self: start; margin-top: 8px; padding: 4px 10px; border-radius: 10px; font-size: 13px; font-weight: 800; color: #78350f; background: #fbbf24; opacity: 0; transform: translateY(6px); transition: opacity 400ms var(--ease), transform 400ms var(--ease); }
+.lp-quest-bonus.is-on { opacity: 1; transform: none; }
+.lp-js .lp-tile .lp-heat i { transform: scale(0.3); transition: transform 500ms var(--ease) calc(var(--n) * 22ms + 300ms); }
+.lp-js .lp-tile.is-in .lp-heat i { transform: none; }
+
+/* ══ Бегущие строки дел: наклоняются от скорости прокрутки ══ */
+.lp-marquee { display: grid; gap: 14px; margin: clamp(40px, 6vh, 64px) calc(var(--m) * -1) 0; overflow: hidden; transform: skewY(calc(var(--skew, 0deg) * 0.3)); transition: transform 500ms var(--ease); }
+.lp-marquee-row { display: flex; width: max-content; transform: skewX(var(--skew, 0deg)); transition: transform 500ms var(--ease); }
+.lp-marquee-set { display: flex; gap: 14px; padding-right: 14px; animation: lp-marquee 48s linear infinite; }
+.lp-marquee-row.is-back .lp-marquee-set { animation-direction: reverse; animation-duration: 56s; }
+@keyframes lp-marquee { to { transform: translateX(-100%); } }
+.lp-deed { display: inline-flex; align-items: center; gap: 10px; padding: 12px 14px 12px 18px; border-radius: 18px; font-size: 16px; font-weight: 600; white-space: nowrap; background: var(--panel); }
+.lp-deed b { padding: 3px 8px; border-radius: 9px; font-size: 13px; color: #fff; background: var(--c); }
+@media (max-width: 767px) { .lp-deed { font-size: 14px; padding: 9px 10px 9px 14px; } .lp-lock { top: 62px; } }

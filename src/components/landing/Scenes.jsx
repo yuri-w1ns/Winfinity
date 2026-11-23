@@ -14,6 +14,20 @@ const FACTS = [
   { n: 1, cap: 'дело в день держит серию' },
 ];
 
+// Бегущие строки настоящих дел: за каждым — опыт в своей характеристике.
+const MARQUEE_A = [
+  { t: '💧 Стакан воды утром', s: 'health', xp: 10 }, { t: '🏋️ Тренировка в зале', s: 'strength', xp: 40 },
+  { t: '📚 20 страниц книги', s: 'mind', xp: 20 }, { t: '🎧 Доделать бит', s: 'success', xp: 40 },
+  { t: '🛌 Лечь до полуночи', s: 'health', xp: 20 }, { t: '🇬🇧 Урок английского', s: 'mind', xp: 20 },
+  { t: '📨 Отправить резюме', s: 'success', xp: 20 },
+];
+const MARQUEE_B = [
+  { t: '🏃 Пробежка 5 км', s: 'strength', xp: 40 }, { t: '💻 Глава курса по React', s: 'mind', xp: 40 },
+  { t: '🚶 Прогулка 30 минут', s: 'health', xp: 20 }, { t: '✅ Закрыть задачу по работе', s: 'success', xp: 20 },
+  { t: '💪 50 отжиманий', s: 'strength', xp: 20 }, { t: '🧘 10 минут растяжки', s: 'strength', xp: 10 },
+  { t: '🥗 Приготовить ужин', s: 'health', xp: 20 },
+];
+
 function Roll({ n }) {
   return (
     <span className="lp-roll" aria-hidden="true">
@@ -32,6 +46,17 @@ export function Facts() {
       <div className="k-glass lp-facts-bar" data-r="clip">
         {FACTS.map((f) => (
           <p key={f.cap} className="lp-fact"><span className="sr-only">{f.n}</span><Roll n={f.n} /><small>{f.cap}</small></p>
+        ))}
+      </div>
+      <div className="lp-marquee" aria-hidden="true">
+        {[MARQUEE_A, MARQUEE_B].map((row, r) => (
+          <div key={r} className={`lp-marquee-row ${r ? 'is-back' : ''}`}>
+            {[0, 1].map((copy) => (
+              <span key={copy} className="lp-marquee-set">
+                {row.map((d) => <span key={d.t} className="k-glass lp-deed" style={{ '--c': STAT[d.s].hex }}>{d.t}<b>+{d.xp}</b></span>)}
+              </span>
+            ))}
+          </div>
         ))}
       </div>
     </section>
@@ -87,43 +112,41 @@ export function StatScene() {
 }
 
 // ---------- Три шага: карточки накрывают друг друга при прокрутке ----------
-function WriteDeed() {
-  const [text, setText] = useState('Пробежка 5 км');
-  const [manual, setManual] = useState(null);
-  const guess = guessDeed(text);
-  const stat = manual || guess.stat || 'success';
+// Шаги связаны: дело, записанное в первом, отмечаешь во втором, и опыт идёт в его характеристику.
+const START = { health: 34, strength: 22, mind: 41, success: 18 };
+
+function WriteDeed({ text, setText, stat, setStat, guess }) {
   return (
     <div className="lp-step-demo">
       <label className="sr-only" htmlFor="deed-in">Твоё дело</label>
       <input id="deed-in" className="k-glass lp-input selectable" value={text} maxLength={40} autoComplete="off" spellCheck="false"
-        placeholder="Например, прогулка" onChange={(e) => { setText(e.target.value); setManual(null); gainXp('write', 20, 'Записал дело'); }} />
+        placeholder="Например, прогулка" onChange={(e) => { setText(e.target.value); setStat(null); gainXp('write', 20, 'Записал дело'); }} />
       <div className="lp-pick" role="group" aria-label="Что качает дело">
         {STAT_IDS.map((id) => (
           <button key={id} type="button" className={`k-glass lp-pick-btn ${stat === id ? 'is-on' : ''}`} aria-pressed={stat === id}
-            style={{ '--c': STAT[id].hex }} onClick={() => setManual(id)}>
+            style={{ '--c': STAT[id].hex }} onClick={() => setStat(id)}>
             {STAT[id].icon} {STAT[id].label}
           </button>
         ))}
       </div>
       <TaskRow emoji={STAT[stat].icon} title={text.trim() || 'Новое дело'} xp={guess.xp} />
-      <p className="lp-small">{SIZES[guess.size].label} · +{guess.xp} XP в {STAT[stat].label}</p>
+      <p className="lp-small">{SIZES[guess.size].label} · +{guess.xp} XP в {STAT[stat].label} · ниже отметь его</p>
     </div>
   );
 }
 
-function CheckDeed() {
+function CheckDeed({ title, stat, xp }) {
   const [done, setDone] = useState(false);
-  const [vals, setVals] = useState({ health: 34, strength: 22, mind: 41, success: 18 });
   const toggle = () => {
-    setDone((d) => !d);
     if (!done) gainXp('check', 40, 'Отметил дело');
-    setVals((v) => ({ ...v, strength: done ? 22 : 42 }));
+    setDone(!done);
   };
+  const vals = done ? { ...START, [stat]: Math.min(100, START[stat] + xp) } : START;
   return (
     <div className="lp-step-demo">
-      <TaskRow emoji="🏋️" title="Тренировка в зале" xp={40} done={done} onToggle={toggle} />
-      <div className={`lp-toast-slot ${done ? 'is-on' : ''}`} aria-live="polite">{done && <XpToast xp={40} stat="strength" />}</div>
-      <div className="k-glass lp-mini-stats"><StatList values={vals} active={done ? 'strength' : null} title="" /></div>
+      <TaskRow emoji={STAT[stat].icon} title={title} xp={xp} done={done} onToggle={toggle} />
+      <div className={`lp-toast-slot ${done ? 'is-on' : ''}`} aria-live="polite">{done && <XpToast xp={xp} stat={stat} />}</div>
+      <div className="k-glass lp-mini-stats"><StatList values={vals} active={done ? stat : null} title="" /></div>
       <p className="lp-small">{done ? 'Готово. Нажми ещё раз, чтобы снять отметку.' : 'Нажми на кружок слева, чтобы отметить.'}</p>
     </div>
   );
@@ -143,26 +166,36 @@ function LevelUp() {
   );
 }
 
-const STEPS = [
-  { n: 1, title: 'Запиши дело', text: 'Пиши как привык и выбери, что оно качает. Маленькое дело стоит 10 XP, обычное 20, большое 40.', demo: <WriteDeed /> },
-  { n: 2, title: 'Отметь и получи опыт', text: 'Одно касание, и опыт уже в уровне и в нужной характеристике. Сразу видно, что день прошёл не зря.', demo: <CheckDeed /> },
-  { n: 3, title: 'Расти в уровне', text: 'Каждый новый уровень со 2-го по 14-й открывает нового героя. А серия дней держит темп.', demo: <LevelUp /> },
+const STEP_TEXT = [
+  { title: 'Запиши дело', text: 'Пиши как привык и выбери, что оно качает. Маленькое дело стоит 10 XP, обычное 20, большое 40.' },
+  { title: 'Отметь и получи опыт', text: 'Одно касание, и опыт уже в уровне и в нужной характеристике. Сразу видно, что день прошёл не зря.' },
+  { title: 'Расти в уровне', text: 'Каждый новый уровень со 2-го по 14-й открывает нового героя. А серия дней держит темп.' },
 ];
 
 export function Steps() {
+  const [text, setText] = useState('Пробежка 5 км');
+  const [manual, setManual] = useState(null);
+  const guess = guessDeed(text);
+  const stat = manual || guess.stat || 'success';
+  const title = text.trim() || 'Новое дело';
+  const demos = [
+    <WriteDeed key="w" text={text} setText={setText} stat={stat} setStat={setManual} guess={guess} />,
+    <CheckDeed key="c" title={title} stat={stat} xp={guess.xp} />,
+    <LevelUp key="l" />,
+  ];
   return (
     <section id="steps" className="lp-steps" data-mood="steps" aria-labelledby="steps-h">
       <h2 id="steps-h" className="lp-h2 lp-center" data-r><Split text="Три шага, и ты уже растёшь" /></h2>
       <div className="lp-stack">
-        {STEPS.map(({ n, title, text, demo }) => (
-          <article key={n} className="k-window lp-card" style={{ '--i': n - 1 }}>
+        {STEP_TEXT.map(({ title: h, text: t }, i) => (
+          <article key={h} className="k-window lp-card" data-card style={{ '--i': i }}>
             <span className="k-dots" aria-hidden="true"><i /><i /><i /></span>
             <div className="lp-card-copy">
-              <span className="lp-card-n">{n}</span>
-              <h3 className="lp-h3">{title}</h3>
-              <p>{text}</p>
+              <span className="lp-card-n">{i + 1}</span>
+              <h3 className="lp-h3">{h}</h3>
+              <p>{t}</p>
             </div>
-            {demo}
+            {demos[i]}
           </article>
         ))}
       </div>
@@ -187,8 +220,11 @@ export function Heroes() {
                 <b>С первого дня</b>
               </li>
             ))}
-            {REWARD_AVATARS.map((a) => (
-              <li key={a.src} className="k-glass lp-hero-card">
+            {REWARD_AVATARS.map((a, i) => (
+              <li key={a.src} className="k-glass lp-hero-card" style={{ '--k': ((i + 1) / (REWARD_AVATARS.length + 1)).toFixed(3) }}>
+                <span className="lp-lock" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="5" y="11" width="14" height="10" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                </span>
                 <img src={a.src} alt="" loading="lazy" draggable="false" />
                 <b>{a.name}</b><small>ур. {a.level}</small>
               </li>
