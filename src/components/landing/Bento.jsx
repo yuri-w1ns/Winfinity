@@ -1,6 +1,6 @@
 import Mascot from '../onboarding/Mascot';
 import { useTick } from './motion';
-import { FocusRing, StreakDays } from './kit';
+import { FocusRing, StreakDays, Split } from './kit';
 import { IconCheck } from '../Icons';
 
 // Возможности сеткой из стеклянных плиток разного размера (бенто-сетка Givingli / Pixlspace на Awwwards).
@@ -53,8 +53,8 @@ export default function Bento() {
   const total = 25 * 60;
   const left = total - ((7 * 60 + 12 + tick) % total);
   return (
-    <section id="features" className="lp-bento" aria-labelledby="bento-h">
-      <h2 id="bento-h" className="lp-h2 lp-center" data-r>Всё, чтобы не сдуться через неделю</h2>
+    <section id="features" className="lp-bento" data-mood="features" aria-labelledby="bento-h">
+      <h2 id="bento-h" className="lp-h2 lp-center" data-r><Split text="Всё, чтобы не сдуться через неделю" /></h2>
       <div className="lp-grid">
         <Tile area="focus" title="Фокус-таймер" text="25 минут работы, 5 отдыха. Каждые 25 минут фокуса дают 5 XP." d={0}>
           <FocusRing left={left} size={210} />

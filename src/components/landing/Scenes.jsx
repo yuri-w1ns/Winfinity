@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { guessDeed, SIZES, STAT_IDS } from '../../lib/deedGuess';
 import { REWARD_AVATARS } from '../../data/avatars';
-import { useSceneStep, useTick, reducedMotion } from './motion';
+import { useSceneStep, useTick, reducedMotion, gainXp } from './motion';
 import { STATS } from '../../data/stats';
-import { AvatarLevel, StatList, TaskRow, XpToast, Achievement, StreakDays } from './kit';
+import { AvatarLevel, StatList, TaskRow, XpToast, Achievement, StreakDays, Split } from './kit';
 import { STAT, STAT_ICON } from './data';
 
 // ---------- Цифры (счётчики прокручиваются, когда полоса появилась) ----------
@@ -28,8 +28,8 @@ function Roll({ n }) {
 
 export function Facts() {
   return (
-    <section className="lp-facts" aria-label="Winfinity в цифрах">
-      <div className="k-glass lp-facts-bar" data-r>
+    <section className="lp-facts" data-mood="hero" aria-label="Winfinity в цифрах">
+      <div className="k-glass lp-facts-bar" data-r="clip">
         {FACTS.map((f) => (
           <p key={f.cap} className="lp-fact"><span className="sr-only">{f.n}</span><Roll n={f.n} /><small>{f.cap}</small></p>
         ))}
@@ -58,11 +58,11 @@ export function StatScene() {
   const Icon = STAT_ICON[active];
 
   return (
-    <section id="stats" ref={ref} className="lp-scene lp-stats" data-scene aria-labelledby="stats-h">
+    <section id="stats" ref={ref} className="lp-scene lp-stats" data-scene data-mood={`stat-${active}`} aria-labelledby="stats-h">
       <div className="lp-stick">
         <div className="lp-stats-in">
           <div className="lp-stats-copy">
-            <h2 id="stats-h" className="lp-h2">Каждое дело качает одну из четырёх сторон жизни</h2>
+            <h2 id="stats-h" className="lp-h2" data-r><Split text="Каждое дело качает одну из четырёх сторон жизни" /></h2>
             <ol className="lp-stats-tabs">
               {STATS.map((s) => (
                 <li key={s.id} className={s.id === active ? 'is-on' : ''} style={{ '--c': s.hex }}>{s.label}</li>
@@ -96,7 +96,7 @@ function WriteDeed() {
     <div className="lp-step-demo">
       <label className="sr-only" htmlFor="deed-in">Твоё дело</label>
       <input id="deed-in" className="k-glass lp-input selectable" value={text} maxLength={40} autoComplete="off" spellCheck="false"
-        placeholder="Например, прогулка" onChange={(e) => { setText(e.target.value); setManual(null); }} />
+        placeholder="Например, прогулка" onChange={(e) => { setText(e.target.value); setManual(null); gainXp('write', 20, 'Записал дело'); }} />
       <div className="lp-pick" role="group" aria-label="Что качает дело">
         {STAT_IDS.map((id) => (
           <button key={id} type="button" className={`k-glass lp-pick-btn ${stat === id ? 'is-on' : ''}`} aria-pressed={stat === id}
@@ -116,6 +116,7 @@ function CheckDeed() {
   const [vals, setVals] = useState({ health: 34, strength: 22, mind: 41, success: 18 });
   const toggle = () => {
     setDone((d) => !d);
+    if (!done) gainXp('check', 40, 'Отметил дело');
     setVals((v) => ({ ...v, strength: done ? 22 : 42 }));
   };
   return (
@@ -150,8 +151,8 @@ const STEPS = [
 
 export function Steps() {
   return (
-    <section id="steps" className="lp-steps" aria-labelledby="steps-h">
-      <h2 id="steps-h" className="lp-h2 lp-center" data-r>Три шага, и ты уже растёшь</h2>
+    <section id="steps" className="lp-steps" data-mood="steps" aria-labelledby="steps-h">
+      <h2 id="steps-h" className="lp-h2 lp-center" data-r><Split text="Три шага, и ты уже растёшь" /></h2>
       <div className="lp-stack">
         {STEPS.map(({ n, title, text, demo }) => (
           <article key={n} className="k-window lp-card" style={{ '--i': n - 1 }}>
@@ -172,10 +173,10 @@ export function Steps() {
 // ---------- Герои: лента едет вбок, пока крутишь вниз ----------
 export function Heroes() {
   return (
-    <section id="heroes" className="lp-scene lp-heroes" data-scene aria-labelledby="heroes-h">
+    <section id="heroes" className="lp-scene lp-heroes" data-scene data-mood="heroes" aria-labelledby="heroes-h">
       <div className="lp-stick">
         <div className="k-glass lp-heroes-head">
-          <h2 id="heroes-h" className="lp-h2">Новый уровень, новый герой</h2>
+          <h2 id="heroes-h" className="lp-h2" data-r><Split text="Новый уровень, новый герой" /></h2>
           <p className="lp-lead">Три героя есть с первого дня. Ещё тринадцать открываются по одному на каждом уровне.</p>
         </div>
         <div className="lp-track-wrap">
