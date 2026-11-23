@@ -16,24 +16,15 @@ export function gainXp(id, xp, label) {
 export const resetXp = () => gained.clear();
 const SECTION_XP = { stat: 'Стороны жизни', steps: 'Три шага', pocket: 'Телефон', features: 'Возможности', heroes: 'Герои', looks: 'Темы', cta: 'Финиш' };
 
-// Какие обои приложения стоят под каждой секцией: a, b, c — три слоя фона (см. .lp-wall в CSS).
-const WALL = { hero: 'a', stat: 'b', steps: 'b', pocket: 'c', features: 'c', heroes: 'a', looks: 'a', cta: 'a' };
-
-// Секция, которая сейчас под серединой экрана, задаёт настроение фона.
-function syncMood(root, moods, vh) {
+// Секция под серединой экрана: дошёл до неё — получил опыт за страницу.
+function syncMood(moods, vh) {
   const mid = vh * 0.5;
   const cur = moods.find((el) => {
     const r = el.getBoundingClientRect();
     return r.top <= mid && r.bottom > mid;
   });
-  if (!cur) return;
-  const mood = cur.dataset.mood;
-  if (root.dataset.mood !== mood) {
-    root.dataset.mood = mood;
-    const kind = mood.split('-')[0];
-    root.dataset.wall = WALL[kind] || 'a';
-    if (SECTION_XP[kind]) gainXp(`sec-${kind}`, 10, SECTION_XP[kind]);
-  }
+  const kind = cur?.dataset.mood.split('-')[0];
+  if (SECTION_XP[kind]) gainXp(`sec-${kind}`, 10, SECTION_XP[kind]);
 }
 
 // Движение лендинга без библиотек. Пишем CSS-переменные напрямую, React не перерисовывается.
@@ -41,7 +32,7 @@ function syncMood(root, moods, vh) {
 //  [data-progress] — обычный блок: --p от 0 до 1, пока он проходит через экран;
 //  [data-r]        — получает .is-in, когда показался (появление частей секций);
 //  [data-hero]     — --mx/--my от курсора над хиро (плавающие карточки сдвигаются за мышью);
-//  [data-mood]     — секция под серединой экрана задаёт фону цвет настроения и обои (data-mood/data-wall на корне).
+//  [data-mood]     — у секции свой фон (CSS); дошёл до секции — получил опыт за страницу.
 export function useLandingMotion(rootRef) {
   useEffect(() => {
     const root = rootRef.current;
@@ -64,25 +55,38 @@ export function useLandingMotion(rootRef) {
 
     const scenes = [...root.querySelectorAll('[data-scene]')];
     const passes = [...root.querySelectorAll('[data-progress]')];
-    const moods = [...root.querySelectorAll('[data-mood]')].filter((el) => el !== root);
-    // Сцена характеристик меняет своё настроение сама (data-mood зависит от шага): ловим это без прокрутки.
-    const mo = 'MutationObserver' in window ? new MutationObserver(() => syncMood(root, moods, window.innerHeight)) : null;
-    moods.forEach((el) => mo?.observe(el, { attributes: true, attributeFilter: ['data-mood'] }));
+    const moods = [...root.querySelectorAll('[data-mood]')];
     if (still) {
       // Без движения: липкие сцены показываем в конечном виде, они раскладываются обычным потоком.
       [...scenes, ...passes].forEach((el) => el.style.setProperty('--p', '1'));
-      const onStill = () => syncMood(root, moods, window.innerHeight);
+      const onStill = () => syncMood(moods, window.innerHeight);
       document.addEventListener('scroll', onStill, { passive: true, capture: true });
-      return () => { io?.disconnect(); mo?.disconnect(); document.removeEventListener('scroll', onStill, { capture: true }); };
+      return () => { io?.disconnect(); document.removeEventListener('scroll', onStill, { capture: true }); };
     }
+
+    // Карточки шагов: следующая наезжает — предыдущая уходит вглубь (--cover 0..1).
+    const cards = [...root.querySelectorAll('[data-card]')];
+    // Скорость прокрутки наклоняет бегущие строки (--skew), а остановился — они выпрямляются.
+    let lastY = window.scrollY;
+    let calm = 0;
 
     let raf = 0;
     const update = () => {
       raf = 0;
       const vh = window.innerHeight;
-      const max = Math.max(1, document.documentElement.scrollHeight - vh);
-      root.style.setProperty('--gp', clamp01(window.scrollY / max).toFixed(4));
-      syncMood(root, moods, vh);
+      const dy = window.scrollY - lastY;
+      lastY = window.scrollY;
+      root.style.setProperty('--skew', `${Math.max(-10, Math.min(10, dy * -0.25)).toFixed(2)}deg`);
+      clearTimeout(calm);
+      calm = setTimeout(() => root.style.setProperty('--skew', '0deg'), 140);
+      cards.forEach((el, i) => {
+        const next = cards[i + 1];
+        if (!next) return;
+        const a = el.getBoundingClientRect();
+        const b = next.getBoundingClientRect();
+        el.style.setProperty('--cover', clamp01(1 - (b.top - a.top) / Math.max(1, a.height)).toFixed(3));
+      });
+      syncMood(moods, vh);
       scenes.forEach((el) => {
         const r = el.getBoundingClientRect();
         if (r.bottom < -vh || r.top > vh * 2) return;
@@ -110,8 +114,8 @@ export function useLandingMotion(rootRef) {
     window.addEventListener('resize', onScroll);
     return () => {
       io?.disconnect();
-      mo?.disconnect();
       cancelAnimationFrame(raf);
+      clearTimeout(calm);
       document.removeEventListener('scroll', onScroll, { capture: true });
       window.removeEventListener('resize', onScroll);
       hero?.removeEventListener('pointermove', onPointer);

@@ -63,11 +63,8 @@ export default function Landing({ onSignup, onSignin, onDemo }) {
   const keepLook = () => { setStyle(look.style); setTheme(look.theme); setAccent(look.accent); };
 
   return (
-    <div ref={root} className="lp neu-skip selectable" data-mood="hero" data-wall="a" data-s={look.style} data-t={look.theme} data-a={look.accent}>
-      <div className="lp-bg" aria-hidden="true">
-        <i className="lp-wall lp-wall--a" /><i className="lp-wall lp-wall--b" /><i className="lp-wall lp-wall--c" />
-        <i className="lp-mood" /><i className="lp-grain" />
-      </div>
+    <div ref={root} className="lp neu-skip selectable" data-s={look.style} data-t={look.theme} data-a={look.accent}>
+      <i className="lp-grain" aria-hidden="true" />
 
       <nav className="k-glass lp-nav" aria-label="Главное меню">
         <a href="/welcome" className="lp-mark" aria-label="Winfinity, на главную">
