@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { AvatarLevel, TaskRow, Notch } from './kit';
+import { AvatarLevel, TaskRow, Notch, Split } from './kit';
+import { gainXp } from './motion';
 
 // Темы: переключатели перекрашивают ВСЮ страницу, новая тема раскрывается кругом от кнопки
 // (переключатель темы thirtysixstudio и «стекло в светлой и тёмной теме» Henning Tillmann на Awwwards).
@@ -26,14 +27,14 @@ function Mini() {
 
 export default function Looks({ look, onChange, onKeep }) {
   const [saved, setSaved] = useState(false);
-  const pick = (patch, e) => { setSaved(false); onChange(patch, e); };
+  const pick = (patch, e) => { setSaved(false); onChange(patch, e); gainXp(`look-${Object.keys(patch)[0]}`, 10, 'Сменил вид'); };
   return (
-    <section id="looks" className="lp-looks" aria-labelledby="looks-h">
+    <section id="looks" className="lp-looks" data-mood="looks" aria-labelledby="looks-h">
       <div className="k-window lp-looks-in">
         <span className="k-dots" aria-hidden="true"><i /><i /><i /></span>
         <div className="lp-looks-copy">
-          <h2 id="looks-h" className="lp-h2" data-r>Оформи под себя</h2>
-          <p className="lp-lead" data-r style={{ '--d': 1 }}>Восемь сочетаний стиля, темы и акцента. Нажимай: вся эта страница сейчас перекрасится, как перекрасится приложение.</p>
+          <h2 id="looks-h" className="lp-h2" data-r><Split text="Оформи под себя" /></h2>
+          <p className="lp-lead" data-r="blur" style={{ '--d': 1 }}>Восемь сочетаний стиля, темы и акцента. Нажимай: вся эта страница сейчас перекрасится, как перекрасится приложение.</p>
           <div className="lp-dock" data-r style={{ '--d': 2 }}>
             {GROUPS.map((g) => (
               <div key={g.key} className="lp-dock-row" role="group" aria-label={g.label}>

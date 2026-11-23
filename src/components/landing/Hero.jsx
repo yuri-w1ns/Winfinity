@@ -15,7 +15,7 @@ export default function Hero({ onSignup, onDemo }) {
   const { last } = demoState(step);
 
   return (
-    <header className="lp-hero" data-hero>
+    <header className="lp-hero" data-hero data-mood="hero">
       <div className="lp-hero-scene" data-scene>
         <div className="lp-hero-stick">
           <div className="lp-hero-copy">
