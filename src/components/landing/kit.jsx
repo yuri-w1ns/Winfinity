@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { STATS } from '../../data/stats';
 import { STAT, STAT_ICON, DEMO_TASKS, demoState } from './data';
 import { IconCheck, IconFlame, IconSnowflake, IconSearch, IconPlus, IconHome, IconTimer, IconCalendar, IconChat, IconChart, IconIdeas, IconFriends, IconSettings, IconAchievements } from '../Icons';
@@ -121,6 +121,13 @@ export function FocusRing({ left, total = 25 * 60, size = 200 }) {
   );
 }
 
+// Заголовок по словам: каждое слово выезжает из-под маски, когда заголовок показался.
+export function Split({ text }) {
+  return text.split(' ').map((w, i) => (
+    <Fragment key={i}>{i > 0 && ' '}<span className="lp-w"><span style={{ '--i': i }}>{w}</span></span></Fragment>
+  ));
+}
+
 // Шапка-«вырез» с логотипом, как в окне приложения.
 export function Notch({ children = 'Главная' }) {
   return (
@@ -133,10 +140,23 @@ export function Notch({ children = 'Главная' }) {
 const NAV = [IconHome, IconTimer, IconChart, IconChat, IconCalendar, IconIdeas, IconAchievements, IconFriends, IconSettings];
 
 // Окно приложения целиком, как на компьютере: сайдбар с героем, задачи, поиск и кнопка «+».
+// Опыт с только что отмеченной задачи летит дугой в кольцо уровня (координаты в размерах дизайна 1100×660).
+const FLY_TO = { x: 126, y: 117 };
+
 export function AppWindow({ step = 0 }) {
-  const { done, values, level, progress } = demoState(step);
+  const { done, values, level, progress, last } = demoState(step);
+  const fresh = last && step <= DEMO_TASKS.length;
+  const lvlUp = step === 3;
   return (
     <div className="k-window" aria-label="Окно приложения Winfinity">
+      {fresh && (
+        <span key={`fly${step}`} className="k-fly" aria-hidden="true"
+          style={{ '--sx': '960px', '--sy': `${249 + (done - 1) * 70}px`, '--ex': `${FLY_TO.x}px`, '--ey': `${FLY_TO.y}px`, '--c': STAT[last.stat].hex }}>
+          +{last.xp} XP
+        </span>
+      )}
+      {fresh && <span key={`ping${step}`} className="k-ping" aria-hidden="true" />}
+      {lvlUp && <span key="lvl" className="k-lvlup" aria-hidden="true">Уровень 2!</span>}
       <span className="k-dots" aria-hidden="true"><i /><i /><i /></span>
       <Notch />
       <aside className="k-side">

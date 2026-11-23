@@ -6,13 +6,26 @@ import { Facts, StatScene, Steps, Heroes } from './landing/Scenes';
 import Pocket from './landing/Pocket';
 import Bento from './landing/Bento';
 import Looks from './landing/Looks';
-import { useLandingMotion, reducedMotion } from './landing/motion';
+import { Split } from './landing/kit';
+import { useLandingMotion, reducedMotion, gainXp } from './landing/motion';
+import PageXp from './landing/PageXp';
 import { applyAccent, applyStyle, applyTheme, getAccent, getStyle, getTheme, resolveTheme, setAccent, setStyle, setTheme } from '../lib/appearance';
 import './landing/landing.css';
 
 // Приветственная страница до входа. Она сделана из того же материала, что и приложение:
 // стеклянные окна на мраморе (или неоморфизм), бирюзовый акцент, шрифт Onest.
 // Все картинки на странице — живые кусочки интерфейса, а не скриншоты.
+
+const SunIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="4.5" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+  </svg>
+);
+const MoonIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+    <path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a7 7 0 0 0 10.7 10.7Z" />
+  </svg>
+);
 
 const readLook = () => ({ style: getStyle(), theme: resolveTheme(getTheme()), accent: getAccent() });
 
@@ -50,8 +63,11 @@ export default function Landing({ onSignup, onSignin, onDemo }) {
   const keepLook = () => { setStyle(look.style); setTheme(look.theme); setAccent(look.accent); };
 
   return (
-    <div ref={root} className="lp neu-skip selectable" data-s={look.style} data-t={look.theme} data-a={look.accent}>
-      <div className="lp-bg" aria-hidden="true" />
+    <div ref={root} className="lp neu-skip selectable" data-mood="hero" data-wall="a" data-s={look.style} data-t={look.theme} data-a={look.accent}>
+      <div className="lp-bg" aria-hidden="true">
+        <i className="lp-wall lp-wall--a" /><i className="lp-wall lp-wall--b" /><i className="lp-wall lp-wall--c" />
+        <i className="lp-mood" /><i className="lp-grain" />
+      </div>
 
       <nav className="k-glass lp-nav" aria-label="Главное меню">
         <a href="/welcome" className="lp-mark" aria-label="Winfinity, на главную">
@@ -62,9 +78,10 @@ export default function Landing({ onSignup, onSignin, onDemo }) {
           <a href="#features">Возможности</a>
           <a href="#looks">Темы</a>
         </span>
+        <PageXp onSignup={onSignup} />
         <button type="button" className="lp-mode" aria-label={look.theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему'}
-          onClick={(e) => changeLook({ theme: look.theme === 'dark' ? 'light' : 'dark' }, e)}>
-          {look.theme === 'dark' ? '☀️' : '🌙'}
+          onClick={(e) => { changeLook({ theme: look.theme === 'dark' ? 'light' : 'dark' }, e); gainXp('look-theme', 10, 'Сменил тему'); }}>
+          {look.theme === 'dark' ? <SunIcon /> : <MoonIcon />}
         </button>
         <button type="button" className="lp-signin" onClick={onSignin}>Войти</button>
       </nav>
@@ -80,11 +97,11 @@ export default function Landing({ onSignup, onSignin, onDemo }) {
         <Heroes />
         <Looks look={look} onChange={changeLook} onKeep={keepLook} />
 
-        <section className="lp-cta" aria-labelledby="cta-h">
-          <div className="k-window lp-cta-in" data-r>
+        <section className="lp-cta" data-mood="cta" aria-labelledby="cta-h">
+          <div className="k-window lp-cta-in" data-r="rise">
             <span className="k-dots" aria-hidden="true"><i /><i /><i /></span>
             <Mascot mood="hi" className="lp-cta-gir" />
-            <h2 id="cta-h" className="lp-h2">Первый уровень уже сегодня</h2>
+            <h2 id="cta-h" className="lp-h2"><Split text="Первый уровень уже сегодня" /></h2>
             <p className="lp-lead">Регистрация занимает минуту. Гир, твой проводник, покажет, что к чему.</p>
             <div className="lp-actions lp-actions--center">
               <button type="button" className="lp-btn" onClick={onSignup}>Создать аккаунт</button>

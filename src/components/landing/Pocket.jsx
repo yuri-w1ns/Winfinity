@@ -1,4 +1,4 @@
-import { PhoneApp, Achievement, XpToast, StreakDays, QuestBar, Fit } from './kit';
+import { PhoneApp, Achievement, XpToast, StreakDays, QuestBar, Fit, Split } from './kit';
 import { useTick, reducedMotion } from './motion';
 
 // Телефон в квадрате, а интерфейс вылезает за его рамки (приём с neoleaf.bytetown.agency).
@@ -15,11 +15,11 @@ export default function Pocket() {
   const tick = useTick(1700);
   const step = reducedMotion() ? 2 : tick % 6;
   return (
-    <section id="pocket" className="lp-pocket" aria-labelledby="pocket-h">
+    <section id="pocket" className="lp-pocket" data-mood="pocket" aria-labelledby="pocket-h">
       <div className="k-glass lp-pocket-copy">
-        <h2 id="pocket-h" className="lp-h2" data-r>Весь рост в кармане</h2>
-        <p className="lp-lead" data-r style={{ '--d': 1 }}>Winfinity ставится на телефон как приложение: своя иконка на экране, без строки браузера. Отметил дело в метро, и уровень уже вырос.</p>
-        <ul className="lp-ticks" data-r style={{ '--d': 2 }}>
+        <h2 id="pocket-h" className="lp-h2" data-r><Split text="Весь рост в кармане" /></h2>
+        <p className="lp-lead" data-r="blur" style={{ '--d': 1 }}>Winfinity ставится на телефон как приложение: своя иконка на экране, без строки браузера. Отметил дело в метро, и уровень уже вырос.</p>
+        <ul className="lp-ticks" data-r="list" style={{ '--d': 2 }}>
           <li>Задачи, привычки и большие цели</li>
           <li>Напоминания, чтобы не забыть про серию</li>
           <li>Прогресс общий для телефона и компьютера</li>
