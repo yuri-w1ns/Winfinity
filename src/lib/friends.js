@@ -21,6 +21,10 @@ export const inviteLink = (code, origin = window.location.origin) => `${origin}/
 export function rememberPendingCode(code) {
   try { if (code) localStorage.setItem(PENDING_KEY, code); } catch { /* приватный режим */ }
 }
+// Есть ли код, который ждёт добавления (не забирая его).
+export function hasPendingCode() {
+  try { return Boolean(localStorage.getItem(PENDING_KEY)); } catch { return false; }
+}
 export function takePendingCode() {
   try {
     const code = localStorage.getItem(PENDING_KEY);
@@ -45,21 +49,32 @@ const ERRORS = {
   bad_name: 'Название отряда: от 1 до 30 символов.',
   no_invite: 'Это приглашение уже неактуально.',
   not_in_squad: 'Сначала создай отряд.',
+  too_many_attempts: 'Слишком много попыток. Подожди немного и попробуй снова.',
+  bad_item: 'Задача испытания не найдена. Попробуй принять его ещё раз.',
 };
 export function friendError(error) {
   const msg = String(error?.message || error || '');
   const key = Object.keys(ERRORS).find((k) => msg.includes(k));
   if (key) return ERRORS[key];
-  if (/squad/i.test(msg)) return 'Отряды ещё не включены в базе: нужно выполнить supabase/squads.sql.';
-  if (/challenge/i.test(msg)) return 'Испытания ещё не включены в базе: нужно выполнить supabase/challenges.sql.';
-  if (/start_duel|duels/i.test(msg)) return 'Дуэли ещё не включены в базе: нужно выполнить supabase/duels.sql.';
-  if (/send_cheer|take_cheers/i.test(msg)) return 'Огоньки ещё не включены в базе: нужно выполнить supabase/cheers.sql.';
-  if (/function .* does not exist|friends_overview|add_friend/i.test(msg)) return 'Друзья ещё не включены в базе: нужно выполнить supabase/friends.sql.';
+  // Функции нет в базе (миграция не применена): человеку незачем видеть имена SQL-файлов.
+  if (/does not exist|could not find the function|schema cache/i.test(msg)) {
+    console.error('Функция друзей не найдена в базе:', msg);
+    return 'Эта функция сейчас недоступна. Попробуй позже.';
+  }
   return 'Не получилось. Проверь интернет и попробуй ещё раз.';
 }
 
 export async function addFriend(code) {
   const { data, error } = await supabase.rpc('add_friend', { code });
+  if (error) throw error;
+  // Неверный код база возвращает ответом, а не ошибкой: так попытка засчитывается в лимит.
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
+// Новый код друга: старый код и старые ссылки перестают работать.
+export async function resetFriendCode() {
+  const { data, error } = await supabase.rpc('reset_friend_code');
   if (error) throw error;
   return data;
 }

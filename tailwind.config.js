@@ -26,7 +26,7 @@ const DARK_GRAY = {
 const GRAY_SHADES = Object.keys(DARK_GRAY).map(Number);
 
 // Цветные семейства: пастельные подложки темнеют, тёмный текст светлеет.
-const TINT_FAMILIES = ['purple', 'red', 'rose', 'pink', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue'];
+const TINT_FAMILIES = ['purple', 'indigo', 'red', 'rose', 'pink', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue'];
 const TINT_SHADES = [50, 100, 200, 300, 600, 700, 800, 900, 950];
 const darkTint = (family, shade) => {
   const c = (s) => hexToRgb(defaultColors[family][s]);

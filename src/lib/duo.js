@@ -4,7 +4,7 @@ import { completionForQuest } from './completions';
 import { localDay } from './gameRules';
 
 // Парный квест дня: напарники выбрали друг друга, каждый закрывает DUO_TARGET дел.
-// Сделали оба — по DUO_BONUS_XP. Бонус проверяет база (supabase/duo.sql).
+// Сделали оба — по DUO_BONUS_XP. Бонус проверяет база (supabase/schema.sql).
 export const DUO_TARGET = 3;
 export const DUO_BONUS_XP = 30;
 

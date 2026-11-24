@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAppStore } from '../store/useAppStore';
 import Mascot, { MASCOT_NAME } from './onboarding/Mascot';
 import { readJSON, writeJSON } from '../lib/localStore';
@@ -14,6 +15,8 @@ export default function NotifyPrompt() {
   const ready = useAppStore((s) => !s.loading && Boolean(s.user) && s.onboarded === true);
   const hasTasks = useAppStore((s) => s.tasks.length + s.goals.length > 0);
   const [open, setOpen] = useState(false);
+  // Только на главной: в календаре и аналитике карточка закрывала формы и кнопки.
+  const onHome = useLocation().pathname === '/';
 
   useEffect(() => {
     if (!ready || !hasTasks || remindersEnabled()) return undefined;
@@ -26,7 +29,7 @@ export default function NotifyPrompt() {
     return () => clearTimeout(t);
   }, [ready, hasTasks]);
 
-  if (!open) return null;
+  if (!open || !onHome) return null;
 
   const later = () => {
     writeJSON(PROMPT_KEY, { dismissedAt: Date.now() });

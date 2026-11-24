@@ -4,6 +4,9 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store/useAppStore';
 import Mascot, { MASCOT_NAME } from './Mascot';
+import { useAuth } from '../../context/authContext';
+import { hasPendingCode } from '../../lib/friends';
+import { IconClose } from '../Icons';
 
 // Гид для новичка: несколько шагов поверх настоящего интерфейса.
 // Нужный элемент подсвечивается «прожектором», рядом карточка с Гиром.
@@ -78,6 +81,8 @@ const STEPS = [
     mood: 'happy',
     title: 'А это снова я',
     text: 'В чате я вижу твои задачи, опыт и настроение. Попроси задания на день или разбор недели, задания добавляются в список одной кнопкой.',
+    // В демо чат закрыт: не обещаем то, чего за карточкой нет.
+    guestText: 'С аккаунтом я отвечаю в чате: вижу твои задачи, опыт и настроение и подкидываю задания на день. Создать аккаунт можно в любой момент, всё сделанное в демо перенесётся.',
   },
   {
     route: '/ideas',
@@ -123,6 +128,10 @@ export default function OnboardingGuide() {
   const [nameDraft, setNameDraft] = useState(null); // null — ещё не трогали, показываем текущее имя
   const location = useLocation();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  // Откуда человек пришёл (например, по ссылке-приглашению /friends?code=…):
+  // гид водит по страницам, а в конце возвращает туда, а не на главную.
+  const returnTo = useRef(null);
   const [step, setStep] = useState(0);
   const [rect, setRect] = useState(null);
   const [cardSize, setCardSize] = useState({ w: 0, h: 0 });
@@ -134,6 +143,13 @@ export default function OnboardingGuide() {
   const stepRoute = current.route ?? '/';
   // onTasksPage — «гид на нужной странице»: шаг ждёт, пока она откроется.
   const onTasksPage = location.pathname === stepRoute;
+
+  // Запоминаем адрес до первого перехода гида (эффекты идут по порядку).
+  useEffect(() => {
+    if (!show || returnTo.current !== null) return;
+    const here = location.pathname + location.search;
+    returnTo.current = here !== '/' ? here : hasPendingCode() ? '/friends' : '/';
+  }, [show, location]);
 
   // Каждый шаг на своей странице: гид сам переходит туда.
   useEffect(() => {
@@ -192,10 +208,12 @@ export default function OnboardingGuide() {
     if (show && !current.askName) nextRef.current?.focus();
   }, [show, step, current]);
 
-  const done = useCallback(() => {
+  const done = useCallback((to) => {
+    const target = to || returnTo.current || '/';
+    returnTo.current = null;
     finish();
     setStep(0);
-    navigate('/');
+    navigate(target);
   }, [finish, navigate]);
 
   const name = (nameDraft ?? userName ?? '').trim();
@@ -211,23 +229,25 @@ export default function OnboardingGuide() {
       if (e.key === 'Escape') done();
       // В поле имени стрелки двигают курсор, а не листают гид.
       if (e.target instanceof HTMLInputElement) return;
-      if (e.key === 'ArrowRight') setStep((s) => Math.min(s + 1, STEPS.length - 1));
+      // Вперёд — как кнопка «Дальше»: с её проверкой имени и сохранением.
+      // На последнем шаге стрелка ничего не создаёт.
+      if (e.key === 'ArrowRight' && !current.final) nextRef.current?.click();
       if (e.key === 'ArrowLeft') setStep((s) => Math.max(s - 1, 0));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [show, done]);
+  }, [show, done, current]);
 
   if (!show || !onTasksPage) return null;
 
   const startFirstTask = () => {
-    done();
+    done('/');
     // Открываем то же окно создания, что и кнопка «+».
     setTimeout(() => findTarget('add')?.click(), 0);
   };
 
   const cardStyle = placeCard(rect, cardSize, isMobile);
-  const text = fill(current.hintText?.[rect?.hint] ?? current.text);
+  const text = fill(current.hintText?.[rect?.hint] ?? (user?.isDemo && current.guestText) ?? current.text);
   // Шаг на другой странице: затемняем слабее, чтобы страницу было видно за карточкой.
   const pageStep = Boolean(current.route);
 
@@ -252,7 +272,12 @@ export default function OnboardingGuide() {
         className="absolute w-[min(360px,calc(100vw-32px))] p-5 rounded-3xl bg-white shadow-2xl border border-white transition-[top,left] duration-300 ease-out"
         style={cardStyle}
       >
-        <div className="flex items-start gap-3">
+        {/* Закрыть гид можно на любом шаге, не только на первом */}
+        <button type="button" onClick={() => done()} aria-label="Закрыть гид"
+          className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100">
+          <IconClose className="w-4 h-4" />
+        </button>
+        <div className="flex items-start gap-3 pr-6">
           <Mascot key={current.mood} mood={current.mood} className="w-16 h-16 flex-shrink-0" />
           <div className="min-w-0">
             <h3 id="guide-title" className="text-base font-bold text-gray-800">{fill(current.title)}</h3>
@@ -283,7 +308,7 @@ export default function OnboardingGuide() {
           </div>
           {current.final ? (
             <>
-              <button type="button" onClick={done} className="px-3 py-2 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-100">
+              <button type="button" onClick={() => done()} className="px-3 py-2 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-100">
                 Позже
               </button>
               <button
@@ -298,7 +323,7 @@ export default function OnboardingGuide() {
           ) : (
             <>
               {step === 0 ? (
-                <button type="button" onClick={done} className="px-3 py-2 rounded-xl text-sm font-medium text-gray-500 hover:bg-gray-100">
+                <button type="button" onClick={() => done()} className="px-3 py-2 rounded-xl text-sm font-medium text-gray-500 hover:bg-gray-100">
                   Пропустить
                 </button>
               ) : (

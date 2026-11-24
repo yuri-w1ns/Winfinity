@@ -34,15 +34,20 @@ export default function TaskList({
   onDeleteSubtask,
   onOpenArchive,
   onQuickAdd,
+  searching = false,
 }) {
   const activeItems = items.filter(item => !item.completed);
   const completedItems = items.filter(item => item.completed);
-  const completedToDisplay = completedItems.slice(0, 5); // 5 последних завершенных
+  // 5 последних завершённых; при поиске — все совпадения, иначе 6-е терялось.
+  const completedToDisplay = searching ? completedItems : completedItems.slice(0, 5);
   // Привычки в архив не попадают: завтра они снова активны.
-  const archivedCount = completedItems.filter(item => !item.repeatDays?.length).length;
+  const isArchivable = (item) => !item.repeatDays?.length;
+  const archivedCount = completedItems.filter(isArchivable).length;
+  // Кнопка архива нужна, только если часть завершённых не влезла в список выше.
+  const hiddenArchived = archivedCount - completedToDisplay.filter(isArchivable).length;
 
-  const emptyIcon = activeTab === 'goals' ? '🎯' : activeTab === 'tasks' ? '✅' : '📋';
-  const emptyLabel = activeTab === 'goals' ? 'Нет целей' : activeTab === 'tasks' ? 'Нет задач' : 'Нет планов';
+  const emptyIcon = activeTab === 'goals' ? '🎯' : '✅';
+  const emptyLabel = activeTab === 'goals' ? 'Нет целей' : 'Нет задач';
 
   // Данные ещё грузятся — показываем «скелет» карточек, а не «Нет задач»,
   // иначе после перезагрузки на секунду мелькает пустой экран.
@@ -154,7 +159,7 @@ export default function TaskList({
           ))}
 
           {/* Кнопка Архива */}
-          {archivedCount > 0 && (
+          {hiddenArchived > 0 && (
             <div className="flex justify-center pt-4">
               <button type="button"
                 onClick={onOpenArchive}

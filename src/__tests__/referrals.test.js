@@ -35,8 +35,10 @@ describe('referralBonuses', () => {
   });
 });
 
-describe('referrals.sql', () => {
-  const sql = readFileSync(new URL('../../supabase/referrals.sql', import.meta.url), 'utf8');
+describe('schema.sql: награда за приглашение', () => {
+  const schema = readFileSync(new URL('../../supabase/schema.sql', import.meta.url), 'utf8');
+  // Действует последняя версия check_completion в схеме.
+  const sql = schema.slice(schema.lastIndexOf('create or replace function public.check_completion()'));
   it('те же числа, что в клиенте', () => {
     expect(sql).toContain(`inviter_xp constant int := ${REFERRAL_INVITER_XP}`);
     expect(sql).toContain(`invitee_xp constant int := ${REFERRAL_INVITEE_XP}`);

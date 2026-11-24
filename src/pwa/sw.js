@@ -46,20 +46,21 @@ self.addEventListener('fetch', (event) => {
 
   // Файлы сборки с хешем в имени не меняются: из кеша, иначе из сети и в кеш.
   // Остальное (иконки, фоны) — из кеша сразу, а в фоне обновляем.
+  const immutable = url.pathname.startsWith('/assets/');
+  const fromNetwork = () => fetch(req).then((res) => {
+    if (res.ok) {
+      const copy = res.clone();
+      caches.open(CACHE).then((c) => c.put(req, copy));
+    }
+    return res;
+  });
   event.respondWith(
     caches.match(req).then((cached) => {
-      const network = fetch(req).then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
-        }
-        return res;
-      });
-      if (cached) {
-        if (!url.pathname.startsWith('/assets/')) network.catch(() => {});
-        return cached;
-      }
-      return network;
+      if (!cached) return fromNetwork();
+      // Хешированный файл из кеша не перекачиваем: он никогда не меняется.
+      // Остальное обновляем в фоне; без сети ошибку молча гасим.
+      if (!immutable) fromNetwork().catch(() => {});
+      return cached;
     }),
   );
 });

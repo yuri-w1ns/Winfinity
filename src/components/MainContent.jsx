@@ -144,19 +144,17 @@ export default function MainContent({
     e.stopPropagation();
 
     if (draggedItemId && draggedItemId !== targetItemId) {
-      const items = [...currentCollection.items];
-      const draggedIndex = items.findIndex(i => i.id === draggedItemId);
-      const targetIndex = items.findIndex(i => i.id === targetItemId);
-
-      if (draggedIndex !== -1 && targetIndex !== -1) {
-        const [removed] = items.splice(draggedIndex, 1);
-        items.splice(targetIndex, 0, removed);
-
-        const reordered = items.map((item, index) => ({
-          ...item,
-          order: index,
-        }));
-        currentCollection.setItems(reordered);
+      // Переставляем в том порядке, который человек видит на экране (sortedItems:
+      // невыполненные сверху), а не в «сыром» массиве — иначе карточка прыгала не туда.
+      const ids = sortedItems.map((i) => i.id);
+      const from = ids.indexOf(draggedItemId);
+      const to = ids.indexOf(targetItemId);
+      if (from !== -1 && to !== -1) {
+        ids.splice(to, 0, ids.splice(from, 1)[0]);
+        const orderById = new Map(ids.map((id, index) => [id, index]));
+        currentCollection.setItems((prev) => prev.map((item) => (
+          orderById.has(item.id) ? { ...item, order: orderById.get(item.id) } : item
+        )));
       }
     }
 
@@ -200,6 +198,7 @@ export default function MainContent({
 
           <TaskList
             items={filteredItems}
+            searching={Boolean(searchQuery.trim())}
             loading={dataLoading}
             activeTab={activeTab}
             draggedItemId={draggedItemId}
@@ -226,7 +225,7 @@ export default function MainContent({
       <TaskSearchBar
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        placeholder={`Поиск ${activeTab === 'goals' ? 'целей' : activeTab === 'tasks' ? 'задач' : 'планов'}...`}
+        placeholder={`Поиск ${activeTab === 'goals' ? 'целей' : 'задач'}...`}
         onOpenCreate={() => setIsCreateOpen(true)}
       />
 

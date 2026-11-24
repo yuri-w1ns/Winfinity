@@ -63,7 +63,10 @@ const RULES = [
     const idx = MONTHS.findIndex((name) => m[2].toLowerCase().startsWith(name.slice(0, 3)));
     return idx < 0 ? null : dayMonth(t, Number(m[1]), idx + 1);
   } },
-  { re: word('(\\d{1,2})[./](\\d{1,2})'), date: (t, m) => dayMonth(t, Number(m[1]), Number(m[2])) },
+  // Дата числом «20.12». Без предлога — только в конце фразы: иначе «выпить 1.5 литра»
+  // становилось 1 мая. Соседние цифры и точки («1.2.3», «2/3») датой не считаем.
+  { re: new RegExp(`(?<![${L}\\d.,/])(?:к|до|на)\\s+(\\d{1,2})\\.(\\d{1,2})(?![\\d.,/])`, 'iu'), date: (t, m) => dayMonth(t, Number(m[1]), Number(m[2])) },
+  { re: new RegExp(`(?<![${L}\\d.,/])(\\d{1,2})\\.(\\d{1,2})(?=\\s*[!?;)]?\\s*$)`, 'u'), date: (t, m) => dayMonth(t, Number(m[1]), Number(m[2])) },
 ];
 
 // → { dueDate, repeatDays, title, phrase } или null, если ничего не нашли.

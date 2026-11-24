@@ -32,6 +32,29 @@ const initial = {
   itemId: null,       // задача, над которой идёт фокус (необязательно)
 };
 
+// Состояние из localStorage могло испортиться (ручная правка, старая версия):
+// всё невалидное заменяем начальными значениями, иначе на экране был NaN:NaN.
+export function sanitizePomodoro(saved) {
+  const s = saved && typeof saved === 'object' ? saved : {};
+  const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const phase = s.phase === 'break' ? 'break' : 'work';
+  let status = ['idle', 'running', 'paused'].includes(s.status) ? s.status : 'idle';
+  const endsAt = num(s.endsAt);
+  const remainingMs = num(s.remainingMs);
+  if (status === 'running' && endsAt === null) status = 'idle';
+  if (status === 'paused' && (remainingMs === null || remainingMs < 0)) status = 'idle';
+  return {
+    phase,
+    status,
+    endsAt: status === 'running' ? endsAt : null,
+    remainingMs: status === 'paused' ? remainingMs : null,
+    startedAt: num(s.startedAt),
+    workMinutes: clamp(s.workMinutes, FOCUS_MIN_MINUTES, FOCUS_MAX_MINUTES, initial.workMinutes),
+    breakMinutes: clamp(s.breakMinutes, 1, 30, initial.breakMinutes),
+    itemId: typeof s.itemId === 'string' ? s.itemId : null,
+  };
+}
+
 const phaseMs = (s, phase = s.phase) => (phase === 'work' ? s.workMinutes : s.breakMinutes) * MINUTE;
 
 export const usePomodoroStore = create(
@@ -92,6 +115,7 @@ export const usePomodoroStore = create(
       // Сохраняем только данные, не функции.
       partialize: ({ phase, status, endsAt, remainingMs, startedAt, workMinutes, breakMinutes, itemId }) =>
         ({ phase, status, endsAt, remainingMs, startedAt, workMinutes, breakMinutes, itemId }),
+      merge: (persisted, current) => ({ ...current, ...sanitizePomodoro(persisted) }),
     },
   ),
 );

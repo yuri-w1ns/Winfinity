@@ -2,7 +2,7 @@ import { supabase } from './supabaseClient';
 import { useAppStore } from '../store/useAppStore';
 import { completionForQuest } from './completions';
 
-// Награда за приглашённого друга (supabase/referrals.sql).
+// Награда за приглашённого друга (supabase/schema.sql).
 // Новичок пришёл по твоему коду и сделал первые REFERRAL_TARGET дел — тебе бонус, ему тоже.
 // Бонус проверяет база, клиент только просит.
 export const REFERRAL_TARGET = 3;

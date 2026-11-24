@@ -60,7 +60,7 @@ describe('ошибки', () => {
   it('переводит коды ошибок базы на человеческий', () => {
     expect(friendError({ message: 'code_not_found' })).toMatch(/нет/);
     expect(friendError({ message: 'own_code' })).toMatch(/собственный/);
-    expect(friendError({ message: 'Could not find the function public.add_friend' })).toMatch(/friends\.sql/);
+    expect(friendError({ message: 'Could not find the function public.add_friend' })).toMatch(/недоступна/);
     expect(friendError(new Error('fetch failed'))).toMatch(/интернет/);
   });
 });

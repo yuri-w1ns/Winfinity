@@ -12,6 +12,7 @@ function fakeDb(tables) {
       delete() { q.del = true; return q; },
       eq(c, v) { q.f.push((r) => r[c] === v); return q.del ? q.run() : q; },
       gte(c, v) { q.f.push((r) => r[c] >= v); return q; },
+      limit() { return q; },
       maybeSingle() { return Promise.resolve({ data: rows()[0] || null, error: null }); },
       run() { tables[name] = tables[name].filter((r) => !q.f.every((fn) => fn(r))); return Promise.resolve({ error: null }); },
       then(ok) {

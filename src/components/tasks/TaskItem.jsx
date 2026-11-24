@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { IconCheck, IconEdit, IconTrash, IconPlus } from '../Icons';
 import { STATS } from '../../data/stats';
 import { dueDateLabel, xpOf } from '../../lib/itemLogic';
+import { TITLE_MAX_LENGTH } from '../../lib/gameRules';
 
 export default function TaskItem({
   item,
@@ -294,6 +295,7 @@ export default function TaskItem({
                             <input
                               type="text"
                               value={editingSubTitle}
+                              maxLength={TITLE_MAX_LENGTH}
                               onChange={(e) => setEditingSubTitle(e.target.value)}
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') handleSaveEditSubtask(sub.id);
@@ -360,6 +362,7 @@ export default function TaskItem({
                 type="text"
                 placeholder="Новая подзадача..."
                 value={newSubtaskTitle}
+                maxLength={TITLE_MAX_LENGTH}
                 onChange={(e) => setNewSubtaskTitle(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') setIsAddingSubtask(false);

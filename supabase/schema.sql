@@ -986,7 +986,7 @@ grant execute on function public.delete_my_account() to authenticated;
 alter table public.notes add column if not exists position integer;
 
 -- ============================================================
---  ЭТАП 14: ПУШ-НАПОМИНАНИЯ (подробно и с планировщиком — supabase/push.sql)
+--  ЭТАП 14: ПУШ-НАПОМИНАНИЯ (планировщик — отдельно, supabase/push.sql)
 -- ============================================================
 -- Шаг 1. Подписки браузеров на пуши: один «адрес» на браузер/телефон.
 create table if not exists public.push_subscriptions (
@@ -1014,7 +1014,6 @@ create policy "push_subscriptions_own" on public.push_subscriptions
 --  Поиска по всем пользователям нет: так безопаснее для школьников.
 --  Друг видит только цифры: имя, аватарку, уровень, серию и сколько дел сделано.
 --  Названия задач другу не видны.
---  Выполни этот файл целиком в Supabase → SQL Editor. Повторный запуск безопасен.
 -- ============================================================
 
 -- Код друга: 6 символов без похожих (нет 0/O, 1/I/L), через дефис.
@@ -1103,7 +1102,10 @@ $$;
 -- Лента друзей: профиль и активность по дням за ~400 дней (только числа).
 -- Серию, «сегодня» и опыт за неделю приложение считает само — по тем же правилам,
 -- что и для тебя (заморозка, неделя с понедельника).
-create or replace function public.friends_overview()
+-- drop: дальше (этап 15.2) у функции меняются колонки, а create or replace
+-- не умеет менять тип результата — без drop повторный запуск скрипта падал.
+drop function if exists public.friends_overview();
+create function public.friends_overview()
 returns table (
   id uuid, name text, avatar text, total_xp integer, friends_since timestamptz, activity jsonb
 )
@@ -1140,7 +1142,6 @@ grant execute on function public.friends_overview() to authenticated;
 -- ============================================================
 --  ЭТАП 15.2: «КРАСАВА» — ПОДБОДРИТЬ ДРУГА
 --  Один огонёк от тебя другу в день. Друг видит его при входе и получает пуш.
---  Нужен уже выполненный friends.sql. Выполни этот файл целиком в Supabase → SQL Editor.
 --  Повторный запуск безопасен.
 -- ============================================================
 
@@ -1210,7 +1211,7 @@ begin
 end;
 $$;
 
--- Лента друзей: то же, что в friends.sql, плюс когда ты последний раз подбодрил друга.
+-- Лента друзей: то же, что в этапе выше, плюс когда ты последний раз подбодрил друга.
 drop function if exists public.friends_overview();
 create function public.friends_overview()
 returns table (
@@ -1251,7 +1252,6 @@ grant execute on function public.friends_overview() to authenticated;
 --  ЭТАП 15.3: ДУЭЛЬ НЕДЕЛИ
 --  Вызываешь друга: кто наберёт больше XP с понедельника по воскресенье.
 --  Одна дуэль на пару в неделю. Счёт приложение считает само из активности.
---  Нужен уже выполненный friends.sql. Выполни файл целиком в SQL Editor, повторно — можно.
 -- ============================================================
 
 create table if not exists public.duels (
@@ -1308,7 +1308,6 @@ grant select on public.duels to authenticated;
 --  ЭТАП 15.4: ИСПЫТАНИЕ ДРУГУ
 --  Шлёшь другу задачу: «30 отжиманий сегодня». Друг принимает — у него появляется задача.
 --  Выполнил — оба получают бонус +10 XP (у друга ещё и опыт за саму задачу).
---  Нужен уже выполненный friends.sql. Выполни файл целиком в SQL Editor, повторно — можно.
 -- ============================================================
 
 create table if not exists public.challenges (
@@ -1523,7 +1522,6 @@ $$;
 --  ЭТАП 15.5: ПАРНЫЙ КВЕСТ ДНЯ
 --  Выбираешь напарника из друзей. Когда вы выбрали друг друга, каждый день у вас общий квест:
 --  каждый закрывает 3 дела. Сделали оба — по +30 XP. Не сделал один — бонуса нет ни у кого.
---  Нужны уже выполненные friends.sql и challenges.sql. Выполни файл целиком, повторно — можно.
 -- ============================================================
 
 create table if not exists public.duo_partners (
@@ -1591,7 +1589,7 @@ revoke all on function public.duo_status(date) from public, anon;
 grant execute on function public.set_duo_partner(uuid) to authenticated;
 grant execute on function public.duo_status(date) to authenticated;
 
--- Проверка журнала — та же, что в challenges.sql, плюс бонус парного квеста (quest_id = 'duo:<день>').
+-- Проверка журнала — та же, что в этапе выше, плюс бонус парного квеста (quest_id = 'duo:<день>').
 create or replace function public.check_completion()
 returns trigger
 language plpgsql
@@ -1736,7 +1734,6 @@ $$;
 --  В группу попадаешь, как только набрал первый XP за неделю.
 --  В зачёт лиги идёт не больше 200 XP в день: важна регулярность, а не один марафон.
 --  В конце недели верхние (до 5) поднимаются, нижние (до 5) и те, у кого 0 XP, опускаются.
---  Нужен уже выполненный schema.sql. Выполни файл целиком в SQL Editor, повторно — можно.
 -- ============================================================
 
 create table if not exists public.league_groups (
@@ -1907,7 +1904,6 @@ grant execute on function public.league_board(date) to authenticated;
 -- ============================================================
 --  ЭТАП 17: БЫСТРЫЕ ФРАЗЫ ДРУГУ
 --  Вместо одного огонька можно выбрать фразу. По-прежнему одна в день каждому другу.
---  Нужен уже выполненный cheers.sql. Выполни файл целиком, повторно — можно.
 -- ============================================================
 
 create or replace function public.send_cheer(friend uuid, day date, emoji text default '🔥')
@@ -1942,7 +1938,6 @@ grant execute on function public.send_cheer(uuid, date, text) to authenticated;
 --  ЭТАП 18: ОТРЯДЫ
 --  Отряд — до 5 друзей. Цель на неделю: вместе набрать 250 XP на каждого участника.
 --  Дошли до цели — каждый забирает +50 XP. Звать в отряд можно только друзей.
---  Нужны уже выполненные friends.sql, challenges.sql и duo.sql. Выполни файл целиком, повторно — можно.
 -- ============================================================
 
 create table if not exists public.squads (
@@ -2143,7 +2138,7 @@ grant execute on function public.answer_squad_invite(uuid, boolean) to authentic
 grant execute on function public.leave_squad() to authenticated;
 grant execute on function public.squad_status(date) to authenticated;
 
--- Проверка выполнений: всё как в duo.sql, плюс бонус отряда (quest_id 'squad:<понедельник>').
+-- Проверка выполнений: всё как в этапе выше, плюс бонус отряда (quest_id 'squad:<понедельник>').
 create or replace function public.check_completion()
 returns trigger
 language plpgsql
@@ -2305,7 +2300,6 @@ $$;
 --  Новичок добавил друга по коду в первые 3 дня после регистрации — значит, его пригласили.
 --  Когда новичок сделает первые 3 дела, пригласивший получает 100 XP, новичок 50 XP.
 --  Пригласить с наградой можно до 20 человек (от фермы фейков).
---  Нужен уже выполненный squads.sql. Выполни файл целиком в SQL Editor, повторно — можно.
 -- ============================================================
 
 create table if not exists public.referrals (
@@ -2385,7 +2379,7 @@ as $$
   );
 $$;
 
--- Проверка выполнений: всё как в squads.sql, плюс награда за приглашение (quest_id 'invite:<id новичка>').
+-- Проверка выполнений: всё как в этапе выше, плюс награда за приглашение (quest_id 'invite:<id новичка>').
 create or replace function public.check_completion()
 returns trigger
 language plpgsql
@@ -2460,7 +2454,9 @@ begin
     end if;
   elsif new.item_id is not null then
     -- Задача или привычка: награда, характеристика и название — из самой задачи.
-    new.xp := it.xp_reward;
+    -- Цель даёт в 2,5 раза больше (GOAL_XP_MULTIPLIER в src/lib/gameRules.js): 25 / 50 / 100.
+    -- Раньше база писала базовую награду, и после перезагрузки цель теряла 60% опыта.
+    new.xp := case when it.type = 'goal' then round(it.xp_reward * 2.5)::int else it.xp_reward end;
     new.stat_type := it.stat_type;
     new.stat_bonus := it.stat_bonus;
     new.title := it.title;
@@ -2567,3 +2563,283 @@ revoke all on function public.add_friend(text) from public, anon;
 revoke all on function public.referral_status() from public, anon;
 grant execute on function public.add_friend(text) to authenticated;
 grant execute on function public.referral_status() to authenticated;
+
+-- ============================================================
+--  ЭТАП 19: ИСПРАВЛЕНИЯ ПО АУДИТУ (2026-11)
+--  Защита от накрутки и утечек, чистка при удалении друга, сброс данных
+--  с новыми таблицами. Повторный запуск безопасен.
+-- ============================================================
+
+-- ---------- Аватарка: только своя картинка, без внешних ссылок ----------
+-- Аватарку видят друзья и до 29 незнакомцев в лиге. Ссылка на чужой сервер
+-- собирала бы их IP-адреса, а мегабайтная строка тормозила бы таблицу лиги.
+-- Можно: готовые /icon/…, свой файл в Storage (папка с id владельца) или
+-- небольшая картинка data:image (запасной путь, если Storage недоступен).
+update public.profiles p set avatar = null
+where avatar is not null and not (
+  avatar ~ '^/[A-Za-z0-9_./-]{1,200}$'
+  or avatar ~ ('^https://[a-z0-9-]+\.supabase\.co/storage/v1/object/public/avatars/' || p.id::text || '/[A-Za-z0-9._-]{1,120}$')
+  or (avatar ~ '^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$' and octet_length(avatar) <= 750000)
+);
+alter table public.profiles drop constraint if exists profiles_avatar_safe;
+alter table public.profiles add constraint profiles_avatar_safe check (
+  avatar is null
+  or avatar ~ '^/[A-Za-z0-9_./-]{1,200}$'
+  or avatar ~ ('^https://[a-z0-9-]+\.supabase\.co/storage/v1/object/public/avatars/' || id::text || '/[A-Za-z0-9._-]{1,120}$')
+  or (avatar ~ '^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$' and octet_length(avatar) <= 750000)
+);
+
+-- ---------- Пуш-подписки: только настоящие сервисы пушей, не больше 10 ----------
+-- Сервер шлёт POST на endpoint из этой таблицы. Без проверки любой мог вписать
+-- свой адрес (сервер стучался бы куда угодно) или тысячи строк (рассылка вставала).
+create or replace function public.is_push_endpoint(url text)
+returns boolean
+language sql
+immutable
+as $$
+  select url ~ '^https://(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9.-]+\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com|[a-z0-9.-]+\.push\.apple\.com)/'
+     and char_length(url) <= 1000;
+$$;
+delete from public.push_subscriptions where not public.is_push_endpoint(endpoint);
+alter table public.push_subscriptions drop constraint if exists push_subscriptions_endpoint_valid;
+alter table public.push_subscriptions add constraint push_subscriptions_endpoint_valid
+  check (public.is_push_endpoint(endpoint));
+alter table public.push_subscriptions drop constraint if exists push_subscriptions_keys_size;
+alter table public.push_subscriptions add constraint push_subscriptions_keys_size
+  check (char_length(p256dh) <= 200 and char_length(auth) <= 100 and char_length(time_zone) <= 64) not valid;
+
+create or replace function public.limit_push_subscriptions()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  perform pg_advisory_xact_lock(hashtext('push:' || new.user_id::text));
+  if (select count(*) from public.push_subscriptions s where s.user_id = new.user_id) >= 10 then
+    raise exception 'too_many_push_subscriptions';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists push_subscriptions_limit on public.push_subscriptions;
+create trigger push_subscriptions_limit
+  before insert on public.push_subscriptions
+  for each row execute function public.limit_push_subscriptions();
+
+-- ---------- Друзья: попытки по коду, смена кода ----------
+-- Каждая попытка добавить по коду записывается. Больше 20 в час — пауза:
+-- так коды не перебрать. Неверный код не бросает ошибку, а возвращает
+-- {"error": "code_not_found"}, чтобы запись о попытке не откатилась.
+create table if not exists public.friend_code_attempts (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  at      timestamptz not null default now()
+);
+create index if not exists friend_code_attempts_user_idx on public.friend_code_attempts (user_id, at);
+alter table public.friend_code_attempts enable row level security;
+revoke all on public.friend_code_attempts from anon, authenticated;
+
+create or replace function public.add_friend(code text)
+returns json
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  clean text := upper(regexp_replace(coalesce(code, ''), '[^A-Za-z0-9]', '', 'g'));
+  friend public.profiles%rowtype;
+begin
+  if me is null then raise exception 'not_authenticated'; end if;
+  delete from public.friend_code_attempts where user_id = me and at < now() - interval '1 day';
+  if (select count(*) from public.friend_code_attempts where user_id = me and at > now() - interval '1 hour') >= 20 then
+    raise exception 'too_many_attempts';
+  end if;
+  insert into public.friend_code_attempts (user_id) values (me);
+
+  if length(clean) <> 6 then return json_build_object('error', 'code_not_found'); end if;
+  select * into friend from public.profiles
+    where friend_code = substr(clean, 1, 3) || '-' || substr(clean, 4, 3);
+  if not found then return json_build_object('error', 'code_not_found'); end if;
+  if friend.id = me then raise exception 'own_code'; end if;
+  if (select count(*) from public.friendships where user_a = me or user_b = me) >= 100 then
+    raise exception 'too_many_friends';
+  end if;
+  insert into public.friendships (user_a, user_b)
+    values (least(me, friend.id), greatest(me, friend.id))
+    on conflict do nothing;
+
+  -- Приглашение (этап 17): я новичок (аккаунту меньше 3 дней), меня ещё никто не приглашал,
+  -- я сам не приглашал этого друга, и у него меньше 20 приглашённых.
+  if (select u.created_at from auth.users u where u.id = me) > now() - interval '3 days'
+     and not exists (select 1 from public.referrals r where r.invitee = friend.id and r.inviter = me)
+     and (select count(*) from public.referrals r where r.inviter = friend.id) < 20 then
+    insert into public.referrals (invitee, inviter) values (me, friend.id) on conflict do nothing;
+  end if;
+
+  return json_build_object('id', friend.id, 'name', friend.name, 'avatar', friend.avatar);
+end;
+$$;
+
+-- Новый код друга: старый перестаёт работать (если ссылка ушла не тем людям,
+-- или удалённый друг продолжает добавляться заново).
+create or replace function public.reset_friend_code()
+returns text
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  fresh text;
+begin
+  if auth.uid() is null then raise exception 'not_authenticated'; end if;
+  update public.profiles set friend_code = public.gen_friend_code()
+    where id = auth.uid()
+    returning friend_code into fresh;
+  return fresh;
+end;
+$$;
+
+-- ---------- Удаление друга чистит всё общее ----------
+-- Раньше оставались напарник по парному квесту (и его счётчик дел был виден),
+-- открытые испытания и приглашения в отряд.
+create or replace function public.remove_friend(friend uuid)
+returns void
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not_authenticated'; end if;
+  delete from public.friendships
+    where user_a = least(me, friend) and user_b = greatest(me, friend);
+  delete from public.duo_partners
+    where (user_id = me and partner = friend) or (user_id = friend and partner = me);
+  delete from public.challenges
+    where status in ('pending', 'accepted')
+      and ((from_user = me and to_user = friend) or (from_user = friend and to_user = me));
+  delete from public.squad_invites
+    where (user_id = me and invited_by = friend) or (user_id = friend and invited_by = me);
+end;
+$$;
+-- То же для уже удалённых дружб.
+delete from public.duo_partners d
+  where not exists (
+    select 1 from public.friendships f
+    where f.user_a = least(d.user_id, d.partner) and f.user_b = greatest(d.user_id, d.partner)
+  );
+
+-- Парный квест: дела напарника видны, только пока вы друзья.
+create or replace function public.duo_status(day date)
+returns table (partner uuid, partner_name text, mutual boolean, mine int, theirs int, chosen_by uuid[])
+language sql
+security definer set search_path = public
+stable
+as $$
+  with me as (select auth.uid() as id),
+  mine as (
+    select p.partner from public.duo_partners p, me
+    where p.user_id = me.id
+      and exists (
+        select 1 from public.friendships f
+        where f.user_a = least(me.id, p.partner) and f.user_b = greatest(me.id, p.partner)
+      )
+  )
+  select
+    m.partner,
+    pr.name,
+    exists (select 1 from public.duo_partners q, me where q.user_id = m.partner and q.partner = me.id),
+    (select count(*)::int from public.completions c, me
+      where c.user_id = me.id and c.day = duo_status.day and c.kind = 'done' and c.item_id is not null),
+    (select count(*)::int from public.completions c
+      where m.partner is not null and c.user_id = m.partner and c.day = duo_status.day and c.kind = 'done' and c.item_id is not null),
+    array(select q.user_id from public.duo_partners q, me where q.partner = me.id)
+  from (select (select partner from mine) as partner) m
+  left join public.profiles pr on pr.id = m.partner;
+$$;
+
+-- ---------- Испытание: только своя новая невыполненная задача ----------
+-- Раньше можно было привязать к испытанию старую уже выполненную задачу
+-- и сразу забрать бонус обоим, ничего не делая.
+create or replace function public.answer_challenge(challenge uuid, accept boolean, item uuid default null)
+returns void
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  ch public.challenges%rowtype;
+begin
+  if me is null then raise exception 'not_authenticated'; end if;
+  select * into ch from public.challenges c
+    where c.id = challenge and c.to_user = me and c.status = 'pending'
+    for update;
+  if not found then raise exception 'challenge_not_found'; end if;
+  if accept then
+    if item is null
+       or not exists (
+         select 1 from public.items i
+         where i.id = item and i.user_id = me and i.repeat_days is null
+           and i.created_at >= ch.created_at - interval '1 minute'
+       )
+       or exists (select 1 from public.completions x where x.item_id = item)
+       or exists (select 1 from public.challenges o where o.item_id = item and o.id <> ch.id) then
+      raise exception 'bad_item';
+    end if;
+  end if;
+  update public.challenges c
+    set status = case when accept then 'accepted' else 'declined' end,
+        item_id = case when accept then item else null end,
+        updated_at = now()
+    where c.id = challenge;
+end;
+$$;
+
+-- ---------- Заметка может быть только с заголовком ----------
+alter table public.notes drop constraint if exists notes_content_check;
+alter table public.notes drop constraint if exists notes_content_length;
+alter table public.notes add constraint notes_content_length check (char_length(content) <= 20000);
+
+-- ---------- Сброс прогресса чистит и социальные игры ----------
+-- Друзья и отряд остаются (это не прогресс), а испытания, напарник, участие
+-- в лигах и полученные огоньки уходят вместе с историей выполнений.
+create or replace function public.reset_my_data()
+returns void
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+begin
+  if me is null then
+    raise exception 'not authenticated';
+  end if;
+  delete from public.challenges      where from_user = me or to_user = me;
+  delete from public.duo_partners    where user_id = me;
+  delete from public.league_members  where user_id = me;
+  delete from public.cheers          where to_user = me;
+  delete from public.achievements    where user_id = me;
+  delete from public.notes           where user_id = me;
+  delete from public.calendar_events where user_id = me;
+  delete from public.chat_messages   where user_id = me;
+  delete from public.moods           where user_id = me;
+  delete from public.completions     where user_id = me;
+  delete from public.items           where user_id = me;
+  delete from public.folders         where user_id = me;
+  update public.profiles
+    set total_xp = 0, avatar = null, background = null
+    where id = me;
+end;
+$$;
+
+revoke all on function public.add_friend(text) from public, anon;
+revoke all on function public.reset_friend_code() from public, anon;
+revoke all on function public.remove_friend(uuid) from public, anon;
+revoke all on function public.duo_status(date) from public, anon;
+revoke all on function public.answer_challenge(uuid, boolean, uuid) from public, anon;
+revoke all on function public.reset_my_data() from public, anon;
+revoke all on function public.limit_push_subscriptions() from public, anon, authenticated;
+grant execute on function public.add_friend(text) to authenticated;
+grant execute on function public.reset_friend_code() to authenticated;
+grant execute on function public.remove_friend(uuid) to authenticated;
+grant execute on function public.duo_status(date) to authenticated;
+grant execute on function public.answer_challenge(uuid, boolean, uuid) to authenticated;
+grant execute on function public.reset_my_data() to authenticated;
