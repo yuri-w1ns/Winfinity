@@ -7,6 +7,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store/useAppStore';
 import { confirmDialog } from '../lib/dialog';
 import EmojiField from './ui/EmojiField';
+import { withTodayState } from '../lib/completions';
 
 const FOLDER_PRESET_ICONS = ['📁', '💼', '🚀', '📚', '🎯', '⭐', '💡', '🎨', '💻', '🎮', '🏠', '❤️', '🔥', '⚡'];
 
@@ -23,8 +24,8 @@ export default function FolderModal({
     onAddSubtask,
     onDeleteSubtask
 }) {
-    const { setFolders, updateAllItems } = useAppStore(
-        useShallow((s) => ({ setFolders: s.setFolders, updateAllItems: s.updateAllItems }))
+    const { setFolders, updateAllItems, completions } = useAppStore(
+        useShallow((s) => ({ setFolders: s.setFolders, updateAllItems: s.updateAllItems, completions: s.completions }))
     );
     const [addingSubtaskId, setAddingSubtaskId] = useState(null);
     const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
@@ -34,14 +35,15 @@ export default function FolderModal({
     const [draftName, setDraftName] = useState(folder?.name ?? '');
     const [draftIcon, setDraftIcon] = useState(folder?.icon ?? '');
 
-    // Получаем задачи из открытой папки (все типы)
+    // Задачи из открытой папки (все типы). Привычку показываем «на сегодня»:
+    // у неё completed в самой задаче всегда false, отметка живёт в журнале.
     const folderTasks = useMemo(() => {
         if (!folder) return [];
         return [
             ...tasks.filter(task => task.folder === folder.id),
             ...goals.filter(goal => goal.folder === folder.id)
-        ];
-    }, [folder, tasks, goals]);
+        ].map(item => withTodayState(item, completions));
+    }, [folder, tasks, goals, completions]);
 
     if (!folder) return null;
 
@@ -324,6 +326,7 @@ export default function FolderModal({
                                                     <input
                                                         type="text"
                                                         value={newSubtaskTitle}
+                                                        maxLength={TITLE_MAX_LENGTH}
                                                         onChange={(e) => setNewSubtaskTitle(e.target.value)}
                                                         onKeyDown={(e) => {
                                                             if (e.key === 'Enter') {

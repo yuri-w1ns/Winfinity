@@ -58,6 +58,12 @@ export function completionForFocus({ minutes, item = null, endedAt = new Date() 
 // Настоящее выполнение (а не штраф за пропуск и не фокус-сессия).
 export const isDone = (c) => (c.kind ?? 'done') === 'done';
 export const isFocus = (c) => c.kind === 'focus';
+// Бонусы (все квесты дня, испытание, парный квест, отряд, приглашение) — это награда,
+// а не отдельное дело: в счётчики «сделано дел» и «квесты дня» они не идут.
+const BONUS_QUEST = /^(daily_bonus$|challenge:|duo:|squad:|invite:)/;
+export const isBonus = (c) => Boolean(c.questId) && BONUS_QUEST.test(c.questId);
+// Настоящее дело: задача, привычка или квест дня.
+export const isDeed = (c) => isDone(c) && !isBonus(c);
 // Активность дня для серии: выполнение или фокус-сессия (но не штраф).
 export const isActivity = (c) => c.kind !== 'penalty';
 

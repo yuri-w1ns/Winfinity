@@ -2,7 +2,7 @@ import {
   STAT_HALF_LIFE_DAYS, STAT_KEYS, STAT_MAX, STAT_FADING_AFTER_DAYS, QUEST_ALL_BONUS_ID,
   localDay, isDueOn,
 } from '../lib/gameRules';
-import { isDone, isActivity } from '../lib/completions';
+import { isDone, isBonus, isActivity } from '../lib/completions';
 import { streakInfo } from '../lib/streak';
 
 // Расчет уровня на основе общего опыта
@@ -105,7 +105,7 @@ export const getTodayProgress = ({ items = [], completions = [], quests = [], to
   let habitsDone = 0;
   let oneOffDone = 0; // разовые задачи (в т.ч. уже удалённые) — и в числителе, и в знаменателе
   for (const c of completions) {
-    if (c.day !== today || !isDone(c) || c.questId === QUEST_ALL_BONUS_ID) continue;
+    if (c.day !== today || !isDone(c) || isBonus(c)) continue;
     if (c.questId) questsDone++;
     else if (dueHabitIds.has(c.itemId)) habitsDone++;
     else oneOffDone++;

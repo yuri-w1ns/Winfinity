@@ -8,7 +8,31 @@
 // ============================================================
 import { createClient } from '@supabase/supabase-js';
 import webpush from 'web-push';
+import { timingSafeEqual } from 'node:crypto';
 import { buildReminder, reminderKindAt } from '../src/lib/reminders.js';
+import { isPushEndpoint } from '../src/lib/pushEndpoint.js';
+
+// Сравнение секрета за постоянное время: по скорости ответа его не подобрать.
+export function secretMatches(header, secret) {
+  const a = Buffer.from(String(header || ''));
+  const b = Buffer.from(`Bearer ${secret}`);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+// Supabase отдаёт не больше 1000 строк за запрос: читаем страницами.
+const PAGE = 1000;
+export async function fetchPaged(makeQuery) {
+  const rows = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await makeQuery().range(from, from + PAGE - 1);
+    if (error) throw error;
+    rows.push(...(data || []));
+    if (!data || data.length < PAGE) return rows;
+  }
+}
+
+// Отправка пачками: по одному в цикле рассылка на тысячи подписок упиралась в таймаут.
+const BATCH = 20;
 
 // Дата и час «у человека», по его часовому поясу из подписки.
 export function localNow(timeZone, now = new Date()) {
@@ -31,8 +55,10 @@ const rowToItem = (r) => ({
 const rowToCompletion = (r) => ({ itemId: r.item_id, kind: r.kind ?? 'done', day: r.day });
 
 export default async function handler(req, res) {
+  // Планировщик (pg_net) шлёт POST; GET оставлен для ручной проверки и Vercel Cron.
+  if (req.method && !['POST', 'GET'].includes(req.method)) return res.status(405).json({ error: 'method_not_allowed' });
   const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
+  if (!secret || !secretMatches(req.headers.authorization, secret)) {
     return res.status(401).json({ error: 'unauthorized' });
   }
   // trim и снятие кавычек: при вставке в Vercel легко прихватить пробел, перенос строки или кавычки.
@@ -53,8 +79,11 @@ export default async function handler(req, res) {
     stage = 'database';
     const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const now = new Date();
-    const result = await sendDueReminders(db, now, (sub, payload) =>
-      webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, { TTL: 3600 }));
+    const result = await sendDueReminders(db, now, (sub, payload) => {
+      // Чужой адрес (не сервис пушей) не трогаем и удаляем как мёртвую подписку.
+      if (!isPushEndpoint(sub.endpoint)) return Promise.reject(Object.assign(new Error('bad endpoint'), { statusCode: 410 }));
+      return webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, { TTL: 3600 });
+    });
     return res.status(200).json(result);
   } catch (err) {
     console.error('push-cron failed', stage, err);
@@ -65,8 +94,7 @@ export default async function handler(req, res) {
 
 // Вся логика рассылки отдельно от HTTP: так её можно проверить тестом без сети.
 export async function sendDueReminders(db, now, send) {
-  const { data: subs, error } = await db.from('push_subscriptions').select('*');
-  if (error) throw error;
+  const subs = await fetchPaged(() => db.from('push_subscriptions').select('*').order('endpoint'));
 
   // Кому и какое напоминание пора (каждого вида — одно в день).
   const due = [];
@@ -81,12 +109,10 @@ export async function sendDueReminders(db, now, send) {
   const userIds = [...new Set(due.map((d) => d.sub.user_id))];
   // 9 дней: хватает, чтобы понять, потрачена ли заморозка этой недели.
   const minDay = new Date(now.getTime() - 9 * 86400000).toISOString().slice(0, 10);
-  const [{ data: items, error: itemsError }, { data: comps, error: compsError }] = await Promise.all([
-    db.from('items').select('id, user_id, title, icon, completed, repeat_days, due_date').in('user_id', userIds),
-    db.from('completions').select('user_id, item_id, kind, day').in('user_id', userIds).gte('day', minDay),
+  const [items, comps] = await Promise.all([
+    fetchPaged(() => db.from('items').select('id, user_id, title, icon, completed, repeat_days, due_date').in('user_id', userIds).order('id')),
+    fetchPaged(() => db.from('completions').select('user_id, item_id, kind, day').in('user_id', userIds).gte('day', minDay).order('id')),
   ]);
-  if (itemsError) throw itemsError;
-  if (compsError) throw compsError;
   const byUser = (rows, map) => {
     const m = new Map();
     for (const r of rows || []) {
@@ -100,11 +126,11 @@ export async function sendDueReminders(db, now, send) {
 
   let sent = 0;
   let removed = 0;
-  for (const { sub, kind, day } of due) {
+  const deliver = async ({ sub, kind, day }) => {
     // Отмечаем сразу: даже если говорить нечего, позже в этот день этот вид не шлём.
     await db.from('push_subscriptions').update({ [`last_${kind}`]: day }).eq('endpoint', sub.endpoint);
     const msg = buildReminder(kind, itemsOf.get(sub.user_id) || [], compsOf.get(sub.user_id) || [], day);
-    if (!msg) continue;
+    if (!msg) return;
     try {
       await send(sub, JSON.stringify({ ...msg, tag: `winfinity-${kind}`, url: '/' }));
       sent += 1;
@@ -117,6 +143,9 @@ export async function sendDueReminders(db, now, send) {
         console.error('push send failed', err?.statusCode, err?.body || err?.message);
       }
     }
+  };
+  for (let i = 0; i < due.length; i += BATCH) {
+    await Promise.all(due.slice(i, i + BATCH).map(deliver));
   }
   return { checked: subs.length, due: due.length, sent, removed };
 }

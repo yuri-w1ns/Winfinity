@@ -1,12 +1,16 @@
+import { useState } from 'react';
 import { getInitials } from '../../utils/initials';
 
 // Одна и та же аватарка везде: фото или инициалы на фирменном градиенте.
 // Раньше было три разных: серая в сайдбаре, бирюзовая в настройках, другая в шапке.
+// Битая картинка (удалённый файл, блок CSP) — показываем инициалы, а не значок ошибки.
 export default function Avatar({ src, name, className = '', textClassName = 'text-base' }) {
+  const [brokenSrc, setBrokenSrc] = useState(null);
+  const showImage = src && brokenSrc !== src;
   return (
     <div className={`rounded-full overflow-hidden bg-gradient-to-br from-brand-400 to-brand-500 flex items-center justify-center ${className}`}>
-      {src ? (
-        <img src={src} alt={name || 'Аватар'} className="w-full h-full object-cover" />
+      {showImage ? (
+        <img src={src} alt={name || 'Аватар'} className="w-full h-full object-cover" onError={() => setBrokenSrc(src)} />
       ) : (
         <span className={`font-bold text-white select-none ${textClassName}`}>{getInitials(name)}</span>
       )}

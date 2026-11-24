@@ -7,7 +7,7 @@ import { localDay, TASK_SIZES } from './gameRules';
 // Испытание другу: «30 отжиманий сегодня». Друг принимает — у него появляется задача.
 // Выполнил — оба получают бонус. Бонус проверяет база (этап 15.4), клиент только просит.
 
-export const CHALLENGE_BONUS_XP = 10; // как challenge_xp в supabase/challenges.sql
+export const CHALLENGE_BONUS_XP = 10; // как challenge_xp в supabase/schema.sql
 export const CHALLENGE_TITLE_MAX = 80;
 export const CHALLENGE_IDEAS = ['30 отжиманий', '2 фокуса по 25 минут', 'Без соцсетей до вечера', 'Прогулка 30 минут', '20 слов на английском'];
 
@@ -40,6 +40,8 @@ export async function acceptChallenge(challenge, fromName) {
     statType: 'success',
   }, { type: 'task', items: store.tasks });
   store.setItems('tasks', (prev) => [item, ...prev]);
+  // База проверяет, что задача уже есть и она моя: ждём, пока запись долетит.
+  await useAppStore.getState().waitForSync();
   const { error } = await supabase.rpc('answer_challenge', { challenge: challenge.id, accept: true, item: item.id });
   if (error) {
     store.setItems('tasks', (prev) => prev.filter((t) => t.id !== item.id));

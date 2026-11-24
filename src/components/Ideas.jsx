@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { createId } from '../utils/id';
 import { useAppStore } from '../store/useAppStore';
 import Modal from './ui/Modal';
+import { showToast } from '../lib/toast';
+import { confirmDialog } from '../lib/dialog';
 
 // Идеи живут в общем хранилище: у гостя — в браузере, у аккаунта — в базе
 // (порядок карточек у аккаунта пока хранится в браузере, как порядок папок).
@@ -36,10 +38,22 @@ function NoteBody({ note }) {
 function NoteEditor({ note, onSave, onDelete, onClose }) {
   const [title, setTitle] = useState(note?.title ?? '');
   const [content, setContent] = useState(note?.content ?? '');
-  const valid = title.trim() && content.trim();
+  // Хватает заголовка: короткую мысль не обязательно расписывать.
+  const valid = Boolean(title.trim());
+  const dirty = title !== (note?.title ?? '') || content !== (note?.content ?? '');
+  // Клик мимо окна или Esc не должен молча выбрасывать набранный текст.
+  const requestClose = async () => {
+    if (dirty && !(await confirmDialog({
+      title: 'Закрыть без сохранения?',
+      message: 'Изменения в заметке пропадут.',
+      confirmText: 'Закрыть',
+      danger: true,
+    }))) return;
+    onClose();
+  };
   return (
     <Modal
-      onClose={onClose}
+      onClose={requestClose}
       label={note ? 'Заметка' : 'Новая заметка'}
       className="w-full max-w-2xl max-h-[90dvh] flex flex-col p-5 sm:p-7 bg-white/[0.97] rounded-3xl border border-white shadow-[0_25px_70px_rgba(0,0,0,0.3)]"
     >
@@ -73,7 +87,7 @@ function NoteEditor({ note, onSave, onDelete, onClose }) {
         <div className="flex-1" />
         <button
           type="button"
-          onClick={onClose}
+          onClick={requestClose}
           className="px-5 py-2.5 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors"
         >
           Отмена
@@ -185,7 +199,23 @@ const Ideas = () => {
   };
 
   const pinToTop = (id) => setNotes((prev) => [prev.find((n) => n.id === id), ...prev.filter((n) => n.id !== id)]);
-  const remove = (id) => setNotes((prev) => prev.filter((n) => n.id !== id));
+  // Удаление с «Отменить»: в заметке может быть много текста.
+  const remove = (id) => {
+    const index = notes.findIndex((n) => n.id === id);
+    if (index === -1) return;
+    const removed = notes[index];
+    setNotes((prev) => prev.filter((n) => n.id !== id));
+    showToast({
+      message: 'Заметка удалена',
+      actionText: 'Отменить',
+      onAction: () => setNotes((prev) => {
+        if (prev.some((n) => n.id === id)) return prev;
+        const next = [...prev];
+        next.splice(Math.min(index, next.length), 0, removed);
+        return next;
+      }),
+    });
+  };
 
   const save = (title, content) => {
     if (editing === 'new') {

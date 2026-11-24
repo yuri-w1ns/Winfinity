@@ -3,11 +3,12 @@ import { useSearchParams } from 'react-router-dom';
 import { useAppStore } from '../store/useAppStore';
 import { supabase } from '../lib/supabaseClient';
 import {
-  addFriend, removeFriend, fetchFriends, friendSummary, friendError, sendCheer,
+  addFriend, resetFriendCode, removeFriend, fetchFriends, friendSummary, friendError, sendCheer,
   normalizeCode, inviteLink, takePendingCode, INVITE_PARAM,
 } from '../lib/friends';
 import { confirmDialog } from '../lib/dialog';
 import { showToast } from '../lib/toast';
+import { useAuth } from '../context/authContext';
 import { plural } from '../lib/plural';
 import { localDay } from '../lib/gameRules';
 import { PHRASES, phraseText } from '../lib/phrases';
@@ -36,6 +37,7 @@ export default function FriendsView() {
 }
 
 function GuestNote() {
+  const { leaveDemo } = useAuth();
   return (
     <div className="flex-1 h-full overflow-y-auto p-3 sm:p-6">
       <div className={`${CARD} max-w-xl mx-auto text-center`} style={cardStyle}>
@@ -43,8 +45,18 @@ function GuestNote() {
         <h2 className="mt-3 text-lg font-bold text-gray-800">Друзья — только с аккаунтом</h2>
         <p className="mt-1 text-sm text-gray-500">
           В гостевом режиме всё хранится в этом браузере, и друзьям нечего показать.
-          Войди или зарегистрируйся в настройках: прогресс гостя можно перенести.
+          Создай аккаунт: всё, что сделано в демо, можно перенести.
         </p>
+        <div className="mt-4 flex flex-col sm:flex-row gap-2 justify-center">
+          <button type="button" onClick={() => leaveDemo('signup')}
+            className="px-4 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 transition-colors">
+            Создать аккаунт
+          </button>
+          <button type="button" onClick={() => leaveDemo('signin')}
+            className="px-4 py-2.5 rounded-xl bg-white text-gray-700 text-sm font-semibold border border-gray-200 hover:bg-gray-50 transition-colors">
+            У меня есть аккаунт
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -82,12 +94,12 @@ function Friends({ userId }) {
     fetchFriends()
       .then((data) => { if (alive) { setRows(data); setLoadError(''); } })
       .catch((e) => { if (alive) { setRows([]); setLoadError(friendError(e)); } });
-    // Дуэли — отдельно: если duels.sql ещё не выполнен, рейтинг всё равно работает.
+    // Дуэли — отдельно: если этот этап schema.sql ещё не применён, рейтинг всё равно работает.
     fetchDuels().then((data) => { if (alive) setDuels(data); }).catch(() => {});
     fetchChallenges().then((data) => { if (alive) setChallenges(data); }).catch(() => {});
     fetchDuoStatus().then((data) => { if (alive) setDuo(data); }).catch(() => {});
     fetchSquad().then((data) => { if (alive) setSquad(data); }).catch(() => {});
-    // Без referrals.sql награды за приглашение просто не показываем.
+    // Пока этап «приглашения» не применён в базе, награды за приглашение просто не показываем.
     fetchReferrals().then((data) => { if (alive) setReferrals(data); }).catch(() => {});
     return () => { alive = false; };
   }, [userId]);
@@ -233,7 +245,7 @@ function Friends({ userId }) {
         {incoming.length > 0 && <IncomingChallenges list={incoming} names={names} onAnswer={answer} />}
         <LeagueCard className={CARD} style={cardStyle} />
         <SquadCard status={squad} userId={userId} onChange={reloadSquad} className={CARD} style={cardStyle} />
-        <MyCode code={myCode} referrals={referrals} />
+        <MyCode code={myCode} referrals={referrals} onReset={setMyCode} />
 
         <form onSubmit={submit} className={CARD} style={cardStyle}>
           <label htmlFor="friend-code" className="block text-sm font-semibold text-gray-700">Добавить друга</label>
@@ -285,8 +297,23 @@ function Friends({ userId }) {
   );
 }
 
-function MyCode({ code, referrals }) {
+function MyCode({ code, referrals, onReset }) {
   const link = code ? inviteLink(code) : '';
+  // Ссылка ушла не тем людям или удалённый друг добавляется снова — меняем код.
+  const reset = async () => {
+    const ok = await confirmDialog({
+      title: 'Сменить код друга?',
+      message: 'Старый код и все отправленные ссылки перестанут работать. Те, кто уже в друзьях, останутся.',
+      confirmText: 'Сменить',
+    });
+    if (!ok) return;
+    try {
+      onReset(await resetFriendCode());
+      showToast({ message: 'Код обновлён' });
+    } catch (err) {
+      showToast({ message: friendError(err) });
+    }
+  };
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link);
@@ -322,6 +349,10 @@ function MyCode({ code, referrals }) {
           )}
         </div>
       </div>
+      <button type="button" onClick={reset} disabled={!code}
+        className="mt-2 text-xs font-medium text-gray-500 hover:text-gray-700 underline disabled:opacity-50">
+        Сменить код
+      </button>
       {referrals && <Referrals status={referrals} />}
     </section>
   );
@@ -476,7 +507,7 @@ function DuelLine({ duel }) {
   );
 }
 
-// Напарник для парного квеста дня. duo === null — duo.sql не выполнен, строку не показываем.
+// Напарник для парного квеста дня. duo === null — этот этап schema.sql не применён, строку не показываем.
 function DuoLine({ f, duo, onPartner }) {
   if (!duo) return null;
   const mine = duo.partner === f.id;

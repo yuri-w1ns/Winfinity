@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { IconSearch, IconPlus } from '../Icons';
+import { IconSearch, IconPlus, IconClose } from '../Icons';
 
 export default function TaskSearchBar({ searchQuery, onSearchChange, placeholder, onOpenCreate }) {
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -39,9 +39,17 @@ export default function TaskSearchBar({ searchQuery, onSearchChange, placeholder
             onBlur={() => setIsSearchFocused(false)}
           />
 
-          <div className="relative z-10 text-gray-500 flex items-center justify-center">
-            <IconSearch className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+          {/* На телефоне нет Esc: очистить поиск можно крестиком */}
+          {searchQuery ? (
+            <button type="button" onClick={() => onSearchChange('')} aria-label="Очистить поиск"
+              className="relative z-10 w-8 h-8 -mr-2 rounded-full text-gray-500 hover:text-gray-700 hover:bg-white/60 flex items-center justify-center">
+              <IconClose className="w-4 h-4" />
+            </button>
+          ) : (
+            <div className="relative z-10 text-gray-500 flex items-center justify-center">
+              <IconSearch className="w-4 h-4 sm:w-5 sm:h-5" />
+            </div>
+          )}
         </div>
 
         <button

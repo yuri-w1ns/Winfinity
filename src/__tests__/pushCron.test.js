@@ -11,6 +11,8 @@ function fakeDb(tables) {
       select() { return q; },
       in(col, vals) { q._filters.push((r) => vals.includes(r[col])); return q; },
       gte(col, v) { q._filters.push((r) => r[col] >= v); return q; },
+      order() { return q; },
+      range(a, b) { q._range = [a, b]; return q; },
       update(patch) { q._patch = patch; return q; },
       delete() { q._delete = true; return q; },
       eq(col, v) {
@@ -18,7 +20,10 @@ function fakeDb(tables) {
         if (q._delete) { tables[name] = tables[name].filter((r) => r[col] !== v); ops.push(['delete', name, v]); }
         return Promise.resolve({ error: null });
       },
-      then(ok) { return Promise.resolve({ data: tables[name].filter((r) => q._filters.every((f) => f(r))), error: null }).then(ok); },
+      then(ok) {
+        const rows = tables[name].filter((r) => q._filters.every((f) => f(r)));
+        return Promise.resolve({ data: q._range ? rows.slice(q._range[0], q._range[1] + 1) : rows, error: null }).then(ok);
+      },
     };
     return q;
   };

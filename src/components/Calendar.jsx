@@ -3,9 +3,10 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store/useAppStore';
 import { useTaskData } from '../hooks/useTaskData';
 import { createItem } from '../lib/itemLogic';
-import { TITLE_MAX_LENGTH } from '../lib/gameRules';
+import { TITLE_MAX_LENGTH, isHabit, isDueOn, localDay } from '../lib/gameRules';
 import { STATS } from '../data/stats';
-import { isDone, isFocus } from '../lib/completions';
+import { isDone, isFocus, isDoneOn } from '../lib/completions';
+import { showToast } from '../lib/toast';
 
 const STAT_HEX = Object.fromEntries(STATS.map((st) => [st.id, st.hex]));
 
@@ -112,8 +113,32 @@ const Calendar = () => {
     setNewEventText('');
   };
 
+  // Удаление с «Отменить», как на главной: раньше задача пропадала без возврата.
   const deleteEvent = (eventId) => {
-    setTasks(prev => prev.filter(t => t.id !== eventId));
+    let removed = null;
+    let index = -1;
+    setTasks(prev => {
+      index = prev.findIndex(t => t.id === eventId);
+      removed = prev[index] ?? null;
+      return prev.filter(t => t.id !== eventId);
+    });
+    if (!removed) return;
+    showToast({
+      message: 'Задача удалена',
+      actionText: 'Отменить',
+      onAction: () => setTasks(prev => {
+        if (prev.some(t => t.id === eventId)) return prev;
+        const next = [...prev];
+        next.splice(Math.min(index, next.length), 0, removed);
+        return next;
+      }),
+    });
+  };
+
+  const goToday = () => {
+    const now = new Date();
+    setCurrentDate(now);
+    setSelectedDate(now.getDate());
   };
 
   // Отметка — как во вкладке «Задачи»: с опытом и записью в журнал.
@@ -137,7 +162,19 @@ const Calendar = () => {
   };
 
   const selectedDateKey = getDateKey(selectedDate);
-  const selectedEvents = events[selectedDateKey] || [];
+  const todayKey = localDay();
+  // Привычки тоже видны на своих днях. Отметить можно только сегодняшнюю:
+  // отметка привычки всегда «за сегодня», задним числом журнал её не примет.
+  const selectedHabits = tasks
+    .filter((t) => isHabit(t) && isDueOn(t, selectedDateKey))
+    .map((t) => ({
+      id: t.id, day: selectedDateKey, text: t.title, habit: true,
+      completed: isDoneOn(completions, t.id, selectedDateKey),
+      locked: selectedDateKey !== todayKey,
+    }));
+  const selectedEvents = [...(events[selectedDateKey] || []), ...selectedHabits];
+  const viewingCurrentMonth = currentDate.getMonth() === new Date().getMonth()
+    && currentDate.getFullYear() === new Date().getFullYear();
 
   // Создаём уникальный ключ для месяца (для анимации)
   const monthKey = `${currentDate.getFullYear()}-${currentDate.getMonth()}`;
@@ -160,6 +197,8 @@ const Calendar = () => {
           <div className="flex items-center justify-between mb-3 sm:mb-5 px-1 sm:px-2 flex-shrink-0">
             <button type="button" 
               onClick={prevMonth}
+              aria-label="Предыдущий месяц"
+              title="Предыдущий месяц"
               className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 transition-all text-gray-400 hover:text-gray-600"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -173,12 +212,14 @@ const Calendar = () => {
                 key={`month-${monthKey}`}
                 className="text-xl font-semibold text-gray-700 tracking-wide month-animation"
               >
-                {monthNamesRu[currentDate.getMonth()]}
+                {monthNamesRu[currentDate.getMonth()]} <span className="text-gray-400 font-normal">{currentDate.getFullYear()}</span>
               </h2>
             </div>
             
             <button type="button" 
               onClick={nextMonth}
+              aria-label="Следующий месяц"
+              title="Следующий месяц"
               className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 transition-all text-gray-400 hover:text-gray-600"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -193,7 +234,7 @@ const Calendar = () => {
               <div 
                 key={day} 
                 className={`text-center text-xs font-medium py-2 tracking-wider ${
-                  index >= 5 ? 'text-pink-300' : 'text-gray-400'
+                  index >= 5 ? 'text-pink-400' : 'text-gray-500'
                 }`}
               >
                 {day}
@@ -277,15 +318,15 @@ const Calendar = () => {
             </div>
           </div>
 
-          {/* Year indicator - С АНИМАЦИЕЙ */}
-          <div className="mt-4 text-center flex-shrink-0 overflow-hidden">
-            <span 
-              key={`year-${monthKey}`}
-              className="text-gray-500 text-sm tracking-wider year-animation inline-block"
-            >
-              {currentDate.getFullYear()}
-            </span>
-          </div>
+          {/* Вернуться к сегодняшнему дню с другого месяца */}
+          {!viewingCurrentMonth && (
+            <div className="mt-4 text-center flex-shrink-0">
+              <button type="button" onClick={goToday}
+                className="px-4 py-1.5 rounded-full text-sm font-medium text-brand-600 bg-brand-50 hover:bg-brand-100 transition-colors">
+                Сегодня
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Events Panel */}
@@ -375,7 +416,10 @@ const Calendar = () => {
                             {/* Checkbox */}
                             <button type="button" 
                               onClick={() => toggleEvent(event.id)}
-                              className={`w-5 h-5 mt-0.5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all ${
+                              disabled={event.locked}
+                              aria-label={event.completed ? 'Снять отметку' : 'Отметить выполненной'}
+                              title={event.locked ? 'Привычку отмечают в её день' : undefined}
+                              className={`w-5 h-5 mt-0.5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all disabled:cursor-default disabled:opacity-60 ${
                                 event.completed 
                                   ? 'bg-green-400 border-green-400' 
                                   : 'border-gray-300 hover:border-brand-400'
@@ -393,9 +437,11 @@ const Calendar = () => {
                               event.completed ? 'text-gray-400 line-through' : 'text-gray-700'
                             }`}>
                               {event.text}
+                              {event.habit && <span className="ml-1.5 align-middle text-[11px] font-medium text-brand-600 bg-brand-50 px-1.5 py-0.5 rounded-md no-underline inline-block">привычка</span>}
                             </span>
                             
-                            {/* Actions */}
+                            {/* Actions (привычку правят во вкладке «Задачи») */}
+                            {!event.habit && (
                             <div className="flex gap-0.5 mouse:opacity-0 mouse:group-hover:opacity-100 transition-opacity">
                               <button type="button" 
                                 onClick={() => startEditing(event)}
@@ -416,6 +462,7 @@ const Calendar = () => {
                                 </svg>
                               </button>
                             </div>
+                            )}
                           </div>
                         )}
                       </div>
