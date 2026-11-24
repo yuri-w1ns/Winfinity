@@ -11,7 +11,7 @@ import {
 const TOP = 3; // свёрнутый вид: тройка лидеров и ты с соседями
 
 // Лига недели: твоя группа до 30 человек, зоны повышения и вылета.
-// Если leagues.sql ещё не выполнен, карточки просто нет.
+// Если этот этап schema.sql ещё не применён, карточки просто нет.
 export default function LeagueCard({ className, style }) {
   const completions = useAppStore((s) => s.completions);
   const myXp = useMemo(() => leagueWeekXp(completions), [completions]);

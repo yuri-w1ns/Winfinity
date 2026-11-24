@@ -1,5 +1,5 @@
 import { localDay, addDays, parseDay, isDueOn, isHabit, STAT_KEYS } from './gameRules';
-import { isDone, isFocus } from './completions';
+import { isDone, isDeed, isFocus } from './completions';
 import { STAT_NAMES } from '../data/stats';
 
 // ============================================================
@@ -33,7 +33,7 @@ export function dailySeries(completions, days) {
     const row = byDay.get(c.day);
     if (!row) continue;
     row.xp += c.xp || 0;
-    if (isDone(c) && c.questId !== 'daily_bonus') row.done++;
+    if (isDeed(c)) row.done++;
     if (isFocus(c)) row.focus += c.minutes || 0;
     if (c.kind === 'penalty') row.penalty += c.xp || 0;
   }

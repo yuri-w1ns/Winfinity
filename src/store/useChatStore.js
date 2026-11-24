@@ -9,9 +9,13 @@ export const useChatStore = create((set) => ({
   loaded: false,
   messages: [],
   added: [], // «id сообщения:номер задания», уже добавленные в список
+  // Ответ ещё идёт. Здесь, а не в useState экрана: ушёл на другую вкладку и вернулся —
+  // кнопка по-прежнему занята, второй параллельный запрос не уйдёт.
+  sending: false,
 
   startLoading: (userId) => set({ userId, loaded: false, messages: [], added: [] }),
   setLoaded: (messages) => set({ messages, loaded: true }),
   setMessages: (update) => set((s) => ({ messages: typeof update === 'function' ? update(s.messages) : update })),
   markAdded: (key) => set((s) => ({ added: [...s.added, key] })),
+  setSending: (sending) => set({ sending }),
 }));

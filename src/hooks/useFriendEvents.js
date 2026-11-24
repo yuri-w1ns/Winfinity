@@ -34,7 +34,13 @@ async function duelNotice(myId, names) {
 }
 
 // Испытания: новые мне, выполненные (забрать бонус).
-async function challengeNotice(myId, list, names) {
+// finished — id испытаний, которые база действительно закрыла.
+async function challengeNotice(myId, list, names, finished = new Set()) {
+  // Пока журнал не загружен, не знаем, какие бонусы уже забраны: не трогаем
+  // (иначе повторный бонус, ошибка базы и лишний XP на экране).
+  if (useAppStore.getState().loading) return '';
+  // Отметка задачи могла ещё не долететь до базы — тогда finish_challenge ответит «нет».
+  await useAppStore.getState().waitForSync();
   const { completions } = useAppStore.getState();
   const { incoming, toFinish, bonuses } = challengeActions(list, myId, completions);
   const parts = [];
@@ -42,7 +48,9 @@ async function challengeNotice(myId, list, names) {
   // Принятое испытание выполнено — сообщаем базе и забираем бонус.
   for (const ch of toFinish) {
     const { data } = await supabase.rpc('finish_challenge', { challenge: ch.id });
-    if (data && takeChallengeBonus(ch)) parts.push(`Испытание «${ch.title}» выполнено: +${CHALLENGE_BONUS_XP} XP бонус`);
+    if (!data) continue;
+    finished.add(ch.id);
+    if (takeChallengeBonus(ch)) parts.push(`Испытание «${ch.title}» выполнено: +${CHALLENGE_BONUS_XP} XP бонус`);
   }
   // Друг выполнил моё испытание — мне тоже бонус.
   for (const ch of bonuses) {
@@ -157,9 +165,11 @@ export function useFriendEvents() {
     const { toFinish } = challengeActions(challengesRef.current, myId, completions);
     if (!toFinish.length || busyRef.current) return;
     busyRef.current = true;
-    challengeNotice(myId, challengesRef.current, async () => new Map())
+    const finished = new Set();
+    challengeNotice(myId, challengesRef.current, async () => new Map(), finished)
       .then((message) => {
-        challengesRef.current = challengesRef.current.map((ch) => (toFinish.some((t) => t.id === ch.id) ? { ...ch, status: 'done' } : ch));
+        // «Готово» — только то, что база подтвердила; остальное попробуем ещё раз.
+        challengesRef.current = challengesRef.current.map((ch) => (finished.has(ch.id) ? { ...ch, status: 'done' } : ch));
         if (message) showToast({ message, duration: 6000 });
       })
       .catch(() => {})

@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAppStore, ITEM_TYPES } from '../store/useAppStore';
 import { toggleCompletion, updateSubtasks } from '../lib/itemLogic';
 import { completionForItem, isDone, habitSubtasksOn, allSubtasksDone } from '../lib/completions';
-import { isHabit, localDay } from '../lib/gameRules';
+import { isHabit, localDay, TITLE_MAX_LENGTH } from '../lib/gameRules';
 import { createId } from '../utils/id';
 
 // Задачи, цели и планы + действия над ними.
@@ -103,7 +103,8 @@ export function useTaskData() {
 
     const handleAddSubtask = useCallback((itemId, title) => {
         if (!title || !title.trim()) return;
-        const sub = { id: createId(), title: title.trim(), completed: false };
+        // Длину режем и здесь, а не только в поле ввода: в базе у подзадач общий лимит размера.
+        const sub = { id: createId(), title: title.trim().slice(0, TITLE_MAX_LENGTH), completed: false };
         applyToSubtasks(itemId, (subs) => [...subs, sub]);
     }, [applyToSubtasks]);
 
@@ -116,7 +117,7 @@ export function useTaskData() {
     const handleEditSubtask = useCallback((itemId, subId, title) => {
         if (!title || !title.trim()) return;
         applyToSubtasks(itemId, (subs) =>
-            subs.map((s) => (s.id === subId ? { ...s, title: title.trim() } : s))
+            subs.map((s) => (s.id === subId ? { ...s, title: title.trim().slice(0, TITLE_MAX_LENGTH) } : s))
         );
     }, [applyToSubtasks]);
 

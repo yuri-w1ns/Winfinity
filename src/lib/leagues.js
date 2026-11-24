@@ -3,7 +3,7 @@ import { addDays, localDay } from './gameRules';
 import { weekStart } from './streak';
 import { plural } from './plural';
 
-// Лиги недели (supabase/leagues.sql). Группа до 30 человек одной лиги,
+// Лиги недели (supabase/schema.sql). Группа до 30 человек одной лиги,
 // в зачёт идёт не больше 200 XP в день, в воскресенье верх поднимается, низ опускается.
 
 export const LEAGUE_DAILY_CAP = 200;

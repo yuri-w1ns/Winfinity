@@ -20,11 +20,11 @@ const QUICK_PROMPTS = ['Дай задания на сегодня', 'Что у �
 const STAT_ICONS = { health: '❤️', strength: '💪', mind: '🧠', success: '🌟' };
 
 const ERROR_TEXT = {
-  not_configured: 'ИИ ещё не подключён: владельцу нужно добавить ключ Gemini в настройки Vercel.',
+  not_configured: 'ИИ-наставник сейчас недоступен. Попробуй позже.',
   unauthorized: 'Сессия устарела. Выйди и войди в аккаунт снова.',
   daily_limit: `На сегодня лимит (${CHAT_DAILY_LIMIT} сообщений) исчерпан. Возвращайся завтра.`,
   ai_busy: 'Все модели Gemini сейчас перегружены. Попробуй через минуту.',
-  ai_key: 'Ключ Gemini не подходит: владельцу нужно проверить GEMINI_API_KEY в настройках Vercel.',
+  ai_key: 'ИИ-наставник сейчас недоступен. Попробуй позже.',
   ai_empty: 'Гир не придумал ответ. Переформулируй вопрос и попробуй ещё раз.',
   bad_message: 'Сообщение пустое или слишком длинное.',
   timeout: 'ИИ думал слишком долго, сервер оборвал запрос. Попробуй ещё раз.',
@@ -43,12 +43,11 @@ export default function ChatView() {
     })),
   );
 
-  const { messages, loaded, added, historyOwner } = useChatStore(
-    useShallow((s) => ({ messages: s.messages, loaded: s.loaded, added: s.added, historyOwner: s.userId })),
+  const { messages, loaded, added, historyOwner, sending } = useChatStore(
+    useShallow((s) => ({ messages: s.messages, loaded: s.loaded, added: s.added, historyOwner: s.userId, sending: s.sending })),
   );
-  const { setMessages, markAdded } = useChatStore.getState();
+  const { setMessages, markAdded, setSending } = useChatStore.getState();
   const [input, setInput] = useState('');
-  const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
   const [seed] = useState(Math.random); // фраза выбирается один раз на заход в чат
   const hello = greeting(new Date(), userName || '', seed);
@@ -75,9 +74,14 @@ export default function ChatView() {
         if (useChatStore.getState().userId !== user.id) return;
         if (loadError) {
           setError({ text: 'Не удалось загрузить историю чата.', detail: loadError.message });
-          useChatStore.setState({ userId: null });
         }
         useChatStore.getState().setLoaded((data || []).map((m) => ({ ...m, tasks: sanitizeTasks(m.tasks) })));
+      })
+      // Обрыв сети: без этого экран вечно висел на «Загружаю переписку…».
+      .catch((err) => {
+        if (useChatStore.getState().userId !== user.id) return;
+        setError({ text: 'Не удалось загрузить историю чата. Проверь интернет.', detail: err?.message });
+        useChatStore.getState().setLoaded([]);
       });
   }, [canChat, user?.id]);
 
@@ -100,7 +104,7 @@ export default function ChatView() {
 
   const send = async (text) => {
     const message = text.trim();
-    if (!message || sending) return;
+    if (!message || useChatStore.getState().sending) return;
     setError(null);
     setSending(true);
     setInput('');
@@ -138,6 +142,8 @@ export default function ChatView() {
         ...prev.filter((m) => m.id !== replyId),
         { id: replyId, role: 'assistant', content: data.reply, tasks: sanitizeTasks(data.tasks), fresh: true },
       ]);
+      // Ответ есть, но база его не записала: честно говорим, что после перезагрузки его не будет.
+      if (data.saved === false) setError({ text: 'Ответ не сохранился в истории: после перезагрузки страницы его не будет.' });
     } catch (err) {
       // Вопрос не сохранился — убираем его (и недописанный ответ) и возвращаем текст в поле ввода.
       setMessages((prev) => prev.filter((m) => m.id !== tempId && m.id !== replyId));
@@ -229,7 +235,8 @@ export default function ChatView() {
       {error && (
         <div role="alert" className="mb-2 px-3 py-2 rounded-xl bg-red-50 text-sm text-red-600">
           <p>{error.text}</p>
-          {error.detail && <p className="text-xs text-red-400 mt-0.5 break-words">{error.detail}</p>}
+          {/* Технические подробности — только при разработке, пользователю они ни к чему */}
+          {import.meta.env.DEV && error.detail && <p className="text-xs text-red-400 mt-0.5 break-words">{error.detail}</p>}
         </div>
       )}
       <form

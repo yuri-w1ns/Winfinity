@@ -12,7 +12,7 @@ import {
 } from '../lib/squads';
 
 // Отряд: до 5 друзей и одна общая цель на неделю.
-// status === null — squads.sql не выполнен (или ещё грузится), карточки нет.
+// status === null — этот этап schema.sql не применён (или ещё грузится), карточки нет.
 export default function SquadCard({ status, userId, onChange, className, style }) {
   const completions = useAppStore((s) => s.completions);
   if (!status) return null;

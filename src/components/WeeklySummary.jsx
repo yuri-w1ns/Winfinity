@@ -111,7 +111,7 @@ export default function WeeklySummary() {
 }
 
 // Неделя с друзьями: тройка лидеров с тобой, твоё место и итог дуэли недели.
-// Только с аккаунтом и если есть друзья; если friends.sql не выполнен — null.
+// Только с аккаунтом и если есть друзья; если этот этап schema.sql не применён — null.
 function useFriendsWeek(start, myXp) {
   const user = useAppStore((s) => s.user);
   const isLocal = useAppStore((s) => s.isLocal);

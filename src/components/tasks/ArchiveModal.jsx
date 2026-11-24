@@ -88,7 +88,7 @@ export default function ArchiveModal({
                 </span>
 
                 <span className="text-xs text-gray-500 font-medium tabular-nums">
-                  {item.completedAt ? new Date(item.completedAt).toLocaleDateString() : ''}
+                  {item.completedAt ? new Date(item.completedAt).toLocaleDateString('ru-RU') : ''}
                 </span>
 
                 <div className="flex items-center gap-1 mouse:opacity-0 mouse:group-hover:opacity-100 transition-opacity">

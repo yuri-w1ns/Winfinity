@@ -151,7 +151,7 @@ export const noteToRow = (n, userId) => ({
   id: n.id,
   user_id: userId,
   title: n.title,
-  content: n.content,
+  content: n.content ?? '',
   created_at: n.createdAt ?? new Date().toISOString(),
   ...(dbFeatures.notePosition ? { position: n.position ?? null } : {}),
 });

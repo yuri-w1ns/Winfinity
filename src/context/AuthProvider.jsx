@@ -63,6 +63,8 @@ export function AuthProvider({ children }) {
       if (!result.error) setRecovery(false);
       return result;
     },
+    // «Позже» на экране нового пароля: сессия по ссылке уже есть, просто входим.
+    cancelRecovery: () => setRecovery(false),
     signOut: () => {
       if (demoUser) {
         localStorage.removeItem(DEMO_USER_KEY);

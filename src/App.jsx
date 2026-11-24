@@ -4,7 +4,6 @@ import { useAuth } from './context/authContext';
 import AuthScreen from './components/AuthScreen';
 import NotFound from './components/NotFound';
 import NeuLoader from './components/neu/NeuLoader';
-import Landing from './components/Landing';
 import { sectionTitle } from './lib/sections';
 import PrivacyPage from './components/PrivacyPage';
 import Sidebar from './components/Sidebar';
@@ -24,6 +23,12 @@ const ChatView = lazy(() => import('./components/ChatView'));
 const FriendsView = lazy(() => import('./components/FriendsView'));
 // Отложенный вариант лендинга грузим отдельно: его стили не должны попадать на остальные страницы.
 const LandingV1 = lazy(() => import('./components/landing-v1/LandingV1'));
+// Лендинг нужен только новичкам без входа: отдельный чанк, чтобы не тянуть его
+// в основной бандл тем, кто уже пользуется приложением.
+const Landing = lazy(() => import('./components/Landing'));
+const landingFallback = (
+  <div className="min-h-screen flex items-center justify-center neu-surface"><NeuLoader /></div>
+);
 import NotificationToast from './components/NotificationToast';
 import MobileBottomNav from './components/MobileBottomNav';
 import MobileProfileModal from './components/MobileProfileModal';
@@ -443,7 +448,7 @@ function App() {
     const leave = (fn) => () => { go('/'); if (!user) fn(); };
     const props = { onSignup: leave(() => openAuth('signup')), onSignin: leave(() => openAuth('signin')), onDemo: leave(enterDemoMode) };
     if (pathname === '/welcome/v1') return <Suspense fallback={null}><LandingV1 {...props} /></Suspense>;
-    return <Landing {...props} />;
+    return <Suspense fallback={landingFallback}><Landing {...props} /></Suspense>;
   }
 
   if (loading) {
@@ -459,7 +464,7 @@ function App() {
     if (pathname === '/friends') rememberPendingCode(new URLSearchParams(search).get(INVITE_PARAM));
     // Кто уже входил на этом устройстве, сразу видит форму входа; новичок — приветственную страницу.
     if (!authIntent && !hadAccount()) {
-      return <Landing onSignup={() => openAuth('signup')} onSignin={() => openAuth('signin')} onDemo={enterDemoMode} />;
+      return <Suspense fallback={landingFallback}><Landing onSignup={() => openAuth('signup')} onSignin={() => openAuth('signin')} onDemo={enterDemoMode} /></Suspense>;
     }
     return <AuthScreen key={authIntent || 'signin'} initialMode={authIntent || 'signin'} onBack={hadAccount() ? null : () => openAuth(null)} />;
   }

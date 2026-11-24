@@ -144,6 +144,8 @@ const readLegacy = (keys) => {
 };
 const removeKeys = (keys) => keys.forEach((key) => localStorage.removeItem(key));
 
+const objectsOnly = (list) => (Array.isArray(list) ? list.filter((x) => x && typeof x === 'object' && !Array.isArray(x)) : []);
+
 // Цепочка фоновых записей (см. runSync).
 let syncQueue = Promise.resolve();
 
@@ -155,6 +157,8 @@ export const useAppStore = create((set, get) => ({
   syncError: null,
 
   clearSyncError: () => set({ syncError: null }),
+  // Дождаться, пока все фоновые записи долетят до базы (перед RPC, которые на них опираются).
+  waitForSync: () => syncQueue.catch(() => {}),
   dismissAwayReport: () => set({ awayReport: null }),
 
   // Фоновая запись в базу. Записи идут строго по очереди: иначе отметка
@@ -189,112 +193,125 @@ export const useAppStore = create((set, get) => ({
       ...(isLocal ? {} : readProfileCache(user.id)),
     });
 
-    const applyItems = (items) => ({
-      // Бывшие «Планы» теперь обычные задачи (у гостя тип перепишется при следующем сохранении,
-      // в базе — миграцией, этап 11).
-      tasks: items.filter((i) => i.type !== 'goal').map((i) => (i.type === 'task' ? i : { ...i, type: 'task' })),
-      goals: items.filter((i) => i.type === 'goal'),
-    });
+    // Любая ошибка при загрузке (битые данные в браузере, обрыв сети) раньше
+    // оставляла вечный скелетон: loading так и не сбрасывался.
+    try {
+      const applyItems = (items) => ({
+        // Бывшие «Планы» теперь обычные задачи (у гостя тип перепишется при следующем сохранении,
+        // в базе — миграцией, этап 11).
+        tasks: items.filter((i) => i.type !== 'goal').map((i) => (i.type === 'task' ? i : { ...i, type: 'task' })),
+        goals: items.filter((i) => i.type === 'goal'),
+      });
 
-    if (isLocal) {
-      const items = readJSON(GUEST_KEYS.items, []);
-      const folders = readJSON(GUEST_KEYS.folders, []);
-      const profile = readJSON(GUEST_KEYS.profile, {});
-      const safeItems = Array.isArray(items) ? items : [];
-      const moods = readJSON(GUEST_KEYS.moods, []);
-      let completions = readJSON(GUEST_KEYS.completions, null);
-      if (!Array.isArray(completions)) {
-        completions = migrateGuestCompletions(safeItems);
-        writeJSON(GUEST_KEYS.completions, completions);
+      if (isLocal) {
+        // В localStorage может лежать что угодно (ручная правка, старая версия):
+        // берём только объекты, мусорные элементы отбрасываем.
+        const safeItems = objectsOnly(readJSON(GUEST_KEYS.items, []));
+        const folders = objectsOnly(readJSON(GUEST_KEYS.folders, []));
+        const rawProfile = readJSON(GUEST_KEYS.profile, {});
+        const profile = rawProfile && typeof rawProfile === 'object' ? rawProfile : {};
+        const moods = objectsOnly(readJSON(GUEST_KEYS.moods, []));
+        let completions = readJSON(GUEST_KEYS.completions, null);
+        if (Array.isArray(completions)) {
+          completions = objectsOnly(completions);
+        } else {
+          completions = migrateGuestCompletions(safeItems);
+          writeJSON(GUEST_KEYS.completions, completions);
+        }
+        // Календарь, идеи и достижения гостя: новый ключ, а если его нет — старый формат.
+        const legacy = legacyKeys(user.id);
+        const guestList = (key, legacyKeyList, convert) => {
+          const saved = readJSON(key, null);
+          if (Array.isArray(saved)) return saved.filter((x) => x != null);
+          const converted = convert(readLegacy(legacyKeyList));
+          writeJSON(key, converted);
+          return converted;
+        };
+        // Старые события календаря становятся задачами с датой (один раз).
+        const oldEvents = guestList(GUEST_KEYS.events, legacy.events, legacyEventsToList);
+        let allItems = safeItems;
+        if (oldEvents.length) {
+          allItems = mergeById(safeItems, oldEvents.map(eventToTask));
+          writeJSON(GUEST_KEYS.items, allItems);
+          writeJSON(GUEST_KEYS.events, []);
+        }
+        set({
+          ...applyItems(allItems),
+          completions,
+          notes: guestList(GUEST_KEYS.notes, legacy.notes, legacyNotesToList),
+          achievements: guestList(GUEST_KEYS.achievements, legacy.achievements, legacyAchievementsToList),
+          moods,
+          folders,
+          userName: profile.name || defaultName,
+          totalXP: Number(profile.total_xp) || 0,
+          userAvatar: profile.avatar ?? null,
+          backgroundImage: profile.background || '',
+          // Гостю, у которого уже есть дела (пришёл до появления гида), гид не навязываем.
+          onboarded: Boolean(profile.onboarded_at) || safeItems.length > 0,
+          loading: false,
+        });
+        get().applyMissedHabitPenalties();
+        return;
       }
-      // Календарь, идеи и достижения гостя: новый ключ, а если его нет — старый формат.
-      const legacy = legacyKeys(user.id);
-      const guestList = (key, legacyKeyList, convert) => {
-        const saved = readJSON(key, null);
-        if (Array.isArray(saved)) return saved;
-        const converted = convert(readLegacy(legacyKeyList));
-        writeJSON(key, converted);
-        return converted;
-      };
-      // Старые события календаря становятся задачами с датой (один раз).
-      const oldEvents = guestList(GUEST_KEYS.events, legacy.events, legacyEventsToList);
-      let allItems = safeItems;
-      if (oldEvents.length) {
-        allItems = mergeById(safeItems, oldEvents.map(eventToTask));
-        writeJSON(GUEST_KEYS.items, allItems);
-        writeJSON(GUEST_KEYS.events, []);
-      }
+
+      const [itemsRes, foldersRes, profileRes, completionsRes, moodsRes, eventsRes, notesRes, achievementsRes, notePositionRes] = await Promise.all([
+        fetchAll(() => supabase.from('items').select('*').order('sort_order', { ascending: true })),
+        supabase.from('folders').select('*').order('created_at', { ascending: true }),
+        // '*', а не список колонок: если фронт выкатился раньше миграции базы, запрос не упадёт.
+        supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+        fetchAll(() => supabase.from('completions').select('*').order('completed_at', { ascending: true })),
+        fetchAll(() => supabase.from('moods').select('*').order('day', { ascending: true })),
+        fetchAll(() => supabase.from('calendar_events').select('*').order('created_at', { ascending: true })),
+        fetchAll(() => supabase.from('notes').select('*').order('created_at', { ascending: false })),
+        supabase.from('achievements').select('achievement_id'),
+        // Есть ли в базе колонка порядка заметок (миграция «Этап 14»).
+        supabase.from('notes').select('position').limit(1),
+      ]);
+
+      // Пока грузили, пользователь мог выйти или смениться — тогда результат не нужен.
+      if (get().user?.id !== user.id) return;
+
+      const error = itemsRes.error || foldersRes.error || profileRes.error || completionsRes.error || moodsRes.error
+        || eventsRes.error || notesRes.error || achievementsRes.error;
+      const profile = profileRes.data || {};
+      dbFeatures.notePosition = !notePositionRes?.error;
+      const loadedNotes = (notesRes.data || []).map(rowToNote);
       set({
-        ...applyItems(allItems),
-        completions,
-        notes: guestList(GUEST_KEYS.notes, legacy.notes, legacyNotesToList),
-        achievements: guestList(GUEST_KEYS.achievements, legacy.achievements, legacyAchievementsToList),
-        moods: Array.isArray(moods) ? moods : [],
-        folders: Array.isArray(folders) ? folders : [],
+        ...applyItems((itemsRes.data || []).map(rowToItem)),
+        completions: (completionsRes.data || []).map(rowToCompletion),
+        moods: (moodsRes.data || []).map(rowToMood),
+        // Порядок заметок — из базы; пока миграции нет, из этого браузера.
+        // Новые заметки без места в порядке — наверх, как свежие.
+        notes: dbFeatures.notePosition
+          ? sortNotesByPosition(loadedNotes)
+          : sortBySavedOrder(loadedNotes, readJSON(noteOrderKey(user.id), null), -1),
+        achievements: (achievementsRes.data || []).map((r) => r.achievement_id),
+        folders: sortBySavedOrder(
+          (foldersRes.data || []).map(rowToFolder),
+          readJSON(folderOrderKey(user.id), null),
+        ),
         userName: profile.name || defaultName,
-        totalXP: Number(profile.total_xp) || 0,
+        totalXP: profile.total_xp ?? 0,
         userAvatar: profile.avatar ?? null,
         backgroundImage: profile.background || '',
-        // Гостю, у которого уже есть дела (пришёл до появления гида), гид не навязываем.
-        onboarded: Boolean(profile.onboarded_at) || safeItems.length > 0,
+        // Нет колонки (база ещё не обновлена) или ошибка загрузки — гид не показываем.
+        onboarded: Boolean(error) || !('onboarded_at' in profile) || Boolean(profile.onboarded_at),
         loading: false,
+        syncError: error ? `Не удалось загрузить данные: ${error.message}` : null,
       });
-      get().applyMissedHabitPenalties();
-      return;
-    }
-
-    const [itemsRes, foldersRes, profileRes, completionsRes, moodsRes, eventsRes, notesRes, achievementsRes, notePositionRes] = await Promise.all([
-      fetchAll(() => supabase.from('items').select('*').order('sort_order', { ascending: true })),
-      supabase.from('folders').select('*').order('created_at', { ascending: true }),
-      // '*', а не список колонок: если фронт выкатился раньше миграции базы, запрос не упадёт.
-      supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
-      fetchAll(() => supabase.from('completions').select('*').order('completed_at', { ascending: true })),
-      fetchAll(() => supabase.from('moods').select('*').order('day', { ascending: true })),
-      fetchAll(() => supabase.from('calendar_events').select('*').order('created_at', { ascending: true })),
-      fetchAll(() => supabase.from('notes').select('*').order('created_at', { ascending: false })),
-      supabase.from('achievements').select('achievement_id'),
-      // Есть ли в базе колонка порядка заметок (миграция «Этап 14»).
-      supabase.from('notes').select('position').limit(1),
-    ]);
-
-    // Пока грузили, пользователь мог выйти или смениться — тогда результат не нужен.
-    if (get().user?.id !== user.id) return;
-
-    const error = itemsRes.error || foldersRes.error || profileRes.error || completionsRes.error || moodsRes.error
-      || eventsRes.error || notesRes.error || achievementsRes.error;
-    const profile = profileRes.data || {};
-    dbFeatures.notePosition = !notePositionRes?.error;
-    const loadedNotes = (notesRes.data || []).map(rowToNote);
-    set({
-      ...applyItems((itemsRes.data || []).map(rowToItem)),
-      completions: (completionsRes.data || []).map(rowToCompletion),
-      moods: (moodsRes.data || []).map(rowToMood),
-      // Порядок заметок — из базы; пока миграции нет, из этого браузера.
-      // Новые заметки без места в порядке — наверх, как свежие.
-      notes: dbFeatures.notePosition
-        ? sortNotesByPosition(loadedNotes)
-        : sortBySavedOrder(loadedNotes, readJSON(noteOrderKey(user.id), null), -1),
-      achievements: (achievementsRes.data || []).map((r) => r.achievement_id),
-      folders: sortBySavedOrder(
-        (foldersRes.data || []).map(rowToFolder),
-        readJSON(folderOrderKey(user.id), null),
-      ),
-      userName: profile.name || defaultName,
-      totalXP: profile.total_xp ?? 0,
-      userAvatar: profile.avatar ?? null,
-      backgroundImage: profile.background || '',
-      // Нет колонки (база ещё не обновлена) или ошибка загрузки — гид не показываем.
-      onboarded: Boolean(error) || !('onboarded_at' in profile) || Boolean(profile.onboarded_at),
-      loading: false,
-      syncError: error ? `Не удалось загрузить данные: ${error.message}` : null,
-    });
-    // Штрафы и перенос старых данных — только по полностью загруженным данным.
-    if (!error) {
-      get().saveProfileCache();
-      get().applyMissedHabitPenalties();
-      get().importLegacyLocalData();
-      // События, которые база ещё не перенесла (или создала старая вкладка), — в задачи.
-      if (eventsRes.data?.length) get().moveEventsToTasks(eventsRes.data.map(rowToEvent));
+      // Штрафы и перенос старых данных — только по полностью загруженным данным.
+      if (!error) {
+        get().saveProfileCache();
+        get().applyMissedHabitPenalties();
+        get().importLegacyLocalData();
+        // События, которые база ещё не перенесла (или создала старая вкладка), — в задачи.
+        if (eventsRes.data?.length) get().moveEventsToTasks(eventsRes.data.map(rowToEvent));
+      }
+    } catch (err) {
+      console.error('Не удалось загрузить данные:', err);
+      if (get().user?.id === user.id) {
+        set({ loading: false, onboarded: true, syncError: `Не удалось загрузить данные: ${err?.message || err}` });
+      }
     }
   },
 

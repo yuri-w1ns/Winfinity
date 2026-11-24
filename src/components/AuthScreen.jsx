@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/authContext';
 import Mascot from './onboarding/Mascot';
 
@@ -25,7 +26,7 @@ function humanError(message = '') {
 
 // initialMode="newPassword" — пришёл по ссылке из письма о сбросе пароля.
 export default function AuthScreen({ initialMode = 'signin', onBack = null }) {
-  const { signIn, signUp, enterDemoMode, isConfigured, sendPasswordReset, updatePassword } = useAuth();
+  const { signIn, signUp, enterDemoMode, isConfigured, sendPasswordReset, updatePassword, cancelRecovery } = useAuth();
   const [mode, setMode] = useState(initialMode); // 'signin' | 'signup' | 'reset' | 'newPassword'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -85,8 +86,10 @@ export default function AuthScreen({ initialMode = 'signin', onBack = null }) {
   };
 
   return (
-    <div className="min-h-screen neu-surface overflow-x-hidden">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 min-h-screen flex flex-col">
+    // Свой скролл: на телефоне html/body зафиксированы (index.css), и без него
+    // клавиатура или сообщение об ошибке отрезали нижние кнопки формы.
+    <div className="fixed inset-0 overflow-y-auto overflow-x-hidden neu-surface">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 min-h-full flex flex-col">
         <header className="flex items-center justify-between py-5">
           <div className="flex items-center gap-2.5 px-4 py-2 rounded-full neu-raised-sm">
             <img src="/icon/logo-mark.png" alt="" className="h-5 w-auto" draggable="false" />
@@ -194,6 +197,12 @@ export default function AuthScreen({ initialMode = 'signin', onBack = null }) {
               )}
             </div>
 
+            {isNewPassword && cancelRecovery && (
+              <button type="button" onClick={cancelRecovery} className="mt-6 w-full h-12 rounded-full text-sm font-semibold neu-btn">
+                Сменю позже
+              </button>
+            )}
+
             {tabs && (
               <button type="button" onClick={enterDemoMode} className="mt-6 w-full h-12 rounded-full text-sm font-semibold neu-btn">
                 Попробовать без регистрации
@@ -202,12 +211,12 @@ export default function AuthScreen({ initialMode = 'signin', onBack = null }) {
 
             <p className="mt-5 text-center text-xs neu-muted">
               {tabs && 'Без регистрации прогресс хранится на этом устройстве. '}
-              <a href="/privacy" className="underline">Конфиденциальность</a>
+              <Link to="/privacy" className="underline">Конфиденциальность</Link>
             </p>
 
             {!isConfigured && (
               <p className="text-[11px] text-amber-700 text-center mt-3 neu-pressed rounded-2xl p-2">
-                Supabase не настроен: для облака заполни .env.local по .env.example
+                Облачные аккаунты сейчас недоступны. Можно попробовать без регистрации.
               </p>
             )}
           </div>

@@ -1,5 +1,5 @@
 import { useShallow } from 'zustand/react/shallow';
-import { useAmbientStore } from '../store/useAmbientStore';
+import { useAmbientStore, isAmbientOn } from '../store/useAmbientStore';
 import { usePomodoroStore } from '../store/usePomodoroStore';
 import { PLAYER_TRACKS, stepTrack } from '../data/ambient';
 
@@ -16,12 +16,12 @@ const art = (t) => {
 // Плеер фона для фокуса в неоморфизме: обложка-диск, трек, ◀◀ ▶ ▶▶, громкость и список.
 // Выбранный трек сам играет во время фокуса; ▶ — послушать прямо сейчас.
 export default function BeatPlayer() {
-  const { sound, volume, preview, setSound, setVolume, setPreview } = useAmbientStore(useShallow((s) => ({
-    sound: s.sound, volume: s.volume, preview: s.preview, setSound: s.setSound, setVolume: s.setVolume, setPreview: s.setPreview,
-  })));
   const focusing = usePomodoroStore((s) => s.phase === 'work' && s.status === 'running');
+  const { sound, volume, on, setSound, setVolume, setPreview } = useAmbientStore(useShallow((s) => ({
+    sound: s.sound, volume: s.volume, on: isAmbientOn(s, focusing), setSound: s.setSound, setVolume: s.setVolume, setPreview: s.setPreview,
+  })));
   const track = PLAYER_TRACKS.find((t) => t.id === sound) || null;
-  const playing = Boolean(track) && (preview || focusing);
+  const playing = Boolean(track) && on;
 
   const toggle = () => {
     if (!track) { setSound(PLAYER_TRACKS[0].id); setPreview(true); return; }

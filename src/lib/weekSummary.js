@@ -1,5 +1,5 @@
 import { localDay, parseDay, addDays } from './gameRules';
-import { isDone, isFocus } from './completions';
+import { isDeed, isFocus } from './completions';
 import { STAT_NAMES } from '../data/stats';
 
 const DAY_NAMES = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
@@ -25,7 +25,7 @@ export function weekSummary(completions, start) {
     if (!inWeek.has(c.day)) continue;
     xp += c.xp || 0;
     xpByDay.set(c.day, (xpByDay.get(c.day) || 0) + (c.xp || 0));
-    if (isDone(c)) done += 1;
+    if (isDeed(c)) done += 1;
     if (isFocus(c)) focusMinutes += c.minutes || 0;
     if (c.statType && c.statBonus > 0) statGain[c.statType] = (statGain[c.statType] || 0) + c.statBonus;
   }

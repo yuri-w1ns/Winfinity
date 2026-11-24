@@ -6,6 +6,7 @@
 import { createClient } from '@supabase/supabase-js';
 import webpush from 'web-push';
 import { phraseText } from '../src/lib/phrases.js';
+import { isPushEndpoint } from '../src/lib/pushEndpoint.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const env = (name) => (process.env[name] || '').trim().replace(/^['"]|['"]$/g, '');
@@ -34,8 +35,10 @@ export default async function handler(req, res) {
   try {
     webpush.setVapidDetails(env('VAPID_SUBJECT') || 'https://winfinity-w1ns.vercel.app', publicKey, privateKey);
     const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const result = await pushCheer(db, me.id, friendId, (sub, payload) =>
-      webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, { TTL: 6 * 3600 }));
+    const result = await pushCheer(db, me.id, friendId, (sub, payload) => {
+      if (!isPushEndpoint(sub.endpoint)) return Promise.reject(Object.assign(new Error('bad endpoint'), { statusCode: 410 }));
+      return webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, { TTL: 6 * 3600 });
+    });
     return res.status(200).json(result);
   } catch (err) {
     console.error('cheer push failed', err);
@@ -56,7 +59,7 @@ export async function pushCheer(db, fromId, toId, send) {
 
   const [{ data: profile }, { data: subs, error: subsError }] = await Promise.all([
     db.from('profiles').select('name').eq('id', fromId).maybeSingle(),
-    db.from('push_subscriptions').select('*').eq('user_id', toId),
+    db.from('push_subscriptions').select('*').eq('user_id', toId).limit(10),
   ]);
   if (subsError) throw subsError;
   const name = profile?.name || 'Друг';

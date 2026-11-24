@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/authContext';
 import { resetUserData, deleteAccount } from '../lib/resetData';
@@ -86,7 +86,7 @@ const Settings = ({
     userAvatar,
     setUserAvatar
 }) => {
-    const { user, leaveDemo } = useAuth();
+    const { user, leaveDemo, signOut } = useAuth();
     const [accent, setAccentState] = useState(getAccent);
     const pickAccent = (id) => { setAccent(id); setAccentState(id); };
     const [style, setStyleState] = useState(getStyle);
@@ -107,15 +107,27 @@ const Settings = ({
             completions: st.completions, moods: st.moods, notes: st.notes, achievements: st.achievements,
         });
     };
-    const [profileName, setProfileName] = useState(userName || userStats?.name || '');
+    // Черновик имени: пока поле не трогали, показываем имя из профиля
+    // (при прямом заходе на /settings профиль может догрузиться позже).
+    const [nameDraft, setNameDraft] = useState(null);
+    const profileName = nameDraft ?? (userName || userStats?.name || '');
     const [savedNotice, setSavedNotice] = useState(false);
+    const savedTimer = useRef(null);
+    useEffect(() => () => clearTimeout(savedTimer.current), []);
+    const [bgUrlError, setBgUrlError] = useState('');
     // Локальный state для URL-инпута — не обновляем глобальный фон на каждую клавишу
     // В поле — только ссылка. Загруженный файл (data:, Storage) сюда не подставляем,
     // а null пока профиль грузится превращаем в пустую строку: поле всегда управляемое.
     const [bgUrlInput, setBgUrlInput] = useState(() => (/^https?:\/\//.test(backgroundImage ?? '') ? backgroundImage : ''));
+    // Только https: обычный http и прочие схемы (javascript: и т. п.) браузер всё равно не покажет.
     const applyBgUrl = () => {
         const url = bgUrlInput.trim();
-        if (url && url !== backgroundImage) setBackgroundImage(url);
+        if (!url || url === backgroundImage) { setBgUrlError(''); return; }
+        let ok = false;
+        try { ok = new URL(url).protocol === 'https:'; } catch { ok = false; }
+        if (!ok) { setBgUrlError('Нужна ссылка, которая начинается с https://'); return; }
+        setBgUrlError('');
+        pickBackground(url);
     };
 
     // Стартовые аватарки доступны сразу, наградные — с нужного уровня (data/avatars.js).
@@ -124,6 +136,18 @@ const Settings = ({
     const nextReward = REWARD_AVATARS.find((a) => a.level > level);
 
     const canUseStorage = Boolean(supabase && user && !user.isDemo);
+
+    // Сменили картинку на готовую или убрали — свой старый файл в Storage больше не нужен.
+    const pickAvatar = (value) => {
+        const previous = userAvatar;
+        setUserAvatar(value);
+        if (canUseStorage && previous !== value) removeOwnImage(previous, user.id);
+    };
+    const pickBackground = (value) => {
+        const previous = backgroundImage;
+        setBackgroundImage(value);
+        if (canUseStorage && previous !== value) removeOwnImage(previous, user.id);
+    };
     const [uploading, setUploading] = useState(false);
 
     // Сначала пробуем Storage, при ошибке — старый способ (картинка в профиле).
@@ -155,6 +179,18 @@ const Settings = ({
     const handleImageUpload = (e) => {
         handleImage(e.target.files[0], 'background', MAX_BACKGROUND_BYTES, backgroundImage, setBackgroundImage);
         e.target.value = '';
+    };
+    // Перетаскивание файла на поле загрузки фона (подпись это обещала, а обработчика не было).
+    const [dragOver, setDragOver] = useState(false);
+    const dropHandlers = {
+        onDragOver: (e) => { e.preventDefault(); setDragOver(true); },
+        onDragLeave: () => setDragOver(false),
+        onDrop: (e) => {
+            e.preventDefault();
+            setDragOver(false);
+            if (uploading) return;
+            handleImage(e.dataTransfer.files?.[0], 'background', MAX_BACKGROUND_BYTES, backgroundImage, setBackgroundImage);
+        },
     };
 
     const handleAvatarUpload = (e) => {
@@ -196,11 +232,13 @@ const Settings = ({
     };
 
     const handleSaveProfile = () => {
-        if (setUserName) {
-            setUserName(profileName.trim());
-        }
+        const name = profileName.trim();
+        if (!name) return; // пустое имя не сохраняем, кнопка тоже неактивна
+        setUserName?.(name);
+        setNameDraft(null);
         setSavedNotice(true);
-        setTimeout(() => setSavedNotice(false), 3000);
+        clearTimeout(savedTimer.current);
+        savedTimer.current = setTimeout(() => setSavedNotice(false), 3000);
     };
 
     const presetBackgrounds = [
@@ -262,7 +300,7 @@ const Settings = ({
                                     <p className="text-xs text-gray-500 mb-2">Нажми, чтобы сменить</p>
                                     {userAvatar && (
                                         <button type="button"
-                                            onClick={() => setUserAvatar(null)}
+                                            onClick={() => pickAvatar(null)}
                                             className="text-xs text-red-500 hover:text-red-600 transition-colors"
                                         >
                                             Удалить
@@ -279,7 +317,7 @@ const Settings = ({
                                 <div className="grid grid-cols-4 sm:grid-cols-7 gap-2.5">
                                     {STARTER_AVATARS.map((avatar, index) => (
                                         <AvatarChoice key={avatar} src={avatar} alt={`Аватарка ${index + 1}`} index={index}
-                                            selected={userAvatar === avatar} onPick={() => setUserAvatar(avatar)} />
+                                            selected={userAvatar === avatar} onPick={() => pickAvatar(avatar)} />
                                     ))}
                                 </div>
 
@@ -294,7 +332,7 @@ const Settings = ({
                                 <div className="grid grid-cols-4 sm:grid-cols-7 gap-2.5">
                                     {REWARD_AVATARS.map((a, index) => (
                                         <AvatarChoice key={a.src} src={a.src} alt={a.name} index={index}
-                                            selected={userAvatar === a.src} onPick={() => setUserAvatar(a.src)}
+                                            selected={userAvatar === a.src} onPick={() => pickAvatar(a.src)}
                                             lockedLevel={a.level > level ? a.level : null} />
                                     ))}
                                 </div>
@@ -312,14 +350,15 @@ const Settings = ({
                                     type="text"
                                     className="flex-1 min-w-0 px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-brand-400 focus:bg-white transition-all placeholder:text-gray-400"
                                     value={profileName}
-                                    onChange={(e) => setProfileName(e.target.value)}
+                                    onChange={(e) => setNameDraft(e.target.value)}
                                     onKeyDown={(e) => e.key === 'Enter' && handleSaveProfile()}
                                     placeholder="Твоё имя"
                                     maxLength={50}
                                 />
                                 <button type="button"
                                     onClick={handleSaveProfile}
-                                    className="px-5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition-colors"
+                                    disabled={!profileName.trim()}
+                                    className="px-5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:bg-gray-200 disabled:text-gray-400 text-white font-semibold text-sm transition-colors"
                                 >
                                     {savedNotice ? 'Сохранено' : 'Сохранить'}
                                 </button>
@@ -406,7 +445,8 @@ const Settings = ({
                             />
                             <label
                                 htmlFor="bg-upload"
-                                className="flex items-center justify-center gap-3 w-full py-4 px-4 bg-gray-50 border-2 border-dashed border-gray-300 hover:border-brand-400 rounded-xl cursor-pointer transition-all group"
+                                {...dropHandlers}
+                                className={`flex items-center justify-center gap-3 w-full py-4 px-4 border-2 border-dashed hover:border-brand-400 rounded-xl cursor-pointer transition-all group ${dragOver ? 'bg-brand-50 border-brand-400' : 'bg-gray-50 border-gray-300'}`}
                             >
                                 <svg className="w-6 h-6 text-gray-400 group-hover:text-brand-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
@@ -431,7 +471,7 @@ const Settings = ({
                                         ? 'border-brand-400 shadow-lg shadow-brand-200'
                                         : 'border-gray-200 hover:border-brand-300'
                                         }`}
-                                    onClick={() => setBackgroundImage(bg.url)}
+                                    onClick={() => pickBackground(bg.url)}
                                 >
                                     <img
                                         src={bg.thumb || bg.url}
@@ -454,10 +494,13 @@ const Settings = ({
                             className="w-full px-4 py-3 text-base bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-brand-300 focus:bg-white transition-all placeholder:text-gray-400"
                             placeholder="https://example.com/image.jpg"
                             value={bgUrlInput}
-                            onChange={(e) => setBgUrlInput(e.target.value)}
+                            onChange={(e) => { setBgUrlInput(e.target.value); setBgUrlError(''); }}
                             onBlur={applyBgUrl}
                             onKeyDown={(e) => e.key === 'Enter' && applyBgUrl()}
+                            aria-invalid={Boolean(bgUrlError)}
+                            aria-describedby={bgUrlError ? 'bg-url-error' : undefined}
                         />
+                        {bgUrlError && <p id="bg-url-error" className="mt-2 text-sm text-red-600">{bgUrlError}</p>}
                     </div>
                                         </section>
                         )}
@@ -487,6 +530,14 @@ const Settings = ({
                                     <dt className="text-gray-500">Уровень</dt>
                                     <dd className="text-gray-800 font-medium">{userStats?.level || 1} · {userStats?.xp ?? 0} XP · {userStats?.title}</dd>
                                 </dl>
+                            )}
+                            {!user?.isDemo && (
+                                // Выход был только в маленьком красном кружке в углу окна.
+                                <button type="button"
+                                    onClick={() => confirmDialog({ title: 'Выйти из аккаунта?', confirmText: 'Выйти' }).then((ok) => ok && signOut())}
+                                    className="mt-4 px-4 py-2 rounded-xl text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50 border border-gray-200 transition-colors">
+                                    Выйти из аккаунта
+                                </button>
                             )}
                         </section>
 

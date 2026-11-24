@@ -34,7 +34,10 @@ export default function LevelUpCelebration({ level, title, name, avatar }) {
     <div
       className="fixed inset-0 z-[10003] flex items-center justify-center bg-black/25 backdrop-blur-[2px] animate-fade-in"
       onClick={() => setShownLevel(null)}
-      role="alert"
+      // dialog, а не alert: горячие клавиши не срабатывают под открытым окном.
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Новый уровень: ${shownLevel}`}
     >
       <div className="relative flex flex-col items-center px-10 py-8 rounded-[32px] bg-white/90 border border-white shadow-[0_30px_80px_rgba(0,0,0,0.3)] animate-levelup-pop overflow-hidden">
         <Confetti />
@@ -54,6 +57,10 @@ export default function LevelUpCelebration({ level, title, name, avatar }) {
             </div>
           </div>
         )}
+        <button type="button" autoFocus onClick={() => setShownLevel(null)}
+          className="relative mt-5 px-6 py-2 rounded-full text-sm font-semibold text-white bg-amber-500 hover:bg-amber-600 transition-colors">
+          Круто!
+        </button>
       </div>
     </div>
   );

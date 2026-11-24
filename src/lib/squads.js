@@ -4,7 +4,7 @@ import { completionForQuest } from './completions';
 import { localDay } from './gameRules';
 import { weekStart } from './streak';
 
-// Отряд до 5 друзей с общей целью недели (supabase/squads.sql).
+// Отряд до 5 друзей с общей целью недели (supabase/schema.sql).
 // Цель — SQUAD_TARGET_PER_MEMBER XP на каждого участника, вместе. Дошли — каждый забирает бонус.
 export const SQUAD_MAX = 5;
 export const SQUAD_TARGET_PER_MEMBER = 250;
