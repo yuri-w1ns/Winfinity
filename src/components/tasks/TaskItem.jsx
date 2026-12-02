@@ -71,7 +71,9 @@ export default function TaskItem({
         cursor: 'grab',
       }}
     >
-      <div className="flex items-center gap-2 sm:gap-3 p-3.5 sm:p-4">
+      {/* На узком экране (до 400px) значки даты и XP переносятся на вторую строку,
+          а не сжимают название в столбик по 3 буквы. */}
+      <div className="flex items-center gap-2 sm:gap-3 p-3.5 sm:p-4 max-[400px]:flex-wrap max-[400px]:gap-y-1.5">
         {/* Кнопка отметки выполнения */}
         <button type="button"
           onClick={() => onToggle && onToggle(item.id)}
@@ -94,7 +96,7 @@ export default function TaskItem({
 
         {/* Заголовок */}
         <span
-          className={`flex-1 text-sm sm:text-base transition-colors break-words min-w-0 ${
+          className={`flex-1 text-sm sm:text-base transition-colors break-words [overflow-wrap:anywhere] min-w-0 max-[400px]:min-w-[calc(100%-4.5rem)] ${
             item.completed ? 'text-gray-400 line-through' : 'text-gray-700 font-medium'
           }`}
         >
@@ -372,7 +374,7 @@ export default function TaskItem({
               />
               <button
                 type="submit"
-                className="px-3 py-1.5 text-xs font-medium text-white bg-brand-500 hover:bg-brand-700 rounded-lg transition-colors"
+                className="px-3 py-1.5 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg transition-colors"
               >
                 Добавить
               </button>

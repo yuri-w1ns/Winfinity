@@ -10,7 +10,8 @@ function serviceWorker() {
     name: 'winfinity-sw',
     apply: 'build',
     generateBundle(_, bundle) {
-      const files = Object.keys(bundle).filter((f) => /\.(js|css)$/.test(f)).map((f) => `/${f}`)
+      // LandingV1 — старый вариант лендинга для сравнения (/welcome/v1): офлайн он не нужен.
+      const files = Object.keys(bundle).filter((f) => /\.(js|css)$/.test(f) && !/LandingV1/.test(f)).map((f) => `/${f}`)
       const source = readFileSync(new URL('./src/pwa/sw.js', import.meta.url), 'utf8')
         .replaceAll('__BUILD_ID__', Date.now().toString(36))
         .replaceAll('__PRECACHE__', JSON.stringify(['/', '/manifest.webmanifest', ...files]))

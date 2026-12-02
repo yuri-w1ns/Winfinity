@@ -1836,8 +1836,13 @@ declare
   gid uuid;
 begin
   if me is null then raise exception 'not_authenticated'; end if;
+  -- Только текущая неделя пользователя. Прошлую неделю можно было «догнать»
+  -- задним числом: вход в уже закончившуюся лигу (часто в пустую группу,
+  -- где ты первый) давал повышение. ±1 день — запас на часовые пояса:
+  -- в понедельник по UTC у кого-то ещё воскресенье, и наоборот.
   if week is null or extract(isodow from week) <> 1
-     or week < current_date - 7 or week > current_date + 1 then
+     or week < date_trunc('week', current_date - 1)::date
+     or week > date_trunc('week', current_date + 1)::date then
     raise exception 'bad_week';
   end if;
 
@@ -2386,6 +2391,11 @@ as $$
 $$;
 
 -- Проверка выполнений: всё как в этапе выше, плюс награда за приглашение (quest_id 'invite:<id новичка>').
+-- Когда запись реально пришла в базу (ставит триггер, клиент не задаёт).
+-- По ней ограничивается частота фокус-сессий.
+alter table public.completions add column if not exists inserted_at timestamptz not null default now();
+create index if not exists completions_user_inserted_idx on public.completions (user_id, inserted_at);
+
 create or replace function public.check_completion()
 returns trigger
 language plpgsql
@@ -2413,6 +2423,14 @@ declare
 begin
   -- Все вставки одного пользователя — строго по очереди до конца транзакции.
   perform pg_advisory_xact_lock(hashtext('completions:' || new.user_id::text));
+
+  -- Время записи ставит сервер. Время выполнения — от клиента (фокус пишется
+  -- по окончании таймера, вкладка могла спать), но не из будущего и не старше
+  -- 36 часов. Штрафы относятся к прошлым дням — их время не трогаем.
+  new.inserted_at := now();
+  if new.kind <> 'penalty' then
+    new.completed_at := least(greatest(coalesce(new.completed_at, now()), now() - interval '36 hours'), now());
+  end if;
 
   if new.kind = 'focus' then
     if new.quest_id is not null then
@@ -2449,6 +2467,16 @@ begin
   end if;
 
   if new.kind = 'focus' then
+    -- Фокус нельзя «нарисовать» мгновенно: сессии идут одна за другой, поэтому
+    -- за любой час реального времени записывается не больше часа фокуса плюс
+    -- одна самая длинная сессия (90 мин), начатая раньше. Раньше можно было
+    -- сразу вставить 600 минут и получить дневной максимум за секунду.
+    if coalesce((
+      select sum(c.minutes) from public.completions c
+      where c.user_id = new.user_id and c.kind = 'focus' and c.inserted_at > now() - interval '60 minutes'
+    ), 0) + new.minutes > 60 + 90 then
+      raise exception 'focus sessions are too frequent';
+    end if;
     if new.xp <> new.minutes / 5 or new.stat_bonus is distinct from 1 or new.stat_type is null then
       raise exception 'focus reward must be 1 XP per 5 minutes and +1 stat';
     end if;
@@ -2830,6 +2858,7 @@ begin
     raise exception 'not authenticated';
   end if;
   delete from public.challenges      where from_user = me or to_user = me;
+  delete from public.duels           where user_a = me or user_b = me;
   delete from public.duo_partners    where user_id = me;
   delete from public.league_members  where user_id = me;
   delete from public.cheers          where to_user = me;

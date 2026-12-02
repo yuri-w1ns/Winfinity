@@ -83,11 +83,15 @@ export default function MobileBottomNav({ activeView, onViewChange }) {
       >
         <div className="relative h-16">
           {/* Сама панель с выемкой */}
-          <div
-            className="absolute inset-0 rounded-[26px] bg-white/85 backdrop-blur-xl shadow-[0_8px_30px_rgba(76,29,149,0.12)] nav-notch"
-            style={maskStyle}
-            aria-hidden="true"
-          />
+          {/* Тень не может быть у самой панели: маска выемки её обрезает. В «пластике»
+              тень рисует обёртка (filter: drop-shadow, см. index.css), иначе панель
+              сливалась с фоном и пропадала. */}
+          <div className="absolute inset-0 nav-notch-wrap" aria-hidden="true">
+            <div
+              className="absolute inset-0 rounded-[26px] bg-white/85 backdrop-blur-xl nav-notch neu-flat"
+              style={maskStyle}
+            />
+          </div>
 
           {/* Круглая кнопка активного раздела */}
           <div

@@ -4,13 +4,15 @@ import { useAuth } from './context/authContext';
 import AuthScreen from './components/AuthScreen';
 import NeuLoader from './components/neu/NeuLoader';
 import PrivacyPage from './components/PrivacyPage';
+import { APP_PATHS } from './lib/sections';
 import { useAppStore } from './store/useAppStore';
-import { usePomodoroStore } from './store/usePomodoroStore';
 import { rememberPendingCode, INVITE_PARAM } from './lib/friends';
 
 // Само приложение (сайдбар, задачи, папки, хуки данных) — отдельный файл, который
 // грузится только после входа. Гость на лендинге не качает код, который ему не нужен.
 const AppShell = lazy(() => import('./AppShell'));
+// 404 для гостя нужна редко — отдельным файлом (в нём рисунок Гира).
+const NotFound = lazy(() => import('./components/NotFound'));
 // Отложенный вариант лендинга грузим отдельно: его стили не должны попадать на остальные страницы.
 const LandingV1 = lazy(() => import('./components/landing-v1/LandingV1'));
 // Лендинг нужен только новичкам без входа: отдельный чанк, чтобы не тянуть его
@@ -35,8 +37,6 @@ function App() {
 
   // Пользователь сменился (вход, выход, гость) — загружаем его данные в хранилище.
   useEffect(() => {
-    // Таймер фокуса привязан к аккаунту: чужой (оставшийся в браузере) сбрасывается.
-    if (user) usePomodoroStore.getState().bindOwner(user.id);
     loadData(user);
     if (user) markHadAccount();
   }, [user, loadData]);
@@ -62,6 +62,11 @@ function App() {
   }
 
   if (!user) {
+    // Опечатка в адресе у гостя: честная 404, а не форма входа (раньше любая
+    // ссылка открывала вход, будто страница существует).
+    if (!APP_PATHS.includes(pathname)) {
+      return <div className="min-h-screen flex items-center justify-center p-4 neu-surface"><Suspense fallback={null}><NotFound /></Suspense></div>;
+    }
     // Пришёл по ссылке друга, но ещё не вошёл: запомним код, добавим после входа.
     if (pathname === '/friends') rememberPendingCode(new URLSearchParams(search).get(INVITE_PARAM));
     // Кто уже входил на этом устройстве, сразу видит форму входа; новичок — приветственную страницу.

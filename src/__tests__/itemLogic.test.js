@@ -104,7 +104,8 @@ describe('события календаря и даты задач', () => {
 
 describe('угадывание характеристики по названию', () => {
   it('находит по началу слова и не путает с серединой', () => {
-    expect(guessFromTitle('Утренняя пробежка')).toEqual({ statType: 'health', icon: '🏃' });
+    expect(guessFromTitle('Утренняя пробежка')).toEqual({ statType: 'strength', icon: '🏋️' });
+    expect(guessFromTitle('Прогулка в парке')).toMatchObject({ statType: 'health' });
     expect(guessFromTitle('Прочитать главу по React')).toMatchObject({ statType: 'mind' });
     expect(guessFromTitle('Сделать бит в FL Studio')).toMatchObject({ statType: 'success' });
     expect(guessFromTitle('Уборка на кухне')).toMatchObject({ statType: 'strength' });

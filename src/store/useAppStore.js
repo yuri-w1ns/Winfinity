@@ -289,7 +289,8 @@ export const useAppStore = create((set, get) => ({
     }
     // Гость (или нет Supabase) — всё живёт только в localStorage.
     const isLocal = !supabase || Boolean(user.isDemo);
-    const defaultName = user.email ? user.email.split('@')[0] : 'Герой';
+    // У демо почта guest@… — имя «guest» в шапке выглядело как ошибка.
+    const defaultName = !user.isDemo && user.email ? user.email.split('@')[0] : 'Герой';
     set({
       ...emptyData, user, isLocal, userName: defaultName, loading: true, syncError: null,
       ...(isLocal ? {} : readProfileCache(user.id)),

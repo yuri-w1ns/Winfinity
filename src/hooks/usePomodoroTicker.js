@@ -39,6 +39,13 @@ export function recordFocusSession({ minutes, itemId, endedAt }) {
 // засчитывает фокус, переключает на перерыв и пишет время в заголовок вкладки.
 export function usePomodoroTicker() {
   const ready = useAppStore((s) => Boolean(s.user) && !s.loading);
+  const userId = useAppStore((s) => s.user?.id);
+
+  // Таймер привязан к аккаунту: чужой (оставшийся в браузере) сбрасывается.
+  // Этот эффект объявлен первым — он отрабатывает раньше, чем таймер засчитает фокус.
+  useEffect(() => {
+    if (userId) usePomodoroStore.getState().bindOwner(userId);
+  }, [userId]);
 
   useEffect(() => {
     // Другая вкладка нажала «Старт»/«Пауза» — подтягиваем её состояние.

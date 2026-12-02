@@ -225,7 +225,7 @@ export default function AppShell() {
               <MiniLevelRing progress={(userStats?.levelProgress || 0) / 100} size={38}>
                 <Avatar src={userAvatar} name={userName} className="w-[30px] h-[30px]" textClassName="text-xs" />
               </MiniLevelRing>
-              <span className="text-xs font-bold text-brand-700 pr-1">
+              <span className="text-xs font-bold text-brand-700 pr-1 whitespace-nowrap">
                 Ур. {userStats?.level || 1}
               </span>
             </button>

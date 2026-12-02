@@ -66,7 +66,7 @@ export default function PageXp({ onSignup }) {
           <b className="lp-lvl-toast-n">{party}</b>
           <span className="lp-lvl-toast-t">
             <b>Уровень {party}, просто пока листал</b>
-            <small>В приложении так растёт каждый твой день. Сохрани прогресс в аккаунте.</small>
+            <small>В приложении так растёт каждый твой день. Начни копить свой опыт.</small>
           </span>
           <button type="button" className="lp-btn lp-btn--sm" onClick={onSignup}>Создать аккаунт</button>
           <button type="button" className="lp-lvl-toast-x" aria-label="Закрыть" onClick={() => setParty(0)}>×</button>

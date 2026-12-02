@@ -10,13 +10,31 @@ export default function SyncErrorBanner() {
   const clearSyncError = useAppStore((s) => s.clearSyncError);
   const retrySync = useAppStore((s) => s.retrySync);
   const [retrying, setRetrying] = useState(false);
+  const [offline, setOffline] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false);
 
   useEffect(() => {
-    const onOnline = () => { if (useAppStore.getState().syncError) useAppStore.getState().retrySync(); };
+    const onOnline = () => {
+      setOffline(false);
+      if (useAppStore.getState().syncError) useAppStore.getState().retrySync();
+    };
+    const onOffline = () => setOffline(true);
     window.addEventListener('online', onOnline);
-    return () => window.removeEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
   }, []);
 
+  // Нет сети, а ошибки ещё нет: честно предупреждаем заранее.
+  const isLocal = useAppStore((s) => s.isLocal);
+  if (offline && !syncError && !isLocal) {
+    return (
+      <div role="status" className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 -translate-x-1/2 z-[10000] px-4 py-2 rounded-full bg-gray-900/85 text-white text-xs font-medium shadow-lg animate-fade-in">
+        Нет сети. Изменения отправятся, когда она вернётся
+      </div>
+    );
+  }
   if (!syncError) return null;
 
   // Нечего повторять (например, не загрузились данные при входе) — помогает только перезагрузка.

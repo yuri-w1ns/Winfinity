@@ -3,7 +3,9 @@ import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { AuthContext } from './authContext';
 import { readJSON } from '../lib/localStore';
 import { unsubscribePush } from '../lib/push';
-import { resetSessionState } from '../lib/sessionReset';
+// Чистка при выходе грузится по требованию: её модули (таймер, чат) нужны только
+// внутри приложения, лендинг их не качает.
+const resetSessionState = (prevId) => import('../lib/sessionReset').then((m) => m.resetSessionState(prevId));
 
 const DEMO_USER_KEY = 'winfinity_demo_user';
 const GUEST = { id: '00000000-0000-4000-8000-000000000001', email: 'guest@winfinity.app', isDemo: true };

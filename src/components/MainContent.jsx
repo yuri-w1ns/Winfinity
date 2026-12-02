@@ -199,6 +199,7 @@ export default function MainContent({
           <TaskList
             items={filteredItems}
             searching={Boolean(searchQuery.trim())}
+            onClearSearch={() => setSearchQuery('')}
             loading={dataLoading}
             activeTab={activeTab}
             draggedItemId={draggedItemId}
