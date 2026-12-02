@@ -3,9 +3,11 @@ import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { AuthContext } from './authContext';
 import { readJSON } from '../lib/localStore';
 import { unsubscribePush } from '../lib/push';
+import { resetSessionState } from '../lib/sessionReset';
 
 const DEMO_USER_KEY = 'winfinity_demo_user';
 const GUEST = { id: '00000000-0000-4000-8000-000000000001', email: 'guest@winfinity.app', isDemo: true };
+const removeDemoUser = () => { try { localStorage.removeItem(DEMO_USER_KEY); } catch { /* приватный режим */ } };
 const notConfigured = () => Promise.resolve({ data: {}, error: new Error('Supabase не настроен (.env.local)') });
 
 export function AuthProvider({ children }) {
@@ -66,26 +68,33 @@ export function AuthProvider({ children }) {
     // «Позже» на экране нового пароля: сессия по ссылке уже есть, просто входим.
     cancelRecovery: () => setRecovery(false),
     signOut: () => {
+      const prevId = currentUser?.id;
       if (demoUser) {
-        localStorage.removeItem(DEMO_USER_KEY);
+        removeDemoUser();
         setDemoUser(null);
+        resetSessionState(prevId);
         return Promise.resolve();
       }
       // Сначала отписываем это устройство от пушей: иначе следующему, кто войдёт
       // в этом браузере, приходили бы напоминания прошлого аккаунта.
-      return supabase ? unsubscribePush().then(() => supabase.auth.signOut()) : Promise.resolve();
+      return supabase
+        ? unsubscribePush().then(() => supabase.auth.signOut()).finally(() => resetSessionState(prevId))
+        : Promise.resolve();
     },
     authIntent,
     // С приветственной страницы: открыть вход ('signin'), регистрацию ('signup') или вернуться (null).
     openAuth: (mode) => setAuthIntent(mode),
     // Гость нажал «Создать аккаунт»: выходим из демо сразу на регистрацию.
     leaveDemo: (mode = 'signup') => {
-      localStorage.removeItem(DEMO_USER_KEY);
+      removeDemoUser();
       setAuthIntent(mode);
       setDemoUser(null);
+      // Данные демо остаются в браузере (их можно перенести в аккаунт), а таймер,
+      // чат и очередь записей — нет.
+      resetSessionState(null);
     },
     enterDemoMode: () => {
-      localStorage.setItem(DEMO_USER_KEY, JSON.stringify(GUEST));
+      try { localStorage.setItem(DEMO_USER_KEY, JSON.stringify(GUEST)); } catch { /* приватный режим: демо до перезагрузки */ }
       setDemoUser(GUEST);
     },
   }), [session, currentUser, loading, demoUser, recovery, authIntent]);

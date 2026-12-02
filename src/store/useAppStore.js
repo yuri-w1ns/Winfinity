@@ -11,7 +11,7 @@ import {
 import { completionForItem, findMissedHabitPenalties } from '../lib/completions';
 import { readJSON, writeJSON, GUEST_KEYS } from '../lib/localStore';
 import { capXP } from '../lib/gameRules';
-import { eventToTask } from '../lib/itemLogic';
+import { eventToTask, normalizeItem } from '../lib/itemLogic';
 import { readGuestData, importableCompletions } from '../lib/guestImport';
 
 // ============================================================
@@ -148,6 +148,38 @@ const objectsOnly = (list) => (Array.isArray(list) ? list.filter((x) => x && typ
 
 // Цепочка фоновых записей (см. runSync).
 let syncQueue = Promise.resolve();
+// «Поколение» очереди: растёт при выходе из аккаунта. Записи, поставленные
+// прошлым аккаунтом и ещё не ушедшие, пропускаются, а их ошибки не показываются
+// следующему человеку.
+let syncGeneration = 0;
+
+// Неудавшиеся записи, которые можно повторить (кнопка «Повторить» и возврат сети).
+// Раньше упавшая запись терялась навсегда: интерфейс уже изменён, а следующая
+// синхронизация сравнивает с этим изменённым состоянием и разницы не видит.
+//   failedOps: ключ -> функция записи (последняя по ключу побеждает:
+//     имя профиля, настроение за день, отметка по id).
+//   dirtyRows: таблица -> { ids, read, toRow }: id строк, которые не дошли до базы.
+//     При повторе берём ТЕКУЩЕЕ состояние этих строк, а не устаревший снимок.
+const failedOps = new Map();
+const dirtyRows = new Map();
+const changedIds = (prev, next) => {
+  const prevById = new Map(prev.map((i) => [i.id, i]));
+  const nextIds = new Set(next.map((i) => i.id));
+  const ids = next.filter((i) => prevById.get(i.id) !== i).map((i) => i.id);
+  return [...ids, ...prev.filter((i) => !nextIds.has(i.id)).map((i) => i.id)];
+};
+export const hasPendingRetries = () => failedOps.size > 0 || dirtyRows.size > 0;
+
+// Выход из аккаунта: забыть недошедшие записи и кэш профиля в этом браузере.
+export function dropSessionCaches(prevUserId) {
+  syncGeneration += 1;
+  syncQueue = Promise.resolve();
+  failedOps.clear();
+  dirtyRows.clear();
+  if (prevUserId) {
+    try { localStorage.removeItem(profileCacheKey(prevUserId)); } catch { /* приватный режим */ }
+  }
+}
 
 export const useAppStore = create((set, get) => ({
   ...emptyData,
@@ -164,24 +196,94 @@ export const useAppStore = create((set, get) => ({
   // Фоновая запись в базу. Записи идут строго по очереди: иначе отметка
   // «выполнено» могла бы долететь раньше, чем сама только что созданная задача.
   // Ошибку не глотаем, а показываем пользователю.
-  runSync: (write) => {
+  // retry (необязательно): { key, run } — как повторить запись, если она упадёт.
+  // По умолчанию повторяется сама запись. Успешная запись с тем же ключом
+  // отменяет старый повтор (новое значение уже в базе).
+  runSync: (write, retry) => {
+    const generation = syncGeneration;
+    const op = retry || { key: Symbol('sync'), run: write };
     syncQueue = syncQueue
-      .then(write)
+      .then(async () => {
+        if (generation !== syncGeneration) return;
+        await write();
+        if (generation === syncGeneration) failedOps.delete(op.key);
+      })
       .catch((err) => {
         console.error('Ошибка синхронизации:', err);
+        if (generation !== syncGeneration) return;
+        failedOps.set(op.key, op.run);
         set({ syncError: err?.message || 'Не удалось сохранить изменения' });
       });
     return syncQueue;
   },
 
+  // Синхронизация коллекции с запоминанием недошедших строк.
+  // read() — текущий список в хранилище; для items это задачи + цели вместе.
+  syncRows: (table, prev, next, toRow, read) => {
+    const generation = syncGeneration;
+    syncQueue = syncQueue
+      .then(() => (generation === syncGeneration ? syncCollection(table, prev, next, toRow) : undefined))
+      .catch((err) => {
+        console.error('Ошибка синхронизации:', err);
+        if (generation !== syncGeneration) return;
+        const entry = dirtyRows.get(table) || { ids: new Set(), read, toRow };
+        changedIds(prev, next).forEach((id) => entry.ids.add(id));
+        dirtyRows.set(table, entry);
+        set({ syncError: err?.message || 'Не удалось сохранить изменения' });
+      });
+    return syncQueue;
+  },
+
+  // «Повторить»: отправить в базу всё, что не дошло. Строки — в их текущем виде,
+  // удалённые с тех пор — удалить.
+  retrySync: () => {
+    if (!supabase || !hasPendingRetries()) {
+      set({ syncError: null });
+      return syncQueue;
+    }
+    const rows = [...dirtyRows.entries()];
+    const ops = [...failedOps.entries()];
+    dirtyRows.clear();
+    failedOps.clear();
+    set({ syncError: null });
+    for (const [table, { ids, read, toRow }] of rows) {
+      const write = async () => {
+        const current = read();
+        const present = current.filter((x) => ids.has(x.id));
+        const presentIds = new Set(present.map((x) => x.id));
+        const gone = [...ids].filter((id) => !presentIds.has(id));
+        if (present.length) {
+          const { error } = await supabase.from(table).upsert(present.map(toRow));
+          if (error) throw new Error(`[${table}] сохранение: ${error.message}`);
+        }
+        if (gone.length) {
+          const { error } = await supabase.from(table).delete().in('id', gone);
+          if (error) throw new Error(`[${table}] удаление: ${error.message}`);
+        }
+      };
+      const generation = syncGeneration;
+      syncQueue = syncQueue
+        .then(() => (generation === syncGeneration ? write() : undefined))
+        .catch((err) => {
+          if (generation !== syncGeneration) return;
+          const entry = dirtyRows.get(table) || { ids: new Set(), read, toRow };
+          ids.forEach((id) => entry.ids.add(id));
+          dirtyRows.set(table, entry);
+          set({ syncError: err?.message || 'Не удалось сохранить изменения' });
+        });
+    }
+    for (const [key, run] of ops) get().runSync(run, { key, run });
+    return syncQueue;
+  },
+
   // ---------- Загрузка при входе / смене пользователя ----------
-  load: async (user) => {
+  load: async (user, { force = false } = {}) => {
     if (!user) {
       set({ ...emptyData, user: null, isLocal: true, loading: false });
       return;
     }
     // Тот же пользователь (Supabase обновил токен и прислал новый объект) — не перезагружаем.
-    if (get().user?.id === user.id) {
+    if (!force && get().user?.id === user.id) {
       set({ user });
       return;
     }
@@ -206,14 +308,18 @@ export const useAppStore = create((set, get) => ({
       if (isLocal) {
         // В localStorage может лежать что угодно (ручная правка, старая версия):
         // берём только объекты, мусорные элементы отбрасываем.
-        const safeItems = objectsOnly(readJSON(GUEST_KEYS.items, []));
-        const folders = objectsOnly(readJSON(GUEST_KEYS.folders, []));
+        const safeItems = objectsOnly(readJSON(GUEST_KEYS.items, [])).map(normalizeItem);
+        const folders = objectsOnly(readJSON(GUEST_KEYS.folders, []))
+          .filter((f) => f.id != null)
+          .map((f) => ({ ...f, name: typeof f.name === 'string' ? f.name : String(f.name ?? '') }));
         const rawProfile = readJSON(GUEST_KEYS.profile, {});
         const profile = rawProfile && typeof rawProfile === 'object' ? rawProfile : {};
-        const moods = objectsOnly(readJSON(GUEST_KEYS.moods, []));
+        const moods = objectsOnly(readJSON(GUEST_KEYS.moods, [])).filter((m) => typeof m.day === 'string');
         let completions = readJSON(GUEST_KEYS.completions, null);
         if (Array.isArray(completions)) {
-          completions = objectsOnly(completions);
+          completions = objectsOnly(completions)
+            .filter((c) => typeof c.day === 'string')
+            .map((c) => ({ ...c, xp: Number(c.xp) || 0 }));
         } else {
           completions = migrateGuestCompletions(safeItems);
           writeJSON(GUEST_KEYS.completions, completions);
@@ -242,10 +348,10 @@ export const useAppStore = create((set, get) => ({
           achievements: guestList(GUEST_KEYS.achievements, legacy.achievements, legacyAchievementsToList),
           moods,
           folders,
-          userName: profile.name || defaultName,
-          totalXP: Number(profile.total_xp) || 0,
-          userAvatar: profile.avatar ?? null,
-          backgroundImage: profile.background || '',
+          userName: (typeof profile.name === 'string' && profile.name) || defaultName,
+          totalXP: Math.max(0, Number(profile.total_xp) || 0),
+          userAvatar: typeof profile.avatar === 'string' ? profile.avatar : null,
+          backgroundImage: typeof profile.background === 'string' ? profile.background : '',
           // Гостю, у которого уже есть дела (пришёл до появления гида), гид не навязываем.
           onboarded: Boolean(profile.onboarded_at) || safeItems.length > 0,
           loading: false,
@@ -277,7 +383,7 @@ export const useAppStore = create((set, get) => ({
       dbFeatures.notePosition = !notePositionRes?.error;
       const loadedNotes = (notesRes.data || []).map(rowToNote);
       set({
-        ...applyItems((itemsRes.data || []).map(rowToItem)),
+        ...applyItems((itemsRes.data || []).map(rowToItem).map(normalizeItem)),
         completions: (completionsRes.data || []).map(rowToCompletion),
         moods: (moodsRes.data || []).map(rowToMood),
         // Порядок заметок — из базы; пока миграции нет, из этого браузера.
@@ -309,10 +415,19 @@ export const useAppStore = create((set, get) => ({
       }
     } catch (err) {
       console.error('Не удалось загрузить данные:', err);
-      if (get().user?.id === user.id) {
+      if (!force && get().user?.id === user.id) {
         set({ loading: false, onboarded: true, syncError: `Не удалось загрузить данные: ${err?.message || err}` });
       }
     }
+  },
+
+  // Перечитать данные гостя из localStorage (другая вкладка их поменяла).
+  // Отчёт «пока тебя не было» и уже показанный гид сохраняем как есть.
+  reloadLocal: () => {
+    const { user, isLocal, awayReport, guideShownNow, onboarded } = get();
+    if (!user || !isLocal) return;
+    get().load(user, { force: true });
+    set({ awayReport, guideShownNow, onboarded: onboarded || get().onboarded });
   },
 
   // События календаря -> задачи с датой: добавляем задачи и удаляем события из базы.
@@ -436,7 +551,7 @@ export const useAppStore = create((set, get) => ({
     if (next === prev) return;
     set({ [key]: next });
 
-    const { user, isLocal, runSync } = get();
+    const { user, isLocal } = get();
     if (!user) return;
     if (isLocal) {
       const s = get();
@@ -445,7 +560,11 @@ export const useAppStore = create((set, get) => ({
       ));
       return;
     }
-    runSync(() => syncCollection('items', prev, next, (it) => itemToRow(it, user.id, ITEM_TYPES[key])));
+    // Строка items знает свой тип (задача/цель): при повторе берём тип из текущего списка.
+    const typeOf = (it) => (get().goals.some((g) => g.id === it.id) ? 'goal' : 'task');
+    get().syncRows('items', prev, next,
+      (it) => itemToRow(it, user.id, typeOf(it)),
+      () => [...get().tasks, ...get().goals]);
   },
 
   // Применить одну и ту же правку ко всем трём коллекциям
@@ -472,10 +591,10 @@ export const useAppStore = create((set, get) => ({
       writeJSON(GUEST_KEYS.completions, get().completions);
       return;
     }
-    runSync(() =>
-      supabase.from('completions').insert(completionToRow(completion, user.id))
-        .then(({ error }) => { if (error) throw error; }),
-    );
+    // 23505 — такая отметка уже в базе (повтор после обрыва сети): это успех.
+    const insert = () => supabase.from('completions').insert(completionToRow(completion, user.id))
+      .then(({ error }) => { if (error && error.code !== '23505') throw error; });
+    runSync(insert, { key: `completion:${completion.id}`, run: insert });
   },
 
   removeCompletion: (completionId) => {
@@ -489,10 +608,9 @@ export const useAppStore = create((set, get) => ({
       writeJSON(GUEST_KEYS.completions, get().completions);
       return;
     }
-    runSync(() =>
-      supabase.from('completions').delete().eq('id', completionId)
-        .then(({ error }) => { if (error) throw error; }),
-    );
+    const remove = () => supabase.from('completions').delete().eq('id', completionId)
+      .then(({ error }) => { if (error) throw error; });
+    runSync(remove, { key: `completion:${completionId}`, run: remove });
   },
 
   // Штрафы за пропущенные дни привычек (правило выбрал пользователь: −½ награды).
@@ -538,10 +656,9 @@ export const useAppStore = create((set, get) => ({
       writeJSON(GUEST_KEYS.moods, get().moods);
       return;
     }
-    runSync(() =>
-      supabase.from('moods').upsert(moodToRow(entry, user.id), { onConflict: 'user_id,day' })
-        .then(({ error }) => { if (error) throw error; }),
-    );
+    const write = () => supabase.from('moods').upsert(moodToRow(entry, user.id), { onConflict: 'user_id,day' })
+      .then(({ error }) => { if (error) throw error; });
+    runSync(write, { key: `mood:${entry.day}`, run: write });
   },
 
   // ---------- Идеи ----------
@@ -563,13 +680,13 @@ export const useAppStore = create((set, get) => ({
     const next = typeof valueOrFn === 'function' ? valueOrFn(prev) : valueOrFn;
     if (next === prev) return;
     set({ [key]: next });
-    const { user, isLocal, runSync } = get();
+    const { user, isLocal } = get();
     if (!user) return;
     if (isLocal) {
       writeJSON(GUEST_KEYS[key], next);
       return;
     }
-    runSync(() => syncCollection(table, prev, next, (x) => toRow(x, user.id)));
+    get().syncRows(table, prev, next, (x) => toRow(x, user.id), () => get()[key]);
   },
 
   // ---------- Достижения ----------
@@ -600,14 +717,14 @@ export const useAppStore = create((set, get) => ({
     if (next === prev) return;
     set({ folders: next });
 
-    const { user, isLocal, runSync } = get();
+    const { user, isLocal } = get();
     if (!user) return;
     if (isLocal) {
       writeJSON(GUEST_KEYS.folders, next);
       return;
     }
     writeJSON(folderOrderKey(user.id), next.map((f) => f.id));
-    runSync(() => syncCollection('folders', prev, next, (f) => folderToRow(f, user.id)));
+    get().syncRows('folders', prev, next, (f) => folderToRow(f, user.id), () => get().folders);
   },
 
   // ---------- Профиль ----------
@@ -618,10 +735,11 @@ export const useAppStore = create((set, get) => ({
       writeJSON(GUEST_KEYS.profile, { ...readJSON(GUEST_KEYS.profile, {}), ...patch });
       return;
     }
-    runSync(() =>
-      supabase.from('profiles').update(patch).eq('id', user.id)
-        .then(({ error }) => { if (error) throw error; }),
-    );
+    const write = () => supabase.from('profiles').update(patch).eq('id', user.id)
+      .then(({ error }) => { if (error) throw error; });
+    // Ключ — набор полей: новое имя отменяет повтор старого имени.
+    const key = `profile:${Object.keys(patch).sort().join(',')}`;
+    runSync(write, { key, run: write });
   },
 
   saveProfileCache: () => {

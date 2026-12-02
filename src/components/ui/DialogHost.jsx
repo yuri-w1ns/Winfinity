@@ -46,6 +46,8 @@ function Dialog({ dialog }) {
         {kind === 'confirm' && (
           <button
             type="button"
+            // В опасном окне фокус на «Отмене»: случайный Enter не должен стереть данные.
+            autoFocus={danger && !requireText}
             onClick={() => answer(false)}
             className="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors"
           >
@@ -54,7 +56,7 @@ function Dialog({ dialog }) {
         )}
         <button
           type="button"
-          autoFocus={!requireText}
+          autoFocus={!requireText && !(danger && kind === 'confirm')}
           disabled={blocked}
           onClick={() => answer(true)}
           className={`px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-colors disabled:bg-gray-200 disabled:text-gray-400 ${

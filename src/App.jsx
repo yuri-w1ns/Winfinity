@@ -5,6 +5,7 @@ import AuthScreen from './components/AuthScreen';
 import NeuLoader from './components/neu/NeuLoader';
 import PrivacyPage from './components/PrivacyPage';
 import { useAppStore } from './store/useAppStore';
+import { usePomodoroStore } from './store/usePomodoroStore';
 import { rememberPendingCode, INVITE_PARAM } from './lib/friends';
 
 // Само приложение (сайдбар, задачи, папки, хуки данных) — отдельный файл, который
@@ -34,6 +35,8 @@ function App() {
 
   // Пользователь сменился (вход, выход, гость) — загружаем его данные в хранилище.
   useEffect(() => {
+    // Таймер фокуса привязан к аккаунту: чужой (оставшийся в браузере) сбрасывается.
+    if (user) usePomodoroStore.getState().bindOwner(user.id);
     loadData(user);
     if (user) markHadAccount();
   }, [user, loadData]);

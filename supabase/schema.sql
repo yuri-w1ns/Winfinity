@@ -1019,15 +1019,22 @@ create policy "push_subscriptions_own" on public.push_subscriptions
 create or replace function public.gen_friend_code()
 returns text
 language plpgsql
+volatile
+set search_path = public
 as $$
 declare
   alphabet constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   code text;
+  bytes bytea;
 begin
   loop
+    -- Случайность — из gen_random_uuid() (криптостойкий генератор Postgres),
+    -- а не из обычного random: его последовательность можно предсказать.
+    -- Первые 6 байт UUID v4 полностью случайные.
+    bytes := uuid_send(gen_random_uuid());
     code := '';
-    for i in 1..6 loop
-      code := code || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1);
+    for i in 0..5 loop
+      code := code || substr(alphabet, 1 + get_byte(bytes, i) % length(alphabet), 1);
     end loop;
     code := substr(code, 1, 3) || '-' || substr(code, 4, 3);
     exit when not exists (select 1 from public.profiles where friend_code = code);
@@ -2574,16 +2581,18 @@ grant execute on function public.referral_status() to authenticated;
 -- собирала бы их IP-адреса, а мегабайтная строка тормозила бы таблицу лиги.
 -- Можно: готовые /icon/…, свой файл в Storage (папка с id владельца) или
 -- небольшая картинка data:image (запасной путь, если Storage недоступен).
+-- Путь «свой сайт» — ровно один слэш в начале: «//evil.com/x.png» браузер читает
+-- как ссылку на чужой сервер (протокол берётся от страницы), её не пускаем.
 update public.profiles p set avatar = null
 where avatar is not null and not (
-  avatar ~ '^/[A-Za-z0-9_./-]{1,200}$'
+  avatar ~ '^/[A-Za-z0-9_.-][A-Za-z0-9_./-]{0,199}$'
   or avatar ~ ('^https://[a-z0-9-]+\.supabase\.co/storage/v1/object/public/avatars/' || p.id::text || '/[A-Za-z0-9._-]{1,120}$')
   or (avatar ~ '^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$' and octet_length(avatar) <= 750000)
 );
 alter table public.profiles drop constraint if exists profiles_avatar_safe;
 alter table public.profiles add constraint profiles_avatar_safe check (
   avatar is null
-  or avatar ~ '^/[A-Za-z0-9_./-]{1,200}$'
+  or avatar ~ '^/[A-Za-z0-9_.-][A-Za-z0-9_./-]{0,199}$'
   or avatar ~ ('^https://[a-z0-9-]+\.supabase\.co/storage/v1/object/public/avatars/' || id::text || '/[A-Za-z0-9._-]{1,120}$')
   or (avatar ~ '^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$' and octet_length(avatar) <= 750000)
 );
@@ -2648,6 +2657,9 @@ declare
   friend public.profiles%rowtype;
 begin
   if me is null then raise exception 'not_authenticated'; end if;
+  -- Попытки одного человека — строго по очереди: иначе параллельные запросы
+  -- одновременно видели «попыток меньше 20» и лимит перебора не работал.
+  perform pg_advisory_xact_lock(hashtext('add_friend:' || me::text));
   delete from public.friend_code_attempts where user_id = me and at < now() - interval '1 day';
   if (select count(*) from public.friend_code_attempts where user_id = me and at > now() - interval '1 hour') >= 20 then
     raise exception 'too_many_attempts';
@@ -2661,6 +2673,12 @@ begin
   if friend.id = me then raise exception 'own_code'; end if;
   if (select count(*) from public.friendships where user_a = me or user_b = me) >= 100 then
     raise exception 'too_many_friends';
+  end if;
+  -- Лимит в 100 друзей — и у того, кого добавляют (если вы ещё не друзья).
+  if not exists (select 1 from public.friendships
+                 where user_a = least(me, friend.id) and user_b = greatest(me, friend.id))
+     and (select count(*) from public.friendships where user_a = friend.id or user_b = friend.id) >= 100 then
+    raise exception 'friend_has_too_many_friends';
   end if;
   insert into public.friendships (user_a, user_b)
     values (least(me, friend.id), greatest(me, friend.id))
