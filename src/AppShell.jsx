@@ -1,8 +1,9 @@
-import { useState, useCallback, lazy, Suspense } from 'react';
+import { useState, useCallback, useEffect, lazy, Suspense } from 'react';
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './context/authContext';
 import NotFound from './components/NotFound';
 import { sectionTitle } from './lib/sections';
+import { setPageTitle } from './lib/pageTitle';
 import Sidebar from './components/Sidebar';
 import MainContent from './components/MainContent';
 import RightPanel from './components/RightPanel';
@@ -74,6 +75,11 @@ export default function AppShell() {
   // Sidebar подсвечивает активную кнопку по имени раздела — выводим его из URL.
   // '/' -> 'tasks', '/calendar' -> 'calendar' и т.д.
   const activeView = location.pathname === '/' ? 'tasks' : location.pathname.slice(1);
+  // У каждого раздела свой заголовок вкладки: в истории и закладках видно, что где.
+  useEffect(() => {
+    setPageTitle(sectionTitle(location.pathname) || 'Страница не найдена');
+    return () => setPageTitle(null);
+  }, [location.pathname]);
 
   // Переход в раздел = смена адреса. Так работают «назад/вперёд» и ссылки.
   const handleViewChange = useCallback((view) => navigate(view === 'tasks' ? '/' : `/${view}`), [navigate]);
@@ -299,7 +305,7 @@ export default function AppShell() {
                       ${isRightPanelVisible ? 'opacity-0 pointer-events-none' : 'opacity-100'}
                     `}
                   >
-                    <div onClick={handleRightPanelEnter} className="flex items-center bg-white/40 rounded-l-xl py-6 px-1.5 border border-r-0 border-gray-300/30 shadow-lg hover:bg-white/40 transition-all cursor-pointer">
+                    <button type="button" onClick={handleRightPanelEnter} aria-label="Показать папки" tabIndex={isRightPanelVisible ? -1 : 0} className="flex items-center bg-white/40 rounded-l-xl py-6 px-1.5 border border-r-0 border-gray-300/30 shadow-lg hover:bg-white/40 transition-all cursor-pointer">
                       <svg
                         className="w-4 h-4 text-gray-400"
                         fill="none"
@@ -308,11 +314,13 @@ export default function AppShell() {
                       >
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                       </svg>
-                    </div>
+                    </button>
                   </div>
 
                   {/* Панель */}
+                  {/* Свёрнутая панель не должна ловить Tab и читалки экрана. */}
                   <div
+                    inert={!isRightPanelVisible}
                     className={`
                       transition-all duration-300 ease-out overflow-hidden
                       ${isRightPanelVisible

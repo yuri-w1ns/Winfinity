@@ -139,7 +139,8 @@ export default function TaskItem({
 
         {/* Десктопный RPG Бейдж */}
         {item.statType && (
-          <div className="hidden lg:flex items-center gap-1.5 px-2 py-1 bg-brand-50/80 rounded-lg border border-brand-200/60 mouse:opacity-0 mouse:group-hover:opacity-100 transition-opacity flex-shrink-0">
+          // Награда видна всегда: на компе она пряталась до наведения, и было непонятно, сколько даст дело.
+          <div className="hidden lg:flex items-center gap-1.5 px-2 py-1 bg-brand-50/80 rounded-lg border border-brand-200/60 flex-shrink-0">
             <span className="text-xs">{currentStat?.icon}</span>
             <span className="text-xs font-semibold text-brand-600">+{item.statBonus}</span>
             <span className="text-xs text-brand-300">|</span>

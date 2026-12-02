@@ -2,6 +2,8 @@
 // когда появится нарисованный персонаж, достаточно заменить этот компонент,
 // настроения (mood) останутся теми же: hi, hint, happy.
 
+import { useId } from 'react';
+
 export const MASCOT_NAME = 'Гир';
 
 // Лёгкое движение по настроению: машет при встрече, подпрыгивает в конце.
@@ -11,10 +13,13 @@ export default function Mascot({ mood = 'hi', className = 'w-20 h-20' }) {
   const happy = mood === 'happy';
   const lookX = mood === 'hint' ? 2 : 0;
   const lookY = mood === 'hint' ? -2 : 0;
+  // Свой id градиента у каждого Гира: два на странице с одним id="gir-body"
+  // ссылались на один градиент, и при скрытии первого второй терял заливку.
+  const gradientId = `gir-body-${useId().replace(/:/g, '')}`;
   return (
     <svg viewBox="0 0 120 120" className={`${MOOD_ANIMATION[mood] ?? ''} ${className}`} role="img" aria-label={MASCOT_NAME}>
       <defs>
-        <linearGradient id="gir-body" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#5EEAD4" />
           <stop offset="1" stopColor="#0ABAB5" />
         </linearGradient>
@@ -39,7 +44,7 @@ export default function Mascot({ mood = 'hi', className = 'w-20 h-20' }) {
       )}
 
       {/* Тело */}
-      <path d="M60 24 C86 24 98 44 98 68 C98 92 82 108 60 108 C38 108 22 92 22 68 C22 44 34 24 60 24 Z" fill="url(#gir-body)" />
+      <path d="M60 24 C86 24 98 44 98 68 C98 92 82 108 60 108 C38 108 22 92 22 68 C22 44 34 24 60 24 Z" fill={`url(#${gradientId})`} />
       <ellipse cx="60" cy="82" rx="22" ry="18" fill="#fff" opacity="0.28" />
       <ellipse cx="44" cy="40" rx="9" ry="5" fill="#fff" opacity="0.35" transform="rotate(-25 44 40)" />
 

@@ -2889,3 +2889,20 @@ grant execute on function public.remove_friend(uuid) to authenticated;
 grant execute on function public.duo_status(date) to authenticated;
 grant execute on function public.answer_challenge(uuid, boolean, uuid) to authenticated;
 grant execute on function public.reset_my_data() to authenticated;
+
+-- ============================================================
+--  ЭТАП 20: ИСПРАВЛЕНИЯ ПО АУДИТУ ANTIGRAVITY (2026-12)
+--  Остальные правки этапа — прямо в функциях выше (add_friend, gen_friend_code,
+--  join_league, check_completion, reset_my_data, profiles_avatar_safe).
+--  Повторный запуск безопасен.
+-- ============================================================
+
+-- Фиксированный search_path у оставшихся функций: без него функция ищет таблицы
+-- и операторы по пути того, кто её вызвал (предупреждение линтера Supabase).
+alter function public.chat_set_created_at() set search_path = public;
+alter function public.league_move(integer, integer, integer, integer) set search_path = public;
+alter function public.is_push_endpoint(text) set search_path = public;
+
+-- Старый триггер опыта по задачам давно снят (опыт считает журнал completions),
+-- а функция с правами владельца осталась. Убираем.
+drop function if exists public.apply_item_xp();
