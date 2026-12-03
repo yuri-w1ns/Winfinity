@@ -2,7 +2,9 @@
 //  Серверная функция Vercel: POST /api/chat
 //  Ключ Gemini живёт только здесь (переменная окружения GEMINI_API_KEY),
 //  в браузер он не попадает. Пользователь подтверждается его токеном Supabase,
-//  а история пишется в базу от его имени — правила RLS работают как обычно.
+//  читает историю функция от его имени (RLS как обычно), а записывает её
+//  сервисным ключом: клиенту вставлять строки в chat_messages запрещено,
+//  иначе можно было бы подделать «ответ Гира» в своей истории.
 // ============================================================
 import { createClient } from '@supabase/supabase-js';
 import {
@@ -51,6 +53,8 @@ async function handle(req, res) {
   const apiKey = process.env.GEMINI_API_KEY;
   const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
   const supabaseKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+  // Без сервисного ключа чат работает, но переписка не сохранится (saved: false).
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!apiKey || !supabaseUrl || !supabaseKey) {
     return res.status(503).json({ error: 'not_configured' });
   }
@@ -202,13 +206,19 @@ async function handle(req, res) {
 
   // 6. Сохраняем вопрос и ответ. Время ставит база (триггер в schema.sql): строки
   // вставляются по порядку, так что ответ всегда окажется после вопроса.
-  const { error: insertError } = await supabase.from('chat_messages').insert([
+  // Пишет только сервер (ключ service_role, правила RLS он обходит), поэтому
+  // user_id берём из проверенного токена, а не из запроса.
+  const writer = serviceKey
+    ? createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
+    : null;
+  if (!writer) console.error('chat insert skipped: SUPABASE_SERVICE_ROLE_KEY is not set');
+  const { error: insertError } = writer ? await writer.from('chat_messages').insert([
     { user_id: user.id, role: 'user', content: message },
     {
       user_id: user.id, role: 'assistant', content: answer.reply,
       tasks: answer.tasks.length ? answer.tasks : null,
     },
-  ]);
+  ]) : { error: { message: 'no service key' } };
   if (insertError) console.error('chat insert failed', insertError.message);
 
   return stream.end({ t: 'done', reply: answer.reply, tasks: answer.tasks, saved: !insertError });

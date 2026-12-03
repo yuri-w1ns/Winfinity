@@ -70,9 +70,9 @@ it('buildUserContext: сводка с целями, привычками и на
 
 // ---------- серверная функция ----------
 
-const db = { count: 0, history: [], inserted: null, user: { id: 'u1' } };
+const db = { count: 0, history: [], inserted: null, insertedWith: null, user: { id: 'u1' } };
 vi.mock('@supabase/supabase-js', () => ({
-  createClient: () => {
+  createClient: (_url, key) => {
     const query = {
       select: (_cols, opts) => {
         query.head = opts?.head;
@@ -84,6 +84,7 @@ vi.mock('@supabase/supabase-js', () => ({
       limit: () => Promise.resolve({ data: [...db.history].reverse(), error: null }),
       insert: (rows) => {
         db.inserted = rows;
+        db.insertedWith = key;
         return Promise.resolve({ error: null });
       },
     };
@@ -135,12 +136,14 @@ describe('/api/chat', () => {
     process.env.GEMINI_API_KEY = 'k';
     process.env.SUPABASE_URL = 'https://x.supabase.co';
     process.env.SUPABASE_ANON_KEY = 'anon';
-    Object.assign(db, { count: 0, history: [], inserted: null });
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'service';
+    Object.assign(db, { count: 0, history: [], inserted: null, insertedWith: null });
   });
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     delete process.env.GEMINI_API_KEY;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   });
 
   const call = async (req) => {
@@ -192,6 +195,18 @@ describe('/api/chat', () => {
     // Время сообщений ставит база, клиент его не задаёт.
     expect(db.inserted.every((r) => !('created_at' in r))).toBe(true);
     expect(db.inserted[1].tasks).toHaveLength(1);
+    // Пишет сервер сервисным ключом, а user_id — из проверенного токена.
+    expect(db.insertedWith).toBe('service');
+    expect(db.inserted.every((r) => r.user_id === 'u1')).toBe(true);
+  });
+
+  it('без сервисного ключа отвечает, но честно говорит saved: false', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    vi.stubGlobal('fetch', vi.fn(async () => sse(['{"reply":"ok","tasks":[]}'])));
+    const res = await call({});
+    expect(res.lines().at(-1)).toMatchObject({ t: 'done', reply: 'ok', saved: false });
+    expect(db.inserted).toBeNull();
   });
 
   it('ошибка Gemini -> 502, переписка не сохраняется', async () => {

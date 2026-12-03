@@ -523,8 +523,9 @@ $$;
 
 -- ============================================================
 --  ЭТАП 6: ИИ-ЧАТ
---  История переписки с ИИ-помощником. Ответы ИИ пишет серверная функция
---  /api/chat (Vercel) от имени пользователя, поэтому хватает обычного RLS.
+--  История переписки с ИИ-помощником. Читает и очищает её сам пользователь,
+--  а пишет только серверная функция /api/chat ключом service_role:
+--  иначе можно подделать «ответ ИИ» в своей истории и подсунуть модели.
 -- ============================================================
 
 create table if not exists public.chat_messages (
@@ -545,12 +546,10 @@ drop policy if exists "chat_insert" on public.chat_messages;
 drop policy if exists "chat_delete" on public.chat_messages;
 create policy "chat_select" on public.chat_messages
   for select using (auth.uid() = user_id);
-create policy "chat_insert" on public.chat_messages
-  for insert with check (auth.uid() = user_id);
 -- Очистить историю можно, переписать — нет.
 create policy "chat_delete" on public.chat_messages
   for delete using (auth.uid() = user_id);
-revoke update on public.chat_messages from anon, authenticated;
+revoke insert, update on public.chat_messages from anon, authenticated;
 
 -- Сброс данных чистит и чат.
 create or replace function public.reset_my_data()
