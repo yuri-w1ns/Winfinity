@@ -469,7 +469,8 @@ button.k-task:active { transform: scale(0.99); }
   height: 58px; padding: 0 28px;
   border-radius: 18px;
   font-weight: 700; font-size: 17px;
-  background: var(--acc) !important; color: #fff !important;
+  /* Белый текст на #0abab5 даёт контраст 2.4:1 (нужно 4.5) — кнопка на тон темнее. */
+  background: var(--acc-600) !important; color: #fff !important;
   box-shadow: 0 12px 28px var(--acc-glow);
   cursor: pointer;
   transition: transform 200ms var(--ease), box-shadow 200ms var(--ease), filter 200ms;
@@ -1003,3 +1004,9 @@ html:has(.lp) { scroll-behavior: smooth; scroll-padding-top: 90px; }
 .lp-deed { display: inline-flex; align-items: center; gap: 10px; padding: 12px 14px 12px 18px; border-radius: 18px; font-size: 16px; font-weight: 600; white-space: nowrap; background: var(--panel); }
 .lp-deed b { padding: 3px 8px; border-radius: 9px; font-size: 13px; color: #fff; background: var(--c); }
 @media (max-width: 767px) { .lp-deed { font-size: 14px; padding: 9px 10px 9px 14px; } .lp-lock { top: 62px; } }
+
+/* 320–379px: название, уровень, тема и «Войти» не помещаются в одну строку —
+   «WINFINITY» наезжал на «ур. 1». Уровень на таком экране прячем. */
+@media (max-width: 379px) {
+  .lp-xp { display: none; }
+}

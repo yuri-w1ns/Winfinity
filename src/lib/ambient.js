@@ -168,4 +168,3 @@ export function setAmbientVolume(v) {
   if (current && ctx) current.master.gain.setTargetAtTime(Math.max(0.0001, volume), ctx.currentTime, 0.1);
 }
 
-export const ambientPlaying = () => current?.id ?? null;

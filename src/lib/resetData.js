@@ -13,6 +13,8 @@ export async function resetUserData(user) {
     // и обнуляет профиль одним вызовом на стороне базы.
     const { error } = await supabase.rpc('reset_my_data');
     if (error) throw error;
+    // Аватарка сброшена — её файл в публичной корзине больше не нужен.
+    await removeOwnFiles(user.id).catch(() => {});
   }
 
   clearLocalData(user);
@@ -33,7 +35,27 @@ function clearLocalData(user) {
     'winfinity_pomodoro',
     'winfinity_pomodoro_last_recorded',
   ];
-  ownKeys.forEach((key) => localStorage.removeItem(key));
+  ownKeys.forEach((key) => { try { localStorage.removeItem(key); } catch { /* приватный режим */ } });
+}
+
+// Все свои файлы в Storage. list отдаёт не больше страницы — листаем, пока есть.
+// strict: ошибка бросается (удаление аккаунта), иначе тихо пропускаем (сброс данных).
+async function removeOwnFiles(userId, { strict = false } = {}) {
+  const bucket = supabase.storage.from('avatars');
+  for (let page = 0; page < 50; page += 1) {
+    const { data: files, error: listError } = await bucket.list(userId, { limit: 100 });
+    if (listError) {
+      if (strict) throw new Error(`Не удалось получить список файлов: ${listError.message}`);
+      return;
+    }
+    if (!files?.length) return;
+    const { error } = await bucket.remove(files.map((f) => `${userId}/${f.name}`));
+    if (error) {
+      if (strict) throw new Error(`Не удалось удалить файлы: ${error.message}`);
+      return;
+    }
+    if (files.length < 100) return;
+  }
 }
 
 // Полное удаление аккаунта: файлы в Storage, потом сам аккаунт (данные в базе
@@ -42,14 +64,10 @@ export async function deleteAccount(user) {
   if (!supabase || !user || user.isDemo) return;
   // Пуши на этом устройстве больше не нужны (подписка в базе удалится каскадом).
   await unsubscribePush().catch(() => {});
-  // Все свои файлы: list отдаёт не больше страницы, поэтому листаем, пока есть.
-  const bucket = supabase.storage.from('avatars');
-  for (let page = 0; page < 50; page += 1) {
-    const { data: files } = await bucket.list(user.id, { limit: 100 });
-    if (!files?.length) break;
-    const { error } = await bucket.remove(files.map((f) => `${user.id}/${f.name}`));
-    if (error || files.length < 100) break; // последняя страница или удалить не вышло
-  }
+  // Сначала файлы. Корзина avatars публичная: если аккаунт удалить, а файлы
+  // оставить, фото продолжало бы открываться по прямой ссылке. Поэтому при
+  // ошибке Storage аккаунт НЕ удаляем — человек увидит ошибку и повторит.
+  await removeOwnFiles(user.id, { strict: true });
 
   const { error } = await supabase.rpc('delete_my_account');
   if (error) throw error;

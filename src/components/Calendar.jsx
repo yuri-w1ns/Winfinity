@@ -252,7 +252,7 @@ const Calendar = () => {
               {Array.from({ length: startDay }).map((_, i) => (
                 <div 
                   key={`prev-${i}`} 
-                  className="w-full max-w-[52px] [@media(max-height:820px)]:max-w-[40px] aspect-square flex items-center justify-center text-sm text-gray-300"
+                  className="w-full max-w-[52px] [@media(max-height:820px)]:max-w-[40px] aspect-square flex items-center justify-center text-sm text-gray-400"
                 >
                   {prevMonthDays - startDay + i + 1}
                 </div>
@@ -277,7 +277,7 @@ const Calendar = () => {
                       w-full max-w-[52px] [@media(max-height:820px)]:max-w-[40px] aspect-square flex items-center justify-center text-sm font-medium
                       rounded-full transition-all duration-200 relative
                       ${isTodayDate 
-                        ? 'bg-brand-500 text-white shadow-md' 
+                        ? 'bg-brand-600 text-white shadow-md' 
                         : isSelected
                           ? 'bg-brand-100 text-brand-600'
                           : isWeekendDay 
@@ -308,8 +308,8 @@ const Calendar = () => {
                   key={`next-${i}`} 
                   className={`w-full max-w-[52px] [@media(max-height:820px)]:max-w-[40px] aspect-square flex items-center justify-center text-sm ${
                     (startDay + daysInMonth + i) % 7 >= 5
-                      ? 'text-pink-200'
-                      : 'text-gray-300'
+                      ? 'text-pink-300'
+                      : 'text-gray-400'
                   }`}
                 >
                   {String(i + 1).padStart(2, '0')}
@@ -433,7 +433,7 @@ const Calendar = () => {
                             </button>
                             
                             {/* Text */}
-                            <span className={`flex-1 text-sm leading-relaxed ${
+                            <span className={`flex-1 min-w-0 break-words [overflow-wrap:anywhere] text-sm leading-relaxed ${
                               event.completed ? 'text-gray-400 line-through' : 'text-gray-700'
                             }`}>
                               {event.text}
@@ -469,7 +469,7 @@ const Calendar = () => {
                     ))}
                   </div>
                 ) : (
-                  <div className="flex items-center justify-center h-full text-gray-300 text-sm empty-state">
+                  <div className="flex items-center justify-center h-full text-gray-500 text-sm empty-state">
                     Нет задач на этот день
                   </div>
                 )}

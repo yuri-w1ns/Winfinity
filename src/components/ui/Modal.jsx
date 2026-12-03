@@ -7,6 +7,8 @@ import { createPortal } from 'react-dom';
 //
 // className — вид самого окна (размер, фон, скругление), он у модалок разный.
 // align="bottom" — на телефоне окно выезжает снизу, с sm — по центру.
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export default function Modal({ onClose, label, className = '', align = 'center', children }) {
   const panelRef = useRef(null);
   // Закрываем, только если нажали И отпустили мышь на затемнении:
@@ -31,6 +33,21 @@ export default function Modal({ onClose, label, className = '', align = 'center'
       // defaultPrevented — Esc уже обработало поле внутри (например, отмена переименования).
       if (e.key === 'Escape' && !e.defaultPrevented) {
         onCloseRef.current?.();
+        return;
+      }
+      // Tab не выпускает фокус за окно: иначе с клавиатуры можно было уйти
+      // к кнопкам страницы под затемнением.
+      if (e.key === 'Tab' && panel) {
+        const focusable = [...panel.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
+        if (!focusable.length) { e.preventDefault(); panel.focus(); return; }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const inside = panel.contains(document.activeElement);
+        if (e.shiftKey && (document.activeElement === first || !inside || document.activeElement === panel)) {
+          e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
+          e.preventDefault(); first.focus();
+        }
       }
     };
     document.addEventListener('keydown', onKey);

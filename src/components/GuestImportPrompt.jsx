@@ -11,7 +11,8 @@ const skipKey = (userId) => `winfinity_guest_import_skip_${userId}`;
 // Отказ запоминаем для этого аккаунта, а сами демо-данные не удаляем (вдруг передумает).
 export default function GuestImportPrompt() {
   const user = useAppStore((s) => s.user);
-  const ready = useAppStore((s) => !s.loading && Boolean(s.user) && !s.isLocal);
+  // Ждём, пока новичок пройдёт гид: иначе окно переноса и гид открывались одновременно.
+  const ready = useAppStore((s) => !s.loading && Boolean(s.user) && !s.isLocal && s.onboarded === true);
   const importGuestData = useAppStore((s) => s.importGuestData);
   const asked = useRef(null);
 

@@ -117,7 +117,7 @@ export default function AnalyticsView() {
                 aria-selected={period === p.days}
                 onClick={() => setPeriod(p.days)}
                 className={`px-3 py-1.5 rounded-xl text-sm font-medium transition-all ${
-                  period === p.days ? 'bg-brand-500 text-white shadow' : 'text-gray-600 hover:bg-white'
+                  period === p.days ? 'bg-brand-600 text-white shadow' : 'text-gray-600 hover:bg-white'
                 }`}
               >
                 {p.label}

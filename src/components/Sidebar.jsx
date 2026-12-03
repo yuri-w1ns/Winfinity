@@ -94,6 +94,8 @@ const Sidebar = ({ userStats, userAvatar, activeView, onViewChange }) => {
         onClick={() => setIsExpanded(!isExpanded)}
         className={`absolute top-4 ${isExpanded ? 'right-3' : 'left-1/2 -translate-x-1/2'} w-8 h-8 flex items-center justify-center hover:bg-white/20 rounded-lg transition-all z-20`}
         title={isExpanded ? 'Свернуть' : 'Развернуть'}
+        aria-label={isExpanded ? 'Свернуть боковую панель' : 'Развернуть боковую панель'}
+        aria-expanded={isExpanded}
       >
         <svg
           className={`w-5 h-5 text-gray-500 transition-transform duration-300 ${isExpanded ? '' : 'rotate-180'}`}

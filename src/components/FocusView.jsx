@@ -9,6 +9,7 @@ import {
   localDay, focusXP, FOCUS_STAT_BONUS, FOCUS_DEFAULT_STAT, FOCUS_DAILY_CAP_MINUTES, FOCUS_MIN_MINUTES, FOCUS_MAX_MINUTES,
 } from '../lib/gameRules';
 import Modal from './ui/Modal';
+import { confirmDialog } from '../lib/dialog';
 import { plural } from '../lib/plural';
 import { STAT_LABELS } from '../data/stats';
 import Select from './ui/Select';
@@ -224,6 +225,17 @@ export default function FocusView() {
   const progress = total ? 1 - remaining / total : 0;
   const isWork = timer.phase === 'work';
   const idle = timer.status === 'idle';
+  // Сброс или пропуск идущего фокуса стирает набранное время без награды.
+  // Кнопки маленькие и рядом с «Паузой» — сначала спрашиваем.
+  const guardFocusLoss = (action, title) => async () => {
+    if (isWork && !idle) {
+      const ok = await confirmDialog({
+        title, message: 'Прошедшее время не засчитается.', confirmText: 'Да, сбросить', danger: true,
+      });
+      if (!ok) return;
+    }
+    action();
+  };
   const canEditTime = idle && isWork;
 
   // К чему можно привязать фокус: всё, что ещё не выполнено (привычки — на сегодня).
@@ -332,7 +344,7 @@ export default function FocusView() {
           <div className="flex items-center justify-center gap-4 mt-5">
             <button
               type="button"
-              onClick={actions.reset}
+              onClick={guardFocusLoss(actions.reset, 'Начать фокус заново?')}
               disabled={idle}
               className="w-12 h-12 rounded-full bg-white/80 text-gray-600 flex items-center justify-center hover:bg-white active:scale-95 transition disabled:opacity-0 disabled:pointer-events-none"
               aria-label="Начать заново"
@@ -352,7 +364,7 @@ export default function FocusView() {
             </button>
             <button
               type="button"
-              onClick={actions.skip}
+              onClick={guardFocusLoss(actions.skip, 'Бросить фокус и перейти к перерыву?')}
               className="w-12 h-12 rounded-full bg-white/80 text-gray-600 flex items-center justify-center hover:bg-white active:scale-95 transition"
               aria-label={isWork ? 'Сразу к перерыву' : 'Пропустить перерыв'}
               title={isWork ? 'Сразу к перерыву (без награды)' : 'Пропустить перерыв'}
@@ -369,7 +381,8 @@ export default function FocusView() {
         </section>
 
         {/* Десктоп: настройки и история справа */}
-        <aside className="hidden lg:flex w-[360px] flex-shrink-0 flex-col gap-4 min-h-0 overflow-y-auto no-scrollbar">
+        {/* Правая колонка выше экрана 1440×900: скрытый скроллбар резал плеер без намёка на прокрутку. */}
+        <aside className="hidden lg:flex w-[360px] flex-shrink-0 flex-col gap-4 min-h-0 overflow-y-auto scroll-fade custom-scrollbar pr-1">
           <section className="flex-shrink-0 p-5 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08)] space-y-4" style={cardStyle}>
             <h3 className="text-sm font-semibold text-gray-700">Настройки</h3>
             <SettingsPanel timer={timer} actions={actions} idle={idle} openItems={openItems} selected={selected} />

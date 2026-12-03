@@ -1019,15 +1019,22 @@ create policy "push_subscriptions_own" on public.push_subscriptions
 create or replace function public.gen_friend_code()
 returns text
 language plpgsql
+volatile
+set search_path = public
 as $$
 declare
   alphabet constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   code text;
+  bytes bytea;
 begin
   loop
+    -- Случайность — из gen_random_uuid() (криптостойкий генератор Postgres),
+    -- а не из обычного random: его последовательность можно предсказать.
+    -- Первые 6 байт UUID v4 полностью случайные.
+    bytes := uuid_send(gen_random_uuid());
     code := '';
-    for i in 1..6 loop
-      code := code || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1);
+    for i in 0..5 loop
+      code := code || substr(alphabet, 1 + get_byte(bytes, i) % length(alphabet), 1);
     end loop;
     code := substr(code, 1, 3) || '-' || substr(code, 4, 3);
     exit when not exists (select 1 from public.profiles where friend_code = code);
@@ -1829,8 +1836,13 @@ declare
   gid uuid;
 begin
   if me is null then raise exception 'not_authenticated'; end if;
+  -- Только текущая неделя пользователя. Прошлую неделю можно было «догнать»
+  -- задним числом: вход в уже закончившуюся лигу (часто в пустую группу,
+  -- где ты первый) давал повышение. ±1 день — запас на часовые пояса:
+  -- в понедельник по UTC у кого-то ещё воскресенье, и наоборот.
   if week is null or extract(isodow from week) <> 1
-     or week < current_date - 7 or week > current_date + 1 then
+     or week < date_trunc('week', current_date - 1)::date
+     or week > date_trunc('week', current_date + 1)::date then
     raise exception 'bad_week';
   end if;
 
@@ -2379,6 +2391,11 @@ as $$
 $$;
 
 -- Проверка выполнений: всё как в этапе выше, плюс награда за приглашение (quest_id 'invite:<id новичка>').
+-- Когда запись реально пришла в базу (ставит триггер, клиент не задаёт).
+-- По ней ограничивается частота фокус-сессий.
+alter table public.completions add column if not exists inserted_at timestamptz not null default now();
+create index if not exists completions_user_inserted_idx on public.completions (user_id, inserted_at);
+
 create or replace function public.check_completion()
 returns trigger
 language plpgsql
@@ -2406,6 +2423,14 @@ declare
 begin
   -- Все вставки одного пользователя — строго по очереди до конца транзакции.
   perform pg_advisory_xact_lock(hashtext('completions:' || new.user_id::text));
+
+  -- Время записи ставит сервер. Время выполнения — от клиента (фокус пишется
+  -- по окончании таймера, вкладка могла спать), но не из будущего и не старше
+  -- 36 часов. Штрафы относятся к прошлым дням — их время не трогаем.
+  new.inserted_at := now();
+  if new.kind <> 'penalty' then
+    new.completed_at := least(greatest(coalesce(new.completed_at, now()), now() - interval '36 hours'), now());
+  end if;
 
   if new.kind = 'focus' then
     if new.quest_id is not null then
@@ -2442,6 +2467,16 @@ begin
   end if;
 
   if new.kind = 'focus' then
+    -- Фокус нельзя «нарисовать» мгновенно: сессии идут одна за другой, поэтому
+    -- за любой час реального времени записывается не больше часа фокуса плюс
+    -- одна самая длинная сессия (90 мин), начатая раньше. Раньше можно было
+    -- сразу вставить 600 минут и получить дневной максимум за секунду.
+    if coalesce((
+      select sum(c.minutes) from public.completions c
+      where c.user_id = new.user_id and c.kind = 'focus' and c.inserted_at > now() - interval '60 minutes'
+    ), 0) + new.minutes > 60 + 90 then
+      raise exception 'focus sessions are too frequent';
+    end if;
     if new.xp <> new.minutes / 5 or new.stat_bonus is distinct from 1 or new.stat_type is null then
       raise exception 'focus reward must be 1 XP per 5 minutes and +1 stat';
     end if;
@@ -2574,16 +2609,18 @@ grant execute on function public.referral_status() to authenticated;
 -- собирала бы их IP-адреса, а мегабайтная строка тормозила бы таблицу лиги.
 -- Можно: готовые /icon/…, свой файл в Storage (папка с id владельца) или
 -- небольшая картинка data:image (запасной путь, если Storage недоступен).
+-- Путь «свой сайт» — ровно один слэш в начале: «//evil.com/x.png» браузер читает
+-- как ссылку на чужой сервер (протокол берётся от страницы), её не пускаем.
 update public.profiles p set avatar = null
 where avatar is not null and not (
-  avatar ~ '^/[A-Za-z0-9_./-]{1,200}$'
+  avatar ~ '^/[A-Za-z0-9_.-][A-Za-z0-9_./-]{0,199}$'
   or avatar ~ ('^https://[a-z0-9-]+\.supabase\.co/storage/v1/object/public/avatars/' || p.id::text || '/[A-Za-z0-9._-]{1,120}$')
   or (avatar ~ '^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$' and octet_length(avatar) <= 750000)
 );
 alter table public.profiles drop constraint if exists profiles_avatar_safe;
 alter table public.profiles add constraint profiles_avatar_safe check (
   avatar is null
-  or avatar ~ '^/[A-Za-z0-9_./-]{1,200}$'
+  or avatar ~ '^/[A-Za-z0-9_.-][A-Za-z0-9_./-]{0,199}$'
   or avatar ~ ('^https://[a-z0-9-]+\.supabase\.co/storage/v1/object/public/avatars/' || id::text || '/[A-Za-z0-9._-]{1,120}$')
   or (avatar ~ '^data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$' and octet_length(avatar) <= 750000)
 );
@@ -2648,6 +2685,9 @@ declare
   friend public.profiles%rowtype;
 begin
   if me is null then raise exception 'not_authenticated'; end if;
+  -- Попытки одного человека — строго по очереди: иначе параллельные запросы
+  -- одновременно видели «попыток меньше 20» и лимит перебора не работал.
+  perform pg_advisory_xact_lock(hashtext('add_friend:' || me::text));
   delete from public.friend_code_attempts where user_id = me and at < now() - interval '1 day';
   if (select count(*) from public.friend_code_attempts where user_id = me and at > now() - interval '1 hour') >= 20 then
     raise exception 'too_many_attempts';
@@ -2661,6 +2701,12 @@ begin
   if friend.id = me then raise exception 'own_code'; end if;
   if (select count(*) from public.friendships where user_a = me or user_b = me) >= 100 then
     raise exception 'too_many_friends';
+  end if;
+  -- Лимит в 100 друзей — и у того, кого добавляют (если вы ещё не друзья).
+  if not exists (select 1 from public.friendships
+                 where user_a = least(me, friend.id) and user_b = greatest(me, friend.id))
+     and (select count(*) from public.friendships where user_a = friend.id or user_b = friend.id) >= 100 then
+    raise exception 'friend_has_too_many_friends';
   end if;
   insert into public.friendships (user_a, user_b)
     values (least(me, friend.id), greatest(me, friend.id))
@@ -2812,6 +2858,7 @@ begin
     raise exception 'not authenticated';
   end if;
   delete from public.challenges      where from_user = me or to_user = me;
+  delete from public.duels           where user_a = me or user_b = me;
   delete from public.duo_partners    where user_id = me;
   delete from public.league_members  where user_id = me;
   delete from public.cheers          where to_user = me;
@@ -2842,3 +2889,20 @@ grant execute on function public.remove_friend(uuid) to authenticated;
 grant execute on function public.duo_status(date) to authenticated;
 grant execute on function public.answer_challenge(uuid, boolean, uuid) to authenticated;
 grant execute on function public.reset_my_data() to authenticated;
+
+-- ============================================================
+--  ЭТАП 20: ИСПРАВЛЕНИЯ ПО АУДИТУ ANTIGRAVITY (2026-12)
+--  Остальные правки этапа — прямо в функциях выше (add_friend, gen_friend_code,
+--  join_league, check_completion, reset_my_data, profiles_avatar_safe).
+--  Повторный запуск безопасен.
+-- ============================================================
+
+-- Фиксированный search_path у оставшихся функций: без него функция ищет таблицы
+-- и операторы по пути того, кто её вызвал (предупреждение линтера Supabase).
+alter function public.chat_set_created_at() set search_path = public;
+alter function public.league_move(integer, integer, integer, integer) set search_path = public;
+alter function public.is_push_endpoint(text) set search_path = public;
+
+-- Старый триггер опыта по задачам давно снят (опыт считает журнал completions),
+-- а функция с правами владельца осталась. Убираем.
+drop function if exists public.apply_item_xp();
