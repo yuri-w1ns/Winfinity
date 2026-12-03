@@ -37,3 +37,5 @@ dist-ssr
 *.sln
 *.sw?
 .taste-skill/
+
+.claude/
