@@ -13,6 +13,7 @@ import { readJSON, writeJSON, GUEST_KEYS } from '../lib/localStore';
 import { capXP } from '../lib/gameRules';
 import { eventToTask } from '../lib/itemLogic';
 import { readGuestData, importableCompletions } from '../lib/guestImport';
+import { createSyncQueue, throwOnError } from '../lib/syncQueue';
 
 // ============================================================
 //  Единое хранилище данных приложения (Zustand).
@@ -146,37 +147,62 @@ const removeKeys = (keys) => keys.forEach((key) => localStorage.removeItem(key))
 
 const objectsOnly = (list) => (Array.isArray(list) ? list.filter((x) => x && typeof x === 'object' && !Array.isArray(x)) : []);
 
-// Цепочка фоновых записей (см. runSync).
-let syncQueue = Promise.resolve();
+// Очередь фоновых записей (повторы, парковка при обрыве связи) — см. lib/syncQueue.js.
+// Состояние очереди отражаем в сторе: syncError и syncPending видит плашка.
+let setRef = () => {};
+const syncQueue = createSyncQueue({
+  onState: ({ pending, error }) => setRef({
+    syncPending: pending,
+    ...(error !== undefined ? { syncError: error } : {}),
+  }),
+});
+export const hasUnsavedChanges = () => syncQueue.hasUnsaved();
+// Подписка вешается один раз за жизнь страницы.
+let syncListeners = false;
+function listenForReconnect() {
+  if (syncListeners || typeof window === 'undefined') return;
+  syncListeners = true;
+  // Сеть вернулась — сразу дозаписываем.
+  window.addEventListener('online', () => syncQueue.retry());
+  // И на всякий случай раз в 30 секунд, пока есть что дозаписать.
+  setInterval(() => { if (syncQueue.pendingCount()) syncQueue.retry(); }, 30000);
+  // Закрыть вкладку с несохранёнными изменениями — браузер переспросит.
+  window.addEventListener('beforeunload', (e) => {
+    if (!syncQueue.hasUnsaved()) return;
+    e.preventDefault();
+    e.returnValue = '';
+  });
+}
 
-export const useAppStore = create((set, get) => ({
+export const useAppStore = create((set, get) => {
+  setRef = set;
+  return {
   ...emptyData,
   user: null,
   isLocal: true,
   loading: false,
   syncError: null,
+  syncPending: 0, // сколько записей ждут повтора
 
   clearSyncError: () => set({ syncError: null }),
-  // Дождаться, пока все фоновые записи долетят до базы (перед RPC, которые на них опираются).
-  waitForSync: () => syncQueue.catch(() => {}),
+  // Дождаться, пока все фоновые записи будут обработаны (перед RPC, которые на них опираются).
+  waitForSync: () => syncQueue.settle(),
+  // Повторить запаркованные записи (кнопка на плашке).
+  retrySync: () => syncQueue.retry(),
   dismissAwayReport: () => set({ awayReport: null }),
 
   // Фоновая запись в базу. Записи идут строго по очереди: иначе отметка
   // «выполнено» могла бы долететь раньше, чем сама только что созданная задача.
-  // Ошибку не глотаем, а показываем пользователю.
+  // Временный сбой повторяется, а ошибку очередь показывает пользователю.
   runSync: (write) => {
-    syncQueue = syncQueue
-      .then(write)
-      .catch((err) => {
-        console.error('Ошибка синхронизации:', err);
-        set({ syncError: err?.message || 'Не удалось сохранить изменения' });
-      });
-    return syncQueue;
+    listenForReconnect();
+    return syncQueue.push(write);
   },
 
   // ---------- Загрузка при входе / смене пользователя ----------
   load: async (user) => {
     if (!user) {
+      syncQueue.reset();
       set({ ...emptyData, user: null, isLocal: true, loading: false });
       return;
     }
@@ -185,6 +211,8 @@ export const useAppStore = create((set, get) => ({
       set({ user });
       return;
     }
+    // Другой аккаунт: недописанные записи прошлого не должны уйти под новым входом.
+    syncQueue.reset();
     // Гость (или нет Supabase) — всё живёт только в localStorage.
     const isLocal = !supabase || Boolean(user.isDemo);
     const defaultName = user.email ? user.email.split('@')[0] : 'Герой';
@@ -474,7 +502,8 @@ export const useAppStore = create((set, get) => ({
     }
     runSync(() =>
       supabase.from('completions').insert(completionToRow(completion, user.id))
-        .then(({ error }) => { if (error) throw error; }),
+        // 23505: запись с этим id уже в базе (первая попытка дошла, но ответ потерялся).
+        .then((res) => (res.error?.code === '23505' ? null : throwOnError(res))),
     );
   },
 
@@ -491,7 +520,7 @@ export const useAppStore = create((set, get) => ({
     }
     runSync(() =>
       supabase.from('completions').delete().eq('id', completionId)
-        .then(({ error }) => { if (error) throw error; }),
+        .then(throwOnError),
     );
   },
 
@@ -540,7 +569,7 @@ export const useAppStore = create((set, get) => ({
     }
     runSync(() =>
       supabase.from('moods').upsert(moodToRow(entry, user.id), { onConflict: 'user_id,day' })
-        .then(({ error }) => { if (error) throw error; }),
+        .then(throwOnError),
     );
   },
 
@@ -589,7 +618,7 @@ export const useAppStore = create((set, get) => ({
         .upsert(fresh.map((id) => ({ user_id: user.id, achievement_id: id })), {
           onConflict: 'user_id,achievement_id', ignoreDuplicates: true,
         })
-        .then(({ error }) => { if (error) throw error; }),
+        .then(throwOnError),
     );
   },
 
@@ -620,7 +649,7 @@ export const useAppStore = create((set, get) => ({
     }
     runSync(() =>
       supabase.from('profiles').update(patch).eq('id', user.id)
-        .then(({ error }) => { if (error) throw error; }),
+        .then(throwOnError),
     );
   },
 
@@ -659,4 +688,5 @@ export const useAppStore = create((set, get) => ({
     set({ totalXP });
     if (get().isLocal) get().patchProfile({ total_xp: totalXP });
   },
-}));
+  };
+});

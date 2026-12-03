@@ -127,12 +127,12 @@ export async function syncCollection(table, prev, next, toRow) {
   const toDelete = prev.filter((i) => !nextIds.has(i.id)).map((i) => i.id);
 
   if (toUpsert.length) {
-    const { error } = await supabase.from(table).upsert(toUpsert);
-    if (error) throw new Error(`[${table}] сохранение: ${error.message}`);
+    const { error, status } = await supabase.from(table).upsert(toUpsert);
+    if (error) throw Object.assign(new Error(`[${table}] сохранение: ${error.message}`), { status, code: error.code });
   }
   if (toDelete.length) {
-    const { error } = await supabase.from(table).delete().in('id', toDelete);
-    if (error) throw new Error(`[${table}] удаление: ${error.message}`);
+    const { error, status } = await supabase.from(table).delete().in('id', toDelete);
+    if (error) throw Object.assign(new Error(`[${table}] удаление: ${error.message}`), { status, code: error.code });
   }
 }
 

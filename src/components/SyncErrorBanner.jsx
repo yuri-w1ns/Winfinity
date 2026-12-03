@@ -5,6 +5,8 @@ import { useAppStore } from '../store/useAppStore';
 export default function SyncErrorBanner() {
   const syncError = useAppStore((s) => s.syncError);
   const clearSyncError = useAppStore((s) => s.clearSyncError);
+  const pending = useAppStore((s) => s.syncPending);
+  const retrySync = useAppStore((s) => s.retrySync);
 
   if (!syncError) return null;
 
@@ -15,15 +17,20 @@ export default function SyncErrorBanner() {
     >
       <span className="text-lg leading-none">⚠️</span>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-red-700">Изменения не сохранились</p>
+        <p className="text-sm font-semibold text-red-700">
+          {pending ? `Ждут отправки: ${pending}` : 'Изменения не сохранились'}
+        </p>
         <p className="text-xs text-red-600/80 break-words">{syncError}</p>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="mt-1 text-xs font-semibold text-red-700 underline"
-        >
-          Перезагрузить страницу
-        </button>
+        {/* Есть что дозаписать — повторяем; перезагрузка страницы эти записи потеряла бы. */}
+        {pending ? (
+          <button type="button" onClick={retrySync} className="mt-1 text-xs font-semibold text-red-700 underline">
+            Повторить сейчас
+          </button>
+        ) : (
+          <button type="button" onClick={() => window.location.reload()} className="mt-1 text-xs font-semibold text-red-700 underline">
+            Перезагрузить страницу
+          </button>
+        )}
       </div>
       <button
         type="button"
