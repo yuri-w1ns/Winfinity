@@ -19,7 +19,9 @@ export default function ToastHost() {
             <button
               type="button"
               onClick={() => { toast.onAction?.(); hide(toast.id); }}
-              className="px-3 py-1.5 rounded-xl font-semibold text-teal-300 hover:bg-white/10 transition-colors"
+              // Цвет задан явно: в тёмной теме text-teal-300 темнеет (2.5:1 на чёрном тосте).
+              style={{ color: '#5eead4' }}
+              className="px-3 py-1.5 rounded-xl font-semibold hover:bg-[rgb(255_255_255/0.1)] transition-colors"
             >
               {toast.actionText}
             </button>

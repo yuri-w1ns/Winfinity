@@ -38,7 +38,14 @@ export default function NotifyPrompt() {
   const allow = async () => {
     setOpen(false);
     await enableReminders();
-    showToast({ message: `Договорились! Напомню в ${MORNING_HOUR}:00 и ${EVENING_HOUR}:00` });
+    // Отказал в разрешении — пуши не придут, напомним только при открытой вкладке.
+    const granted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
+    showToast({
+      message: granted
+        ? `Договорились! Напомню в ${MORNING_HOUR}:00 и ${EVENING_HOUR}:00`
+        : `Уведомления запрещены в браузере, поэтому напомню в ${MORNING_HOUR}:00 и ${EVENING_HOUR}:00, только если вкладка открыта`,
+      duration: granted ? undefined : 8000,
+    });
   };
 
   return (
@@ -52,7 +59,7 @@ export default function NotifyPrompt() {
             Браузер спросит разрешение — нажми «Разрешить».
           </p>
           <div className="mt-3 flex gap-2">
-            <button type="button" onClick={allow} className="px-3.5 py-2 rounded-xl text-sm font-semibold text-white bg-brand-500 hover:bg-brand-500/90 transition-colors">
+            <button type="button" onClick={allow} className="px-3.5 py-2 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 transition-colors">
               Включить
             </button>
             <button type="button" onClick={later} className="px-3.5 py-2 rounded-xl text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors">

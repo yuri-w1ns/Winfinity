@@ -110,7 +110,12 @@ export default function ChatView() {
     setInput('');
     const tempId = createId();
     let replyId = null;
-    setMessages((prev) => [...prev, { id: tempId, role: 'user', content: message, tasks: [] }]);
+    // Пока шёл ответ, человек мог выйти из аккаунта: чужой ответ в новую переписку не пишем.
+    const owner = useChatStore.getState().userId;
+    const setOwnMessages = (update) => {
+      if (useChatStore.getState().userId === owner) useChatStore.getState().setMessages(update);
+    };
+    setOwnMessages((prev) => [...prev, { id: tempId, role: 'user', content: message, tasks: [] }]);
 
     try {
       const { data: sessionData } = await supabase.auth.getSession();
@@ -133,12 +138,12 @@ export default function ChatView() {
       const isStream = (res.headers.get('content-type') || '').includes('ndjson');
       const data = isStream
         ? await readChatStream(res, (text) => {
-          setMessages((prev) => (prev.some((m) => m.id === replyId)
+          setOwnMessages((prev) => (prev.some((m) => m.id === replyId)
             ? prev.map((m) => (m.id === replyId ? { ...m, content: text } : m))
             : [...prev, { id: replyId, role: 'assistant', content: text, tasks: [], fresh: true, streaming: true }]));
         })
         : await res.json();
-      setMessages((prev) => [
+      setOwnMessages((prev) => [
         ...prev.filter((m) => m.id !== replyId),
         { id: replyId, role: 'assistant', content: data.reply, tasks: sanitizeTasks(data.tasks), fresh: true },
       ]);
@@ -146,7 +151,7 @@ export default function ChatView() {
       if (data.saved === false) setError({ text: 'Ответ не сохранился в истории: после перезагрузки страницы его не будет.' });
     } catch (err) {
       // Вопрос не сохранился — убираем его (и недописанный ответ) и возвращаем текст в поле ввода.
-      setMessages((prev) => prev.filter((m) => m.id !== tempId && m.id !== replyId));
+      setOwnMessages((prev) => prev.filter((m) => m.id !== tempId && m.id !== replyId));
       setInput(message);
       // Техническая причина мелким шрифтом: по ней видно, что именно сломалось.
       setError({ text: errorText(err.message), detail: err.detail });

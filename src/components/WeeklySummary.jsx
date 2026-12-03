@@ -102,7 +102,7 @@ export default function WeeklySummary() {
           className="py-3 rounded-xl text-sm font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 disabled:opacity-50 transition-colors">
           {sharing ? 'Рисую…' : 'Поделиться'}
         </button>
-        <button type="button" onClick={close} className="py-3 rounded-xl text-sm font-semibold text-white bg-brand-500 hover:bg-brand-500/90 transition-colors">
+        <button type="button" onClick={close} className="py-3 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 transition-colors">
           Погнали дальше
         </button>
       </div>

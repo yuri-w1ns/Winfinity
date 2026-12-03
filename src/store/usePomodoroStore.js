@@ -30,6 +30,7 @@ const initial = {
   workMinutes: 25,
   breakMinutes: 5,
   itemId: null,       // задача, над которой идёт фокус (необязательно)
+  ownerId: null,      // чей это таймер: другой аккаунт в этом браузере начинает с чистого
 };
 
 // Состояние из localStorage могло испортиться (ручная правка, старая версия):
@@ -52,6 +53,7 @@ export function sanitizePomodoro(saved) {
     workMinutes: clamp(s.workMinutes, FOCUS_MIN_MINUTES, FOCUS_MAX_MINUTES, initial.workMinutes),
     breakMinutes: clamp(s.breakMinutes, 1, 30, initial.breakMinutes),
     itemId: typeof s.itemId === 'string' ? s.itemId : null,
+    ownerId: typeof s.ownerId === 'string' ? s.ownerId : null,
   };
 }
 
@@ -109,12 +111,23 @@ export const usePomodoroStore = create(
         set({ breakMinutes: clamp(Math.round(m), 1, 30) });
       },
       setItemId: (itemId) => set({ itemId }),
+
+      // Привязать таймер к вошедшему аккаунту. Таймер чужого аккаунта (вышел, вошёл другой)
+      // сбрасываем: иначе его фокус-сессия засчиталась бы новому человеку.
+      bindOwner: (userId) => {
+        const owner = get().ownerId;
+        if (!userId || owner === userId) return;
+        if (owner) set({ ...initial, ownerId: userId });
+        else set({ ownerId: userId });
+      },
+      // Полный сброс при выходе из аккаунта.
+      resetAll: () => set({ ...initial }),
     }),
     {
       name: 'winfinity_pomodoro',
       // Сохраняем только данные, не функции.
-      partialize: ({ phase, status, endsAt, remainingMs, startedAt, workMinutes, breakMinutes, itemId }) =>
-        ({ phase, status, endsAt, remainingMs, startedAt, workMinutes, breakMinutes, itemId }),
+      partialize: ({ phase, status, endsAt, remainingMs, startedAt, workMinutes, breakMinutes, itemId, ownerId }) =>
+        ({ phase, status, endsAt, remainingMs, startedAt, workMinutes, breakMinutes, itemId, ownerId }),
       merge: (persisted, current) => ({ ...current, ...sanitizePomodoro(persisted) }),
     },
   ),

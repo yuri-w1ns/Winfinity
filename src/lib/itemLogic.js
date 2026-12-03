@@ -44,6 +44,29 @@ export function updateSubtasks(item, updateSubs, now = new Date()) {
   };
 }
 
+// Элемент, прочитанный из localStorage (гость) или пришедший из старой версии,
+// мог испортиться: ручная правка, обрыв записи. Чиним поля, на которых падает
+// интерфейс (subtasks.filter, new Date(dueDate), title.trim), вместо экрана ошибки.
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+export function normalizeItem(raw) {
+  const item = { ...raw };
+  item.title = typeof raw.title === 'string' ? raw.title : String(raw.title ?? '');
+  item.subtasks = Array.isArray(raw.subtasks)
+    ? raw.subtasks
+      .filter((sub) => sub && typeof sub === 'object')
+      .map((sub) => ({ ...sub, title: typeof sub.title === 'string' ? sub.title : String(sub.title ?? '') }))
+    : [];
+  item.repeatDays = Array.isArray(raw.repeatDays)
+    ? raw.repeatDays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+    : null;
+  if (item.repeatDays && !item.repeatDays.length) item.repeatDays = null;
+  item.dueDate = typeof raw.dueDate === 'string' && DAY_RE.test(raw.dueDate) && !Number.isNaN(parseDay(raw.dueDate).getTime())
+    ? raw.dueDate
+    : null;
+  item.completed = Boolean(raw.completed);
+  return item;
+}
+
 // Новый элемент списка. Один шаблон для окна создания и для заданий ИИ,
 // чтобы у всех задач были одинаковые поля. Встаёт наверх: order меньше всех в списке.
 export function createItem(data, { type, items = [], now = new Date() }) {
@@ -115,9 +138,12 @@ export function dueDateLabel(item, today = localDay()) {
 
 // Угадываем характеристику и иконку по названию, чтобы новичку не выбирать
 // их вручную. Ищем по началу слова: «бег» найдёт «бегать», «пробежка» — нет.
+// Деление то же, что на лендинге (Scenes.jsx) и в его примере (deedGuess.js):
+// Сила — спорт и нагрузка, Здоровье — сон, вода, прогулки, зарядка, врач.
+// Раньше бег и зал здесь качали Здоровье, а лендинг обещал Силу.
 const GUESS_RULES = [
-  { stat: 'health', icon: '🏃', words: ['бег', 'пробеж', 'зарядк', 'спорт', 'трениров', 'зал', 'отжим', 'присед', 'йог', 'растяж', 'плава', 'шаг', 'прогулк'] },
-  { stat: 'health', icon: '🥗', words: ['вод', 'сон', 'спать', 'поспа', 'еда', 'завтрак', 'обед', 'ужин', 'врач', 'витамин', 'медитац'] },
+  { stat: 'strength', icon: '🏋️', words: ['бег', 'пробеж', 'спорт', 'трениров', 'зал', 'отжим', 'присед', 'подтяг', 'турник', 'плава', 'бассейн', 'жим', 'штанг', 'гантел', 'кардио', 'велосипед', 'бокс', 'футбол'] },
+  { stat: 'health', icon: '🥗', words: ['зарядк', 'йог', 'растяж', 'шаг', 'прогулк', 'гулят', 'вод', 'сон', 'спать', 'поспа', 'выспат', 'еда', 'завтрак', 'обед', 'ужин', 'врач', 'зуб', 'витамин', 'медитац', 'душ'] },
   { stat: 'mind', icon: '📚', words: ['читат', 'прочит', 'книг', 'глав', 'учит', 'выучи', 'урок', 'курс', 'англ', 'язык', 'слов', 'изучи', 'лекци', 'react', 'код', 'программ'] },
   { stat: 'success', icon: '💼', words: ['работ', 'проект', 'отчёт', 'отчет', 'созвон', 'встреч', 'клиент', 'резюме', 'собес', 'деньг', 'оплат', 'бит', 'трек', 'релиз', 'запуст'] },
   { stat: 'strength', icon: '💪', words: ['убрат', 'уборк', 'помыт', 'постира', 'починит', 'ремонт', 'перенест', 'дров', 'холодн'] },

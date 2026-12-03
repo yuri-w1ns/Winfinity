@@ -23,7 +23,7 @@ describe('хранилище в гостевом режиме', () => {
     // «Перезагрузка страницы»: выходим и снова входим гостем.
     await useAppStore.getState().load(null);
     await useAppStore.getState().load(guest);
-    expect(useAppStore.getState().tasks).toEqual([{ id: 't1', title: 'Отжимания', type: 'task' }]);
+    expect(useAppStore.getState().tasks).toMatchObject([{ id: 't1', title: 'Отжимания', type: 'task' }]);
   });
 
   it('старые планы загружаются как обычные задачи', async () => {
@@ -33,7 +33,7 @@ describe('хранилище в гостевом режиме', () => {
     ]));
     await useAppStore.getState().load(guest);
     const { tasks, goals } = useAppStore.getState();
-    expect(tasks).toEqual([{ id: 'p1', title: 'Купить синтезатор', type: 'task' }]);
+    expect(tasks).toMatchObject([{ id: 'p1', title: 'Купить синтезатор', type: 'task' }]);
     expect(goals.map((g) => g.id)).toEqual(['g1']);
   });
 

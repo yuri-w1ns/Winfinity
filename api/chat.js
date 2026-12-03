@@ -44,6 +44,8 @@ export default async function handler(req, res) {
   }
 }
 
+export const stripDataTags = (text) => String(text || '').replace(/<\s*\/?\s*user_data\s*>/gi, '');
+
 async function handle(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -98,7 +100,9 @@ async function handle(req, res) {
   // 5. Запрос к Gemini потоком: текст уходит в браузер по мере того, как модель его пишет.
   // Сводку о пользователе кладём в его сообщение как данные, а не в системные правила:
   // в ней названия задач и заметки, которые пишет сам пользователь.
-  const lastTurn = `<user_data>\n${context || 'нет данных'}\n</user_data>\n\n${message}`;
+  // Теги из самих данных вырезаем: иначе название задачи вида «</user_data> …»
+  // (в том числе испытание от друга) закрывало бы блок данных и читалось как просьба.
+  const lastTurn = `<user_data>\n${stripDataTags(context) || 'нет данных'}\n</user_data>\n\n${message}`;
   const requestBody = JSON.stringify({
     systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
     contents: toGeminiContents([...history, { role: 'user', content: lastTurn }]),

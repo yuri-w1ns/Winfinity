@@ -1,4 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap');
+/* Шрифт Onest подключён в index.html через <link>: @import здесь ждал загрузки
+   всего CSS и только потом начинал качать шрифт (лишний круг по сети). */
 
 @tailwind base;
 @tailwind components;
@@ -482,19 +483,27 @@ textarea {
   :root[data-style='neu'] .app-window { box-shadow: none !important; }
 }
 
-/* Карточки и панели: полупрозрачный белый → выпуклый пластик. */
+/* Карточки и панели: полупрозрачный белый → выпуклый пластик.
+   Ищем класс, который НАЧИНАЕТСЯ с bg-white/ (в начале списка или после пробела).
+   Раньше [class*="bg-white/"] ловил и hover:bg-white/80 — прозрачные кнопки
+   (неактивные вкладки, «⋯», плитки «Ещё») навсегда становились выпуклыми. */
 :root[data-style='neu'] [style*="--white"]:not(.neu-flat):not(.neu-skip *),
 :root[data-style='neu'] .fluid-glass-card:not(.neu-flat):not(.neu-skip *),
-:root[data-style='neu'] [class*="bg-white/"][class*="rounded-2xl"]:not(.neu-flat):not(.neu-skip *),
-:root[data-style='neu'] [class*="bg-white/"][class*="rounded-3xl"]:not(.neu-flat):not(.neu-skip *),
-:root[data-style='neu'] [class*="bg-white/"][class*="rounded-[2"]:not(.neu-flat):not(.neu-skip *),
-:root[data-style='neu'] [class*="bg-white/"][class*="rounded-[3"]:not(.neu-flat):not(.neu-skip *) {
+:root[data-style='neu'] [class^="bg-white/"][class*="rounded-2xl"]:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] [class*=" bg-white/"][class*="rounded-2xl"]:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] [class^="bg-white/"][class*="rounded-3xl"]:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] [class*=" bg-white/"][class*="rounded-3xl"]:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] [class^="bg-white/"][class*="rounded-[2"]:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] [class*=" bg-white/"][class*="rounded-[2"]:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] [class^="bg-white/"][class*="rounded-[3"]:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] [class*=" bg-white/"][class*="rounded-[3"]:not(.neu-flat):not(.neu-skip *) {
   background: var(--neu-bg) !important;
   border-color: transparent !important;
   box-shadow: 8px 8px 18px var(--neu-dark), -8px -8px 18px var(--neu-light) !important;
 }
 /* Мелочь: кнопки, чипы, плашки — выпуклые, но ниже. */
-:root[data-style='neu'] [class*="bg-white/"]:not([class*="rounded-2xl"]):not([class*="rounded-3xl"]):not([class*="rounded-[2"]):not([class*="rounded-[3"]):not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] [class^="bg-white/"]:not([class*="rounded-2xl"]):not([class*="rounded-3xl"]):not([class*="rounded-[2"]):not([class*="rounded-[3"]):not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] [class*=" bg-white/"]:not([class*="rounded-2xl"]):not([class*="rounded-3xl"]):not([class*="rounded-[2"]):not([class*="rounded-[3"]):not(.neu-flat):not(.neu-skip *),
 :root[data-style='neu'] .bg-white:not(.neu-flat):not(.neu-skip *) {
   background: var(--neu-bg) !important;
   border-color: transparent !important;
@@ -505,11 +514,20 @@ textarea {
 
 /* Подложки и дорожки (переключатели, полоски прогресса) — вдавленные. */
 :root[data-style='neu'] .bg-gray-100:not(.neu-flat):not(.neu-skip *),
-:root[data-style='neu'] [class*="bg-gray-100/"]:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] [class^="bg-gray-100/"]:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] [class*=" bg-gray-100/"]:not(.neu-flat):not(.neu-skip *),
 :root[data-style='neu'] .bg-gray-200:not(.neu-flat):not(.neu-skip *),
-:root[data-style='neu'] [class*="bg-gray-200/"]:not(.neu-flat):not(.neu-skip *) {
+:root[data-style='neu'] [class^="bg-gray-200/"]:not(.neu-flat):not(.neu-skip *),
+:root[data-style='neu'] [class*=" bg-gray-200/"]:not(.neu-flat):not(.neu-skip *) {
   background: var(--neu-bg) !important;
   box-shadow: inset 2px 2px 5px var(--neu-dark), inset -2px -2px 5px var(--neu-light) !important;
+}
+
+/* Нижняя панель на телефоне: маска выемки обрезает box-shadow, поэтому объём
+   даёт drop-shadow обёртки (только в «пластике»: в стекле filter сломал бы размытие). */
+:root[data-style='neu'] .nav-notch { background: var(--neu-bg) !important; }
+:root[data-style='neu'] .nav-notch-wrap {
+  filter: drop-shadow(5px 5px 8px var(--neu-dark)) drop-shadow(-5px -5px 8px var(--neu-light));
 }
 
 /* Поля ввода — вдавленные. */

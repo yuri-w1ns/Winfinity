@@ -24,7 +24,7 @@ export default class ErrorBoundary extends Component {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-5 w-full py-3 rounded-xl font-semibold text-white bg-brand-500 shadow-md"
+            className="mt-5 w-full py-3 rounded-xl font-semibold text-white bg-brand-600 shadow-md"
           >
             Перезагрузить
           </button>
