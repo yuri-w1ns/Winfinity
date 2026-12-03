@@ -167,4 +167,4 @@ docs/screenshots/    картинки для README
 
 Юрий **W1ns** — [github.com/yuri-w1ns](https://github.com/yuri-w1ns)
 
-Лицензия [MIT](LICENSE).
+© 2026 Yuriy (W1ns). All rights reserved, see [LICENSE](LICENSE).
