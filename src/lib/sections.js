@@ -12,4 +12,7 @@ const SECTION_TITLES = {
   '/settings': 'Настройки',
 };
 
+// Адреса приложения (для гостя без входа: всё остальное — 404, а не форма входа).
+export const APP_PATHS = Object.keys(SECTION_TITLES);
+
 export const sectionTitle = (pathname) => SECTION_TITLES[pathname] ?? '';

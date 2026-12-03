@@ -89,7 +89,7 @@ function AvatarPromptModal({ onClose }) {
       <button
         type="button"
         onClick={copy}
-        className="mt-3 w-full py-2.5 rounded-xl bg-brand-500 text-white text-sm font-semibold hover:bg-brand-600 transition-colors"
+        className="mt-3 w-full py-2.5 rounded-xl bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 transition-colors"
       >
         Скопировать промпт
       </button>

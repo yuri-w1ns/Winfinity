@@ -18,4 +18,6 @@ export const useChatStore = create((set) => ({
   setMessages: (update) => set((s) => ({ messages: typeof update === 'function' ? update(s.messages) : update })),
   markAdded: (key) => set((s) => ({ added: [...s.added, key] })),
   setSending: (sending) => set({ sending }),
+  // Выход из аккаунта: переписка прошлого человека не должна остаться на экране.
+  reset: () => set({ userId: null, loaded: false, messages: [], added: [], sending: false }),
 }));

@@ -199,7 +199,7 @@ const RightPanel = ({ onAddFolder, onFolderClick, draggedTaskId, onCloseMobile }
                   <div className="w-12 h-12 rounded-xl bg-white/50 flex items-center justify-center text-2xl border border-gray-300/30">
                     {folder.icon}
                   </div>
-                  <span className="text-xs font-medium text-gray-700">
+                  <span className="min-w-0 break-words [overflow-wrap:anywhere] text-xs font-medium text-gray-700">
                     {folder.name}
                   </span>
                   {itemsCount > 0 && (

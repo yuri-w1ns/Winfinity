@@ -6,10 +6,13 @@ import { isDone, isBonus, isActivity } from '../lib/completions';
 import { streakInfo } from '../lib/streak';
 
 // Расчет уровня на основе общего опыта
+// Опыт из localStorage мог испортиться (отрицательный, строка): без этого был бы NaN.
+const safeXP = (xp) => Math.max(0, Number(xp) || 0);
+
 export const calculateLevel = (totalXP) => {
   // Формула: level = sqrt(XP / 100)
   // 100 XP = 1 lvl, 400 XP = 2 lvl, 900 XP = 3 lvl и т.д.
-  return Math.floor(Math.sqrt(totalXP / 100)) + 1;
+  return Math.floor(Math.sqrt(safeXP(totalXP) / 100)) + 1;
 };
 
 // XP для следующего уровня
@@ -18,7 +21,8 @@ export const getXPForNextLevel = (currentLevel) => {
 };
 
 // Прогресс до следующего уровня (0-100%)
-export const getLevelProgress = (totalXP) => {
+export const getLevelProgress = (rawXP) => {
+  const totalXP = safeXP(rawXP);
   const currentLevel = calculateLevel(totalXP);
   const currentLevelXP = ((currentLevel - 1) * (currentLevel - 1)) * 100;
   const nextLevelXP = getXPForNextLevel(currentLevel);

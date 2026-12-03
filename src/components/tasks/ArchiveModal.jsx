@@ -2,8 +2,14 @@ import { useState } from 'react';
 import { IconCheck, IconTrash } from '../Icons';
 import Modal from '../ui/Modal';
 
-export default function ArchiveModal({
-  isOpen,
+// Состояние (поиск, сколько показано) живёт во внутреннем компоненте: он
+// размонтируется при закрытии, и окно открывается чистым, а не с прошлым поиском.
+export default function ArchiveModal({ isOpen, ...props }) {
+  if (!isOpen) return null;
+  return <ArchiveModalContent {...props} />;
+}
+
+function ArchiveModalContent({
   onClose,
   items = [],
   activeTabLabel = 'Задачи',
@@ -13,11 +19,9 @@ export default function ArchiveModal({
   const [searchQuery, setSearchQuery] = useState('');
   const [displayCount, setDisplayCount] = useState(20);
 
-  if (!isOpen) return null;
-
   const completedItems = items.filter(item => item.completed);
   const filteredCompleted = completedItems.filter(item =>
-    item.title.toLowerCase().includes(searchQuery.toLowerCase())
+    String(item.title ?? '').toLowerCase().includes(searchQuery.toLowerCase())
   );
   const visibleItems = filteredCompleted.slice(0, displayCount);
 

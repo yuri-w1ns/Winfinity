@@ -4,13 +4,15 @@ import TaskItem from './TaskItem';
 const STARTERS = {
   tasks: [
     { title: 'Выпить 2 литра воды', icon: '💧', statType: 'health' },
-    { title: 'Прогулка 30 минут', icon: '🚶', statType: 'strength' },
+    { title: 'Прогулка 30 минут', icon: '🚶', statType: 'health' },
+    { title: 'Тренировка 30 минут', icon: '🏋️', statType: 'strength' },
     { title: 'Почитать 20 минут', icon: '📚', statType: 'mind' },
   ],
   goals: [
-    { title: 'Прочитать 5 книг', icon: '📚', statType: 'mind', xpReward: 40 },
-    { title: 'Пробежать 5 км без остановки', icon: '🏃', statType: 'strength', xpReward: 40 },
-    { title: 'Отложить первую подушку денег', icon: '💰', statType: 'success', xpReward: 40 },
+    // «Большая» = 40 XP и +4 к характеристике (TASK_SIZES); без statBonus цель получала +2.
+    { title: 'Прочитать 5 книг', icon: '📚', statType: 'mind', xpReward: 40, statBonus: 4 },
+    { title: 'Пробежать 5 км без остановки', icon: '🏃', statType: 'strength', xpReward: 40, statBonus: 4 },
+    { title: 'Отложить первую подушку денег', icon: '💰', statType: 'success', xpReward: 40, statBonus: 4 },
   ],
 };
 
@@ -35,6 +37,7 @@ export default function TaskList({
   onOpenArchive,
   onQuickAdd,
   searching = false,
+  onClearSearch,
 }) {
   const activeItems = items.filter(item => !item.completed);
   const completedItems = items.filter(item => item.completed);
@@ -70,6 +73,22 @@ export default function TaskList({
     );
   }
 
+  // Поиск ничего не нашёл: раньше тут было «Нет задач. Нажми «+» или начни с готового:»
+  // с обрывом на двоеточии — будто задач нет вообще.
+  if (items.length === 0 && searching) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 animate-fade-in rounded-3xl border" style={{ background: 'rgb(var(--white) / 0.45)', borderColor: 'rgb(var(--white) / 0.8)' }}>
+        <div className="text-5xl mb-3 select-none" aria-hidden="true">🔍</div>
+        <p className="text-gray-600 font-medium text-base">Ничего не найдено</p>
+        {onClearSearch && (
+          <button type="button" onClick={onClearSearch} className="mt-3 px-4 py-2 rounded-xl text-sm font-medium text-brand-700 bg-white/70 hover:bg-white border border-white">
+            Сбросить поиск
+          </button>
+        )}
+      </div>
+    );
+  }
+
   if (items.length === 0) {
     return (
       <div
@@ -83,7 +102,7 @@ export default function TaskList({
       >
         <div className="text-6xl mb-4 select-none">{emptyIcon}</div>
         <p className="text-gray-500 font-medium text-base">{emptyLabel}</p>
-        <p className="text-gray-500 text-xs mt-1">Нажми «+» внизу или начни с готового:</p>
+        <p className="text-gray-500 text-xs mt-1">{onQuickAdd ? 'Нажми «+» внизу или начни с готового:' : 'Нажми «+» внизу, чтобы добавить.'}</p>
         {onQuickAdd && (
           <div className="mt-4 flex flex-wrap justify-center gap-2 px-4">
             {(STARTERS[activeTab] || STARTERS.tasks).map((s) => (

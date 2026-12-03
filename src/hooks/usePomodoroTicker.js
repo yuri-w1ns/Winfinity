@@ -4,6 +4,7 @@ import { useAppStore, ITEM_TYPES } from '../store/useAppStore';
 import { completionForFocus, focusMinutesOn } from '../lib/completions';
 import { localDay, focusXP, FOCUS_MIN_MINUTES, FOCUS_DAILY_CAP_MINUTES } from '../lib/gameRules';
 import { playChime, notify, formatTimer } from '../lib/focusAlerts';
+import { getBaseTitle } from '../lib/pageTitle';
 
 // Сессия, закончившаяся больше 12 часов назад (вкладку закрыли и забыли),
 // опыт уже не даёт: база всё равно примет только вчера/сегодня.
@@ -39,6 +40,13 @@ export function recordFocusSession({ minutes, itemId, endedAt }) {
 // засчитывает фокус, переключает на перерыв и пишет время в заголовок вкладки.
 export function usePomodoroTicker() {
   const ready = useAppStore((s) => Boolean(s.user) && !s.loading);
+  const userId = useAppStore((s) => s.user?.id);
+
+  // Таймер привязан к аккаунту: чужой (оставшийся в браузере) сбрасывается.
+  // Этот эффект объявлен первым — он отрабатывает раньше, чем таймер засчитает фокус.
+  useEffect(() => {
+    if (userId) usePomodoroStore.getState().bindOwner(userId);
+  }, [userId]);
 
   useEffect(() => {
     // Другая вкладка нажала «Старт»/«Пауза» — подтягиваем её состояние.
@@ -51,7 +59,6 @@ export function usePomodoroTicker() {
 
   useEffect(() => {
     if (!ready) return undefined;
-    const baseTitle = document.title.replace(/^.* · /, '');
 
     const tick = () => {
       const s = usePomodoroStore.getState();
@@ -71,15 +78,15 @@ export function usePomodoroTicker() {
 
       const now = usePomodoroStore.getState();
       document.title = now.status === 'running'
-        ? `${now.phase === 'work' ? '🍅' : '☕'} ${formatTimer(now.remaining())} · ${baseTitle}`
-        : baseTitle;
+        ? `${now.phase === 'work' ? '🍅' : '☕'} ${formatTimer(now.remaining())} · ${getBaseTitle()}`
+        : getBaseTitle();
     };
 
     tick();
     const id = setInterval(tick, 1000);
     return () => {
       clearInterval(id);
-      document.title = baseTitle;
+      document.title = getBaseTitle();
     };
   }, [ready]);
 }

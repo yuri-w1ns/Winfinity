@@ -57,7 +57,8 @@ const rowToCompletion = (r) => ({ itemId: r.item_id, kind: r.kind ?? 'done', day
 export default async function handler(req, res) {
   // Планировщик (pg_net) шлёт POST; GET оставлен для ручной проверки и Vercel Cron.
   if (req.method && !['POST', 'GET'].includes(req.method)) return res.status(405).json({ error: 'method_not_allowed' });
-  const secret = process.env.CRON_SECRET;
+  // trim: при вставке секрета в Vercel легко прихватить пробел или перенос строки.
+  const secret = (process.env.CRON_SECRET || '').trim().replace(/^['"]|['"]$/g, '');
   if (!secret || !secretMatches(req.headers.authorization, secret)) {
     return res.status(401).json({ error: 'unauthorized' });
   }

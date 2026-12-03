@@ -62,6 +62,17 @@ function themeVars({ addBase }) {
     dark[`--${f}-${s}`] = triplet(darkTint(f, s));
   }));
   addBase({ ':root': light, ':root[data-theme="dark"]': dark });
+
+  // Сплошные кнопки (bg-*-600/700 с белым текстом) в тёмной теме НЕ светлеют.
+  // Общая подмена превращала 600 в пастельный 300, и белый текст на hover:bg-emerald-600
+  // давал контраст 1.6:1. Для текста (text-*-600) подмена остаётся — там она нужна.
+  const solid = {};
+  TINT_FAMILIES.forEach((f) => [600, 700].forEach((shade) => {
+    const color = `rgb(${triplet(hexToRgb(defaultColors[f][shade]))})`;
+    solid[`:root[data-theme="dark"] .bg-${f}-${shade}`] = { backgroundColor: color };
+    solid[`:root[data-theme="dark"] .hover\\:bg-${f}-${shade}:hover`] = { backgroundColor: color };
+  }));
+  addBase(solid);
 }
 
 /** @type {import('tailwindcss').Config} */

@@ -28,6 +28,12 @@ describe('удаление аккаунта', () => {
     expect(localStorage.getItem('winfinity_folder_order_u1')).toBeNull();
   });
 
+  it('файлы не удалились — аккаунт не удаляем (фото осталось бы по публичной ссылке)', async () => {
+    bucket.remove.mockResolvedValueOnce({ error: { message: 'Storage недоступен' } });
+    await expect(deleteAccount({ id: 'u1' })).rejects.toThrow('Storage недоступен');
+    expect(calls.some((c) => c[1] === 'delete_my_account')).toBe(false);
+  });
+
   it('гостя не трогает', async () => {
     await deleteAccount({ id: 'g', isDemo: true });
     expect(calls).toEqual([]);

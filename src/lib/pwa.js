@@ -1,17 +1,30 @@
 import { showToast } from './toast';
 
+// При самой первой установке sw.js тоже забирает вкладку (clients.claim) и шлёт
+// controllerchange. Перезагружать нужно только при обновлении — когда до этого
+// страницей уже управлял старый service worker. Иначе первый визит грузился дважды.
+// Флаг обновляется: если в этой же вкладке потом выйдет новая версия, «Обновить» сработает.
+export function controllerChangeHandler(hadControllerAtStart, reload) {
+  let hadController = hadControllerAtStart;
+  let reloading = false;
+  return () => {
+    if (!hadController) { hadController = true; return; }
+    if (reloading) return;
+    reloading = true;
+    reload();
+  };
+}
+
 // Регистрация service worker и плашка «Вышла новая версия».
 // Новая версия скачивается в фоне; включается, только когда человек нажмёт «Обновить»,
 // чтобы не перезагружать страницу посреди ввода задачи.
 export function registerServiceWorker() {
   if (!('serviceWorker' in navigator) || !import.meta.env.PROD) return;
 
-  let reloading = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (reloading) return;
-    reloading = true;
-    window.location.reload();
-  });
+  navigator.serviceWorker.addEventListener('controllerchange', controllerChangeHandler(
+    Boolean(navigator.serviceWorker.controller),
+    () => window.location.reload(),
+  ));
 
   const offerUpdate = (worker) => {
     showToast({
