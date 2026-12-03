@@ -6,6 +6,12 @@ import { unsubscribePush } from '../lib/push';
 // Чистка при выходе грузится по требованию: её модули (таймер, чат) нужны только
 // внутри приложения, лендинг их не качает.
 const resetSessionState = (prevId) => import('../lib/sessionReset').then((m) => m.resetSessionState(prevId));
+// Перед выходом даём уже отправленным записям долететь до базы (но не дольше 5 секунд).
+// Хранилище тоже грузим по требованию, чтобы не тянуть его на лендинг.
+const flushSync = () => Promise.race([
+  import('../store/useAppStore').then((m) => m.useAppStore.getState().waitForSync()),
+  new Promise((resolve) => setTimeout(resolve, 5000)),
+]).catch(() => {});
 
 const DEMO_USER_KEY = 'winfinity_demo_user';
 const GUEST = { id: '00000000-0000-4000-8000-000000000001', email: 'guest@winfinity.app', isDemo: true };
@@ -80,7 +86,7 @@ export function AuthProvider({ children }) {
       // Сначала отписываем это устройство от пушей: иначе следующему, кто войдёт
       // в этом браузере, приходили бы напоминания прошлого аккаунта.
       return supabase
-        ? unsubscribePush().then(() => supabase.auth.signOut()).finally(() => resetSessionState(prevId))
+        ? flushSync().then(unsubscribePush).then(() => supabase.auth.signOut()).finally(() => resetSessionState(prevId))
         : Promise.resolve();
     },
     authIntent,

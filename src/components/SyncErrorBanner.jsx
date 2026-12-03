@@ -4,7 +4,7 @@ import { useAppStore, hasPendingRetries } from '../store/useAppStore';
 // Плашка «изменения не сохранились». Раньше ошибки базы уходили только
 // в консоль, и пользователь думал, что всё сохранено.
 // «Повторить» отправляет недошедшие изменения ещё раз (перезагрузка их бы потеряла).
-// Когда сеть возвращается, повтор запускается сам.
+// Когда сеть возвращается (и раз в 30 секунд), повтор запускается сам.
 export default function SyncErrorBanner() {
   const syncError = useAppStore((s) => s.syncError);
   const clearSyncError = useAppStore((s) => s.clearSyncError);
@@ -18,11 +18,25 @@ export default function SyncErrorBanner() {
       if (useAppStore.getState().syncError) useAppStore.getState().retrySync();
     };
     const onOffline = () => setOffline(true);
+    // Сеть могла «вернуться» без события online (сервер лежал, а не Wi-Fi):
+    // пока есть недошедшие записи, пробуем ещё раз каждые 30 секунд.
+    const timer = setInterval(() => {
+      if (navigator.onLine !== false && hasPendingRetries()) useAppStore.getState().retrySync();
+    }, 30000);
+    // Закрыть вкладку с недошедшими изменениями — браузер переспросит.
+    const onBeforeUnload = (e) => {
+      if (!hasPendingRetries()) return;
+      e.preventDefault();
+      e.returnValue = '';
+    };
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
+    window.addEventListener('beforeunload', onBeforeUnload);
     return () => {
+      clearInterval(timer);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
+      window.removeEventListener('beforeunload', onBeforeUnload);
     };
   }, []);
 
