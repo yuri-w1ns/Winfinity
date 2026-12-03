@@ -1,7 +1,6 @@
 import { supabase } from './supabaseClient';
 import { addDays, localDay } from './gameRules';
 import { weekStart } from './streak';
-import { plural } from './plural';
 
 // Лиги недели (supabase/schema.sql). Группа до 30 человек одной лиги,
 // в зачёт идёт не больше 200 XP в день, в воскресенье верх поднимается, низ опускается.
@@ -70,4 +69,3 @@ export function leagueResult(info) {
   return { move, text };
 }
 
-export const placeText = (rank, size) => `${rank}-е место из ${size} ${plural(size, 'участника', 'участников', 'участников')}`;

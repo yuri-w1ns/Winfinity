@@ -60,6 +60,8 @@ export default function Landing({ onSignup, onSignin, onDemo }) {
     }).catch(() => {});
   }, []);
 
+  // Логотип ведёт на эту же страницу: не перезагружаем её целиком, а просто наверх.
+  const toTop = (e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const keepLook = () => { setStyle(look.style); setTheme(look.theme); setAccent(look.accent); };
 
   return (
@@ -67,7 +69,7 @@ export default function Landing({ onSignup, onSignin, onDemo }) {
       <i className="lp-grain" aria-hidden="true" />
 
       <nav className="k-glass lp-nav" aria-label="Главное меню">
-        <a href="/welcome" className="lp-mark" aria-label="Winfinity, на главную">
+        <a href="/welcome" className="lp-mark" aria-label="Winfinity, на главную" onClick={toTop}>
           <img src="/icon/logo-mark.png" alt="" draggable="false" /><b>WINFINITY</b>
         </a>
         <span className="lp-links">
@@ -110,7 +112,7 @@ export default function Landing({ onSignup, onSignin, onDemo }) {
       </main>
 
       <footer className="k-glass lp-foot">
-        <a href="/welcome" className="lp-mark"><img src="/icon/logo-mark.png" alt="" draggable="false" /><b>WINFINITY</b></a>
+        <a href="/welcome" className="lp-mark" onClick={toTop}><img src="/icon/logo-mark.png" alt="" draggable="false" /><b>WINFINITY</b></a>
         <span className="lp-foot-links">
           <a href="#features">Возможности</a>
           <a href="#looks">Темы</a>

@@ -21,7 +21,13 @@ function humanError(message = '') {
   if (m.includes('email not confirmed')) return 'Email не подтверждён. Проверь почту.';
   if (m.includes('rate limit') || m.includes('security purposes')) return 'Слишком часто. Подожди минуту и попробуй снова.';
   if (m.includes('should be different')) return 'Новый пароль должен отличаться от старого.';
-  return message || 'Что-то пошло не так. Попробуй ещё раз.';
+  if (m.includes('weak') || m.includes('pwned') || m.includes('known to be')) return 'Пароль слишком простой или есть в утёкших базах. Придумай другой.';
+  if (m.includes('failed to fetch') || m.includes('network')) return 'Нет связи с сервером. Проверь интернет и попробуй ещё раз.';
+  if (m.includes('signups not allowed') || m.includes('signup is disabled')) return 'Регистрация сейчас закрыта.';
+  if (m.includes('not configured') || m.includes('не настроен')) return 'Сервер входа не настроен. Попробуй демо-режим.';
+  // Неизвестная ошибка: по-русски, а английский текст — в консоль для отладки.
+  if (message) console.warn('Auth error:', message);
+  return 'Что-то пошло не так. Попробуй ещё раз.';
 }
 
 // initialMode="newPassword" — пришёл по ссылке из письма о сбросе пароля.

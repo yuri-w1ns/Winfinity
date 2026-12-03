@@ -58,6 +58,7 @@ export default function WindowNotch({ onSignOut, title }) {
           type="button"
           onClick={onSignOut}
           title="Выйти из аккаунта"
+          aria-label="Выйти из аккаунта"
           className="group w-3 h-3 rounded-full bg-red-500 hover:bg-red-600 transition-colors shadow-sm flex items-center justify-center"
         >
           <svg className="w-2 h-2 text-red-950/70 opacity-0 group-hover:opacity-100 transition-opacity" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round">

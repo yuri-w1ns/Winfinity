@@ -19,15 +19,20 @@ export default function LeagueCard({ className, style }) {
   const [showAll, setShowAll] = useState(false);
 
   // Перезапрашиваем при каждом выполненном деле: место в группе могло измениться.
+  // Пауза 800 мс: пять дел, отмеченных подряд, дают один запрос, а не десять.
   useEffect(() => {
     let alive = true;
-    joinLeague()
-      .then(async (info) => {
-        const board = info.joined ? await fetchLeagueBoard() : [];
-        if (alive) setState({ status: 'ready', info, board });
-      })
-      .catch(() => { if (alive) setState({ status: 'off', info: null, board: [] }); });
-    return () => { alive = false; };
+    const t = setTimeout(() => {
+      joinLeague()
+        .then(async (info) => {
+          const board = info.joined ? await fetchLeagueBoard() : [];
+          if (alive) setState({ status: 'ready', info, board });
+        })
+        .catch(() => { if (alive) setState({ status: 'off', info: null, board: [] }); });
+    }, state.status === 'loading' ? 0 : 800);
+    return () => { alive = false; clearTimeout(t); };
+    // state.status нужен только для первого запроса без паузы.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myXp]);
 
   if (state.status === 'off') return null;

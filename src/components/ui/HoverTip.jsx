@@ -23,10 +23,11 @@ export default function HoverTip({ label, hotkey, side = 'top', children }) {
         <span
           role="tooltip"
           style={{ ...style, background: 'rgb(17 24 39 / 0.92)' }}
-          className="fixed z-[10000] pointer-events-none flex items-center gap-2 whitespace-nowrap rounded-lg text-white text-xs font-medium px-2.5 py-1.5 shadow-lg animate-fade-in"
+          className="neu-skip fixed z-[10000] pointer-events-none flex items-center gap-2 whitespace-nowrap rounded-lg text-white text-xs font-medium px-2.5 py-1.5 shadow-lg animate-fade-in"
         >
           {label}
-          {hotkey && <kbd className="min-w-[1.25rem] text-center rounded bg-white/15 px-1 font-sans text-[11px] text-white/80">{hotkey}</kbd>}
+          {/* Цвета явные: в тёмной теме «white» означает цвет карточек, и клавиша становилась невидимой. */}
+          {hotkey && <kbd className="min-w-[1.25rem] text-center rounded px-1 font-sans text-[11px]" style={{ background: 'rgb(255 255 255 / 0.15)', color: 'rgb(255 255 255 / 0.8)' }}>{hotkey}</kbd>}
         </span>,
         document.body,
       )}

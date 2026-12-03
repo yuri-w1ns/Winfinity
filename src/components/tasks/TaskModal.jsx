@@ -360,7 +360,9 @@ export default function TaskModal({
           </button>
           <button
             type="submit"
-            className="flex-1 py-3 bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm rounded-xl shadow-md transition-all active:scale-[0.99]"
+            // Пустое название форма молча не сохраняла — теперь кнопка честно неактивна.
+            disabled={!formData.title.trim()}
+            className="flex-1 py-3 bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm rounded-xl shadow-md transition-all active:scale-[0.99] disabled:bg-gray-300 disabled:shadow-none disabled:cursor-not-allowed"
           >
             {isEditing ? 'Сохранить изменения' : 'Создать'}
           </button>
