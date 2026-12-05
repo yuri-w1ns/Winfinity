@@ -969,6 +969,11 @@ begin
   if auth.uid() is null then
     raise exception 'not authenticated';
   end if;
+  -- Сначала выходим из отряда: отряд ссылается на капитана с on delete cascade,
+  -- и удаление капитана стёрло бы весь отряд вместе с прогрессом остальных.
+  -- leave_squad передаёт капитанство тому, кто в отряде дольше всех.
+  -- (Функция описана ниже, в этапе 16: plpgsql ищет её только при вызове.)
+  perform public.leave_squad();
   delete from auth.users where id = auth.uid();
 end;
 $$;
@@ -1846,6 +1851,9 @@ begin
     raise exception 'bad_week';
   end if;
 
+  -- Две вкладки входят в лигу одновременно: без очереди обе не находили себя
+  -- и обе могли создать новую группу, одна из которых оставалась пустой.
+  perform pg_advisory_xact_lock(hashtext('league_user:' || me::text || ':' || week::text));
   select * into cur from public.league_members m where m.user_id = me and m.week = join_league.week;
   if found then
     return jsonb_build_object('joined', true, 'tier', cur.tier,
@@ -2078,8 +2086,13 @@ declare
   sid uuid;
 begin
   if me is null then raise exception 'not_authenticated'; end if;
-  delete from public.squad_members where user_id = me returning squad_id into sid;
+  select squad_id into sid from public.squad_members where user_id = me;
   if sid is null then return; end if;
+  -- Та же очередь, что у вступления: двое не уйдут одновременно так,
+  -- что отряд останется без капитана или пустым, но не удалённым.
+  perform pg_advisory_xact_lock(hashtext('squad:' || sid::text));
+  delete from public.squad_members where user_id = me and squad_id = sid;
+  if not found then return; end if;
   if not exists (select 1 from public.squad_members where squad_id = sid) then
     delete from public.squads where id = sid;
   else
@@ -2794,8 +2807,13 @@ as $$
     exists (select 1 from public.duo_partners q, me where q.user_id = m.partner and q.partner = me.id),
     (select count(*)::int from public.completions c, me
       where c.user_id = me.id and c.day = duo_status.day and c.kind = 'done' and c.item_id is not null),
-    (select count(*)::int from public.completions c
-      where m.partner is not null and c.user_id = m.partner and c.day = duo_status.day and c.kind = 'done' and c.item_id is not null),
+    -- Дела напарника видны, только когда он тоже выбрал тебя, и только за
+    -- вчера/сегодня/завтра: иначе можно было смотреть чужую историю по дням.
+    (select count(*)::int from public.completions c, me
+      where m.partner is not null and c.user_id = m.partner and c.day = duo_status.day
+        and c.kind = 'done' and c.item_id is not null
+        and duo_status.day between current_date - 1 and current_date + 1
+        and exists (select 1 from public.duo_partners q where q.user_id = m.partner and q.partner = me.id)),
     array(select q.user_id from public.duo_partners q, me where q.partner = me.id)
   from (select (select partner from mine) as partner) m
   left join public.profiles pr on pr.id = m.partner;
@@ -2906,3 +2924,52 @@ alter function public.is_push_endpoint(text) set search_path = public;
 -- Старый триггер опыта по задачам давно снят (опыт считает журнал completions),
 -- а функция с правами владельца осталась. Убираем.
 drop function if exists public.apply_item_xp();
+
+-- ============================================================
+--  ЭТАП 21: ПОВТОРНЫЙ АУДИТ ANTIGRAVITY (2026-12, v2)
+--  Правки функций — прямо в них выше (delete_my_account, leave_squad,
+--  join_league, duo_status). Здесь — индексы, лимит файлов и возврат
+--  попытки чата. Повторный запуск безопасен.
+-- ============================================================
+
+-- Индексы под частые поиски: испытание по задаче (проверяется при каждом
+-- выполнении) и отряды капитана (удаление аккаунта, каскад).
+create index if not exists challenges_item_idx on public.challenges (item_id) where item_id is not null;
+create index if not exists squads_owner_idx on public.squads (owner);
+
+-- Не больше 20 файлов в своей папке Storage. Приложение удаляет старую
+-- картинку при замене, так что столько нужно разве что при сбоях. Без лимита
+-- один человек мог залить в публичный бакет хоть всю квоту проекта.
+do $$
+begin
+  if exists (select 1 from information_schema.schemata where schema_name = 'storage') then
+    drop policy if exists "avatars_insert_own" on storage.objects;
+    create policy "avatars_insert_own" on storage.objects for insert to authenticated
+      with check (
+        bucket_id = 'avatars'
+        and (storage.foldername(name))[1] = auth.uid()::text
+        and lower(storage.extension(name)) in ('jpg', 'png', 'webp', 'gif')
+        and (
+          select count(*) from storage.objects o
+          where o.bucket_id = 'avatars' and (storage.foldername(o.name))[1] = auth.uid()::text
+        ) < 20
+      );
+  end if;
+exception when others then
+  raise notice 'Storage не настроен: %', sqlerrm;
+end
+$$;
+
+-- Gemini не ответил (перегрузка, таймаут) — попытку чата возвращаем.
+-- Вызывает только сервер сервисным ключом: сам пользователь вернуть себе
+-- лимит не может (у authenticated права нет).
+create or replace function public.refund_ai_quota(uid uuid)
+returns void
+language sql
+security definer set search_path = public
+as $$
+  update public.ai_usage set used = greatest(0, used - 1)
+  where user_id = uid and day = current_date;
+$$;
+revoke all on function public.refund_ai_quota(uuid) from public, anon, authenticated;
+grant execute on function public.refund_ai_quota(uuid) to service_role;

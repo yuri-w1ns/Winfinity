@@ -16,7 +16,7 @@ export default class ErrorBoundary extends Component {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div className="fixed inset-0 flex items-center justify-center p-4 bg-gradient-to-br from-cyan-100 via-blue-100 to-indigo-200">
+      <div className="fixed inset-0 flex items-center justify-center p-4 neu-surface">
         <div className="w-full max-w-sm p-6 rounded-3xl bg-white/90 shadow-xl text-center">
           <div className="text-4xl mb-2">🛠️</div>
           <h1 className="text-lg font-bold text-gray-800">Что-то сломалось</h1>

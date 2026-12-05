@@ -40,6 +40,8 @@ function NoteEditor({ note, onSave, onDelete, onClose }) {
   const [content, setContent] = useState(note?.content ?? '');
   // Хватает заголовка: короткую мысль не обязательно расписывать.
   const valid = Boolean(title.trim());
+  // Двойной клик по «Сохранить» не должен создать две одинаковые заметки.
+  const savedRef = useRef(false);
   const dirty = title !== (note?.title ?? '') || content !== (note?.content ?? '');
   // Клик мимо окна или Esc не должен молча выбрасывать набранный текст.
   const requestClose = async () => {
@@ -95,7 +97,11 @@ function NoteEditor({ note, onSave, onDelete, onClose }) {
         <button
           type="button"
           disabled={!valid}
-          onClick={() => onSave(title.trim(), content)}
+          onClick={() => {
+            if (savedRef.current) return;
+            savedRef.current = true;
+            onSave(title.trim(), content);
+          }}
           className="px-5 py-2.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 disabled:bg-gray-200 disabled:text-gray-400 rounded-xl transition-colors"
         >
           Сохранить

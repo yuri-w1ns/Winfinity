@@ -20,8 +20,13 @@ export function weekStart(day) {
   return addDays(day, -((parseDay(day).getDay() + 6) % 7));
 }
 
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const MIN_DAY = '2020-01-01';
+
 export function streakInfo(activeDays, today = localDay()) {
-  const days = activeDays instanceof Set ? activeDays : new Set(activeDays);
+  // Только настоящие даты не старше 2020 года: битая дата в localStorage гостя
+  // («0001-01-01») заставляла цикл ниже пройти сотни тысяч дней и вешала вкладку.
+  const days = new Set([...(activeDays || [])].filter((d) => typeof d === 'string' && DAY_RE.test(d) && d >= MIN_DAY));
   const empty = { current: 0, best: 0, frozen: [], freezeAvailable: true, activeToday: false };
   if (days.size === 0) return empty;
 

@@ -54,7 +54,7 @@ const SECTIONS = [
 
 export default function PrivacyPage() {
   return (
-    <div className="selectable fixed inset-0 overflow-y-auto bg-gradient-to-br from-cyan-100 via-blue-100 to-indigo-200">
+    <div className="selectable fixed inset-0 overflow-y-auto neu-surface">
       <div className="max-w-2xl mx-auto px-4 py-10 sm:py-16">
         <Link to="/" className="text-sm font-semibold text-brand-700 hover:underline">← В приложение</Link>
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 mt-4">Конфиденциальность</h1>

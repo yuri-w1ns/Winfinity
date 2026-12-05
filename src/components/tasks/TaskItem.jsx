@@ -71,9 +71,10 @@ export default function TaskItem({
         cursor: 'grab',
       }}
     >
-      {/* На узком экране (до 400px) значки даты и XP переносятся на вторую строку,
-          а не сжимают название в столбик по 3 буквы. */}
-      <div className="flex items-center gap-2 sm:gap-3 p-3.5 sm:p-4 max-[400px]:flex-wrap max-[400px]:gap-y-1.5">
+      {/* На узком экране (до 400px) значки даты и XP встают под названием, в той же
+          колонке: «⋯» остаётся справа в первой строке, а значки ровно под текстом.
+          Шире 400px обёртки ниже «растворяются» (display: contents) — всё в одну строку. */}
+      <div className="flex items-center gap-2 sm:gap-3 p-3.5 sm:p-4">
         {/* Кнопка отметки выполнения */}
         <button type="button"
           onClick={() => onToggle && onToggle(item.id)}
@@ -94,14 +95,17 @@ export default function TaskItem({
           {item.icon || '📝'}
         </span>
 
+        <div className="flex-1 min-w-0 flex flex-col gap-1 min-[401px]:contents">
         {/* Заголовок */}
         <span
-          className={`flex-1 text-sm sm:text-base transition-colors break-words [overflow-wrap:anywhere] min-w-0 max-[400px]:min-w-[calc(100%-4.5rem)] ${
+          className={`flex-1 text-sm sm:text-base transition-colors break-words [overflow-wrap:anywhere] min-w-0 ${
             item.completed ? 'text-gray-400 line-through' : 'text-gray-700 font-medium'
           }`}
         >
           {item.title}
         </span>
+
+        <div className="flex flex-wrap items-center gap-1.5 empty:hidden min-[401px]:contents">
 
         {/* Привычка: серия дней подряд. На компе значки повтора и даты стоят у правого края
             (sm:order-last), а кнопки по наведению появляются левее — так дата не висит посреди строки. */}
@@ -136,6 +140,8 @@ export default function TaskItem({
             {xp} XP
           </span>
         )}
+        </div>
+        </div>
 
         {/* Десктопный RPG Бейдж */}
         {item.statType && (
