@@ -35,8 +35,12 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('/', copy));
+          // Кешируем только удачный ответ: иначе страница ошибки (500, 404 хостинга)
+          // становилась «сайтом без сети» до следующего удачного захода.
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put('/', copy));
+          }
           return res;
         })
         .catch(() => caches.match('/').then((r) => r || Response.error())),
@@ -46,7 +50,8 @@ self.addEventListener('fetch', (event) => {
 
   // Файлы сборки с хешем в имени не меняются: из кеша, иначе из сети и в кеш.
   // Остальное (иконки, фоны) — из кеша сразу, а в фоне обновляем.
-  const immutable = url.pathname.startsWith('/assets/');
+  // /bg/ тоже не меняются (новая картинка — новое имя, в vercel.json они immutable).
+  const immutable = url.pathname.startsWith('/assets/') || url.pathname.startsWith('/bg/');
   const fromNetwork = () => fetch(req).then((res) => {
     if (res.ok) {
       const copy = res.clone();
@@ -81,7 +86,9 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = event.notification.data?.url || '/';
+  // Только адрес своего сайта («/friends»), не «//чужой.сайт» и не https://…
+  const raw = String(event.notification.data?.url || '/');
+  const url = raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/\\') ? raw : '/';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       const open = list.find((c) => new URL(c.url).origin === self.location.origin);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { IconClose } from '../Icons';
 import { TITLE_MAX_LENGTH, TASK_SIZES, DEFAULT_TASK_SIZE, sizeForXP, rewardXP } from '../../lib/gameRules';
 import { STATS } from '../../data/stats';
@@ -51,6 +51,9 @@ export default function TaskModal({
   // при редактировании слова в названии не трогаем. Крестик в подсказке отключает разбор.
   const [quickOff, setQuickOff] = useState(isEditing || activeTab !== 'tasks');
 
+  // Окно закрывается не мгновенно: быстрый двойной/тройной клик по «Создать»
+  // успевал отправить форму несколько раз и создавал копии задачи.
+  const submittedRef = useRef(false);
   if (!isOpen) return null;
 
   // У выполненной разовой задачи награду не меняем (иначе: выполнил на 10 XP,
@@ -83,7 +86,8 @@ export default function TaskModal({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!formData.title.trim()) return;
+    if (submittedRef.current || !formData.title.trim()) return;
+    submittedRef.current = true;
 
     const size = TASK_SIZES.find((s) => s.id === formData.size) ?? DEFAULT_TASK_SIZE;
     // Отдаём только редактируемые поля: в initialData могут быть вычисленные

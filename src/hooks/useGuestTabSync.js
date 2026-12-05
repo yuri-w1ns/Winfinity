@@ -12,7 +12,9 @@ export function useGuestTabSync() {
   useEffect(() => {
     let timer = null;
     const onStorage = (e) => {
-      if (!e.key || !GUEST_KEY_SET.has(e.key)) return;
+      // key === null — в другой вкладке очистили всё хранилище (localStorage.clear()):
+      // перечитываем тоже, иначе эта вкладка записала бы старые данные обратно.
+      if (e.key !== null && !GUEST_KEY_SET.has(e.key)) return;
       const { user, isLocal } = useAppStore.getState();
       if (!user || !isLocal) return;
       // Одно действие пишет несколько ключей подряд — перечитываем один раз.

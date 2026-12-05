@@ -119,6 +119,7 @@ export async function shareWeekCard(s, opts) {
   a.href = url;
   a.download = file.name;
   a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // Медленный телефон может не успеть начать скачивание за секунду — ждём с запасом.
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
   return 'downloaded';
 }

@@ -21,7 +21,7 @@ import { usePomodoroTicker } from './hooks/usePomodoroTicker';
 import { useGuestTabSync } from './hooks/useGuestTabSync';
 import { useFocusAmbient } from './hooks/useFocusAmbient';
 import { useHotkeys } from './hooks/useHotkeys';
-import { effectiveBackground } from './store/useAppStore';
+import { effectiveBackground, useAppStore } from './store/useAppStore';
 import { useResolvedTheme } from './hooks/useResolvedTheme';
 import SyncErrorBanner from './components/SyncErrorBanner';
 import AppBackground from './components/shell/AppBackground';
@@ -60,6 +60,10 @@ const FriendsView = lazy(() => import('./components/FriendsView'));
 export default function AppShell() {
   // Нужна кнопка выхода и информация о пользователе
   const { signOut, user } = useAuth();
+  // Пользователь сменился (вход, гость, обновился токен) — загружаем его данные.
+  // Выход чистит хранилище сам (resetSessionState в AuthProvider).
+  const loadData = useAppStore((s) => s.load);
+  useEffect(() => { loadData(user); }, [user, loadData]);
   // Выход с одного случайного тапа раздражает: сначала спрашиваем.
   const confirmSignOut = () => {
     confirmDialog({ title: 'Выйти из аккаунта?', confirmText: 'Выйти' }).then((ok) => ok && signOut());

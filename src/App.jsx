@@ -1,12 +1,11 @@
 import { useEffect, lazy, Suspense } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './context/authContext';
 import AuthScreen from './components/AuthScreen';
 import NeuLoader from './components/neu/NeuLoader';
 import PrivacyPage from './components/PrivacyPage';
 import { APP_PATHS } from './lib/sections';
-import { useAppStore } from './store/useAppStore';
-import { rememberPendingCode, INVITE_PARAM } from './lib/friends';
+import { rememberPendingCode, INVITE_PARAM } from './lib/pendingInvite';
 
 // Само приложение (сайдбар, задачи, папки, хуки данных) — отдельный файл, который
 // грузится только после входа. Гость на лендинге не качает код, который ему не нужен.
@@ -31,15 +30,19 @@ const markHadAccount = () => { try { localStorage.setItem(HAD_ACCOUNT_KEY, '1');
 
 function App() {
   const { user, loading, recovery, authIntent, openAuth, enterDemoMode } = useAuth();
-  const loadData = useAppStore((s) => s.load);
-  const { pathname, search } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const go = useNavigate();
 
-  // Пользователь сменился (вход, выход, гость) — загружаем его данные в хранилище.
+  // Данные пользователя в хранилище загружает само приложение (AppShell): хранилище
+  // тянет за собой клиент базы и логику синхронизации, лендингу они не нужны.
   useEffect(() => {
-    loadData(user);
     if (user) markHadAccount();
-  }, [user, loadData]);
+  }, [user]);
+
+  // «/friends/» и «/friends» — один адрес. Без этого слэш на конце давал 404.
+  if (pathname.length > 1 && pathname.endsWith('/')) {
+    return <Navigate replace to={`${pathname.replace(/\/+$/, '') || '/'}${search}${hash}`} />;
+  }
 
   // Страница конфиденциальности доступна всем, даже без входа.
   if (pathname === '/privacy') return <PrivacyPage />;
@@ -65,7 +68,7 @@ function App() {
     // Опечатка в адресе у гостя: честная 404, а не форма входа (раньше любая
     // ссылка открывала вход, будто страница существует).
     if (!APP_PATHS.includes(pathname)) {
-      return <div className="min-h-screen flex items-center justify-center p-4 neu-surface"><Suspense fallback={null}><NotFound /></Suspense></div>;
+      return <div className="min-h-screen flex items-center justify-center p-4 neu-surface"><Suspense fallback={<NeuLoader />}><NotFound /></Suspense></div>;
     }
     // Пришёл по ссылке друга, но ещё не вошёл: запомним код, добавим после входа.
     if (pathname === '/friends') rememberPendingCode(new URLSearchParams(search).get(INVITE_PARAM));

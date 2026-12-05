@@ -38,6 +38,15 @@ function clearLocalData(user) {
   ownKeys.forEach((key) => { try { localStorage.removeItem(key); } catch { /* приватный режим */ } });
 }
 
+// Ключи, которые относятся к удалённому аккаунту, а не к браузеру.
+const accountOnlyKeys = (userId) => [
+  `winfinity_reminders_${userId}`, 'winfinity_reminders',
+  `winfinity_mood_prompt_${userId}`, `winfinity_guest_import_skip_${userId}`,
+  'winfinity_duels_seen', 'winfinity_challenges_seen', 'winfinity_league_seen',
+  'winfinity_squad_invites_seen', 'winfinity_week_summary_seen', 'winfinity_notify_prompt',
+  'winfinity_pending_friend',
+];
+
 // Все свои файлы в Storage. list отдаёт не больше страницы — листаем, пока есть.
 // strict: ошибка бросается (удаление аккаунта), иначе тихо пропускаем (сброс данных).
 async function removeOwnFiles(userId, { strict = false } = {}) {
@@ -72,6 +81,9 @@ export async function deleteAccount(user) {
   const { error } = await supabase.rpc('delete_my_account');
   if (error) throw error;
   clearLocalData(user);
+  // Аккаунта больше нет — его отметки «уже видел», напоминания и подсказки тоже.
+  // Память, очередь записей и таймер чистит выход ниже (событие SIGNED_OUT).
+  accountOnlyKeys(user.id).forEach((key) => { try { localStorage.removeItem(key); } catch { /* приватный режим */ } });
   // Сессия на сервере уже недействительна, локально её тоже убираем.
   await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
 }

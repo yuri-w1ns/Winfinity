@@ -1,5 +1,7 @@
 import { addDays, localDay, parseDay } from './gameRules';
 import { isDone, isFocus } from './completions';
+import { streakInfo } from './streak';
+import { activeDays } from '../utils/statsCalculator';
 
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 
@@ -34,20 +36,10 @@ export function buildHeatmap(completions, today = localDay(), weeksCount = 53) {
     weeks.push(week);
   }
 
-  // Серии считаем по всем дням карты, по порядку.
+  // Серии — та же формула, что в сайдбаре (с заморозкой одного пропуска в неделю):
+  // раньше здесь была своя, и аналитика показывала другую серию, чем профиль.
   const flat = weeks.flat().filter(Boolean);
-  let best = 0;
-  let run = 0;
-  for (const cell of flat) {
-    run = cell.count > 0 ? run + 1 : 0;
-    best = Math.max(best, run);
-  }
-  // Текущая серия: сегодня ещё можно успеть, поэтому пустое «сегодня» серию не рвёт.
-  let current = 0;
-  for (let i = flat.length - 1; i >= 0; i--) {
-    if (flat[i].count > 0) current++;
-    else if (flat[i].day !== today) break;
-  }
+  const streak = streakInfo(activeDays(completions), today);
 
-  return { weeks, months, activeDays: flat.filter((c) => c.count > 0).length, bestStreak: best, currentStreak: current };
+  return { weeks, months, activeDays: flat.filter((c) => c.count > 0).length, bestStreak: streak.best, currentStreak: streak.current };
 }

@@ -22,7 +22,15 @@ const WEEKDAY_PLURAL = [
   [5, 'пятницам'], [6, 'субботам'], [0, 'воскресеньям'],
 ];
 const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-const MONTH_RE = MONTHS.map((m) => m.slice(0, 3) + '[а-я]*').join('|');
+// Формы месяцев явно: раньше хватало трёх первых букв, и «10 марафон» или
+// «3 мармеладки» становились датой, а «5 май» — наоборот, не понимался.
+const MONTH_FORMS = [
+  'январ[ьяюе]|янв', 'феврал[ьяюе]|фев', 'март[аеу]?|мар', 'апрел[ьяюе]|апр', 'ма[йяею]',
+  'июн[ьяюе]|июн', 'июл[ьяюе]|июл', 'август[аеу]?|авг', 'сентябр[ьяюе]|сент|сен',
+  'октябр[ьяюе]|окт', 'ноябр[ьяюе]|ноя', 'декабр[ьяюе]|дек',
+];
+const MONTH_RE = MONTH_FORMS.map((f) => `(?:${f})`).join('|');
+const monthIndex = (text) => MONTH_FORMS.findIndex((f) => new RegExp(`^(?:${f})$`, 'iu').test(text));
 
 const ALL = [0, 1, 2, 3, 4, 5, 6];
 const ymd = (y, m, d) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -39,8 +47,14 @@ function dayMonth(today, d, m) {
   if (m < 1 || m > 12 || d < 1 || d > 31) return null;
   let day = ymd(year, m, d);
   if (parseDay(day).getDate() !== d) return null; // 31 февраля и т. п.
-  if (day < today) day = ymd(year + 1, m, d);
-  return day;
+  if (day >= today) return day;
+  // Уже прошёл — в следующем году. 29 февраля бывает не каждый год: ищем
+  // ближайший високосный (иначе выходило несуществующее «2029-02-29»).
+  for (let y = year + 1; y <= year + 8; y += 1) {
+    day = ymd(y, m, d);
+    if (parseDay(day).getDate() === d) return day;
+  }
+  return null;
 }
 
 const RULES = [
@@ -60,7 +74,7 @@ const RULES = [
   { re: word('на\\s+выходных'), date: (t) => nextWeekday(t, 6) },
   ...WEEKDAYS.map(([dow, forms]) => ({ re: word(`(?:во?\\s+)?(?:${forms})`), date: (t) => nextWeekday(t, dow) })),
   { re: word(`(\\d{1,2})\\s+(${MONTH_RE})`), date: (t, m) => {
-    const idx = MONTHS.findIndex((name) => m[2].toLowerCase().startsWith(name.slice(0, 3)));
+    const idx = monthIndex(m[2]);
     return idx < 0 ? null : dayMonth(t, Number(m[1]), idx + 1);
   } },
   // Дата числом «20.12». Без предлога — только в конце фразы: иначе «выпить 1.5 литра»
@@ -90,6 +104,11 @@ export function parseQuickDate(text, today = localDay()) {
 }
 
 const DOW_SHORT = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+// «каждый понедельник», но «каждую среду» и «каждое воскресенье».
+const EVERY_DOW = [
+  'каждое воскресенье', 'каждый понедельник', 'каждый вторник', 'каждую среду',
+  'каждый четверг', 'каждую пятницу', 'каждую субботу',
+];
 
 // Подпись для подсказки: «завтра, пт 13 ноября» или «по будням».
 export function quickDateLabel(parsed, today = localDay()) {
@@ -99,7 +118,7 @@ export function quickDateLabel(parsed, today = localDay()) {
     if (days.length === 7) return 'каждый день';
     if (days.join() === '1,2,3,4,5') return 'по будням';
     if (days.join() === '0,6') return 'по выходным';
-    return `каждый ${DOW_SHORT[days[0]]}`;
+    return EVERY_DOW[days[0]];
   }
   const d = parseDay(parsed.dueDate);
   const human = `${DOW_SHORT[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
