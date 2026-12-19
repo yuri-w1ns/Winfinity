@@ -55,19 +55,18 @@ const AnalyticsView = lazy(() => import('./components/AnalyticsView'));
 const ChatView = lazy(() => import('./components/ChatView'));
 const FriendsView = lazy(() => import('./components/FriendsView'));
 
-// Жидкое стекло окна. Мат плотный (blur 18px), чтобы текст читался, а у края
-// полоса ~10px почти без мата (clearEdge): там видно, как стекло гнёт обои.
-// Линза шире, чем в пресете скилла (edge/rimDistance меньше), иначе на окне
-// в 1400px изгиб шириной 2px просто не заметен. Только на компьютере:
-// на телефоне окно во весь экран, его краёв не видно.
+// Жидкое стекло окна: толстая линза по краю с радугой и лёгкий мат внутри.
+// Мат слабее прежнего (7px вместо 24px): за окном должен читаться рисунок обоев,
+// иначе карточкам внутри нечего преломлять. Только на компьютере: на телефоне
+// окно во весь экран, его краёв не видно.
 const WINDOW_GLASS = {
-  blurPx: 18,
-  saturate: 1.6,
-  clearEdge: 10,
-  edgeDistance: 0.08,
-  edgeIntensity: 0.02,
-  rimDistance: 0.4,
-  rimIntensity: 0.02,
+  blurPx: 7,
+  saturate: 1.5,
+  chroma: 0.3,
+  edgeDistance: 0.06,
+  edgeIntensity: 0.022,
+  rimDistance: 0.35,
+  rimIntensity: 0.025,
   rippleEffect: 0,
 };
 const WINDOW_GLASS_MEDIA = { media: '(min-width: 768px)' };
@@ -231,8 +230,13 @@ export default function AppShell() {
           сайдбар и контент поверх него только чуть подкрашены. Раньше у каждой
           части был свой blur, и фон «преломлялся» тремя разными полосами.
           В Chrome поверх blur включается жидкое стекло (useLiquidGlass):
-          фон гнётся по краю окна, liquid-glass-rim рисует блик кромки. */}
-      <div ref={windowGlassRef} className="app-window liquid-glass-rim relative z-10 w-full h-[100dvh] md:w-[94vw] md:h-[90vh] lg:w-[90vw] lg:h-[85vh] md:max-w-[1400px] md:rounded-[32px] md:shadow-2xl flex flex-col overflow-hidden bg-white/25 backdrop-blur-[24px] backdrop-saturate-[160%] md:border md:border-white/30">
+          фон гнётся по краю окна, liquid-glass-rim рисует блик кромки,
+          а карточки внутри (.liquid-card) преломляют обои своими краями. */}
+      <div className="app-window liquid-glass-rim relative z-10 w-full h-[100dvh] md:w-[94vw] md:h-[90vh] lg:w-[90vw] lg:h-[85vh] md:max-w-[1400px] md:rounded-[32px] md:shadow-2xl flex flex-col overflow-hidden md:border md:border-white/30">
+        {/* Стекло окна — отдельным слоем ПОД содержимым, а не на самом окне.
+            Элемент с backdrop-filter «запирает» фон для всех своих детей: карточки
+            внутри видели бы только подкраску окна, а не обои. Слой-сосед этого не делает. */}
+        <div ref={windowGlassRef} aria-hidden="true" className="app-window-glass absolute inset-0 -z-10 rounded-[inherit] pointer-events-none bg-white/40 backdrop-blur-[24px] backdrop-saturate-[160%]" />
         <WindowNotch onSignOut={confirmSignOut} title={sectionTitle(location.pathname)} />
         <div className="h-full flex flex-col overflow-hidden">
           {/* Место под полосу шапки; сама «чёлка» нарисована поверх (WindowNotch) */}

@@ -4,6 +4,8 @@ import { IconCheck, IconEdit, IconTrash, IconPlus } from '../Icons';
 import { STATS } from '../../data/stats';
 import { dueDateLabel, xpOf } from '../../lib/itemLogic';
 import { TITLE_MAX_LENGTH } from '../../lib/gameRules';
+import { useLiquidGlass } from '../../hooks/useLiquidGlass';
+import { CARD_GLASS } from '../../lib/liquidGlass';
 
 export default function TaskItem({
   item,
@@ -52,15 +54,19 @@ export default function TaskItem({
     setEditingSubTitle('');
   };
 
+  // Жидкое стекло: край карточки гнёт обои (только в Chrome, см. lib/liquidGlass.js).
+  const glassRef = useLiquidGlass(CARD_GLASS);
+
   return (
     <div
+      ref={glassRef}
       draggable
       onDragStart={(e) => onDragStart && onDragStart(e, item.id)}
       onDragOver={(e) => onDragOver && onDragOver(e, item.id)}
       onDragLeave={onDragLeave}
       onDrop={(e) => onDrop && onDrop(e, item.id)}
       onDragEnd={onDragEnd}
-      className={`group transition-all duration-300 ${
+      className={`liquid-card group transition-all duration-300 ${
         isDragOver ? 'ring-2 ring-brand-400 scale-[1.01]' : ''
       } ${isDragged ? 'opacity-40' : ''}`}
       style={{

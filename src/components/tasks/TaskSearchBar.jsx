@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import { IconSearch, IconPlus, IconClose } from '../Icons';
+import { useLiquidGlass } from '../../hooks/useLiquidGlass';
+import { CARD_GLASS } from '../../lib/liquidGlass';
 
 export default function TaskSearchBar({ searchQuery, onSearchChange, placeholder, onOpenCreate }) {
   const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const glassRef = useLiquidGlass(CARD_GLASS);
 
   return (
     <div className="p-3 sm:p-4 border-t border-gray-300/30 flex-shrink-0">
       <div className="max-w-3xl mx-auto flex items-center gap-2.5 sm:gap-3">
         <div
-          className={`relative flex items-center flex-1 h-[48px] sm:h-[60px] px-4 sm:px-6 gap-2 sm:gap-3 rounded-full overflow-hidden transition-all duration-300 ${
+          ref={glassRef}
+          className={`liquid-card relative flex items-center flex-1 h-[48px] sm:h-[60px] px-4 sm:px-6 gap-2 sm:gap-3 rounded-full overflow-hidden transition-all duration-300 ${
             isSearchFocused ? 'ring-2 ring-brand-300/50' : ''
           }`}
           style={{

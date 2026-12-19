@@ -50,6 +50,25 @@ export const GLASS_PRESET = {
   // Ширина «прозрачной кромки» в px: у самого края стекло почти не матовое,
   // и видно, как оно гнёт фон. 0 — мат одинаковый по всей панели, как в скилле.
   clearEdge: 0,
+  // Радуга по краю (хроматическая аберрация): каналы R и B сдвигаются чуть сильнее
+  // и чуть слабее, чем G, и цвет у кромки расслаивается, как в толстом стекле.
+  // 0 — без радуги. 0.3 — заметно, но текст рядом не «плывёт».
+  chroma: 0,
+};
+
+// Пресет для карточек и плашек (задачи, квесты, табы, поиск): толстая линза по
+// краю, почти без мата в середине и с радугой. Сдвиги здесь в долях ширины окна
+// браузера, поэтому на 1440px edgeIntensity 0.014 — это ~20px у самого края.
+export const CARD_GLASS = {
+  blurPx: 1.5,
+  saturate: 1.5,
+  chroma: 0.35,
+  edgeDistance: 0.16,
+  edgeIntensity: 0.014,
+  rimDistance: 0.6,
+  rimIntensity: 0.03,
+  cornerBoost: 0.05,
+  rippleEffect: 0.08,
 };
 
 const SUPERSAMPLE = 2; // карта в 2× размере: кромка шириной 1–2 px не размазывается
@@ -69,6 +88,12 @@ export function isLiquidGlassSupported() {
   return /Chrome\//.test(navigator.userAgent);
 }
 
+/** Ставит data-liquid на <html>: CSS включает «стеклянный» вид карточек только там,
+ *  где преломление правда рисуется. В Safari и Firefox карточки остаются прежними. */
+function markSupport() {
+  if (!('liquid' in document.documentElement.dataset)) document.documentElement.dataset.liquid = '';
+}
+
 const blurStd = (cfg) => (cfg.blurPx ?? cfg.blurRadius * BLUR_STD_PER_RADIUS);
 
 /**
@@ -77,6 +102,7 @@ const blurStd = (cfg) => (cfg.blurPx ?? cfg.blurRadius * BLUR_STD_PER_RADIUS);
  */
 export function attachLiquidGlass(el, config = {}, { media } = {}) {
   if (!el || !isLiquidGlassSupported()) return () => {};
+  markSupport();
   const cfg = { ...GLASS_PRESET, ...config };
   const mq = media ? window.matchMedia(media) : null;
   let currentKey = null;
@@ -163,7 +189,7 @@ function acquireFilter(key, w, h, radius, pageW, pageH, cfg) {
   filter.setAttribute('id', id);
   // Пиксели у края берут фон на scale/2 дальше плюс разлёт размытия:
   // область фильтра должна выходить за панель, иначе углы станут прозрачными.
-  const marginPx = scale / 2 + 3 * std;
+  const marginPx = (scale * (1 + cfg.chroma)) / 2 + 3 * std;
   const mx = (marginPx / w) * 100;
   const my = (marginPx / h) * 100;
   filter.setAttribute('x', `${-mx}%`);
@@ -196,10 +222,31 @@ function acquireFilter(key, w, h, radius, pageW, pageH, cfg) {
     );
     surface = 'surface';
   }
-  steps.push(
-    el('feDisplacementMap', { in: surface, in2: 'map', scale, xChannelSelector: 'R', yChannelSelector: 'G', result: 'bent' }),
-    el('feColorMatrix', { in: 'bent', type: 'saturate', values: cfg.saturate }),
-  );
+  const bend = (k, result) => el('feDisplacementMap', {
+    in: surface, in2: 'map', scale: scale * k, xChannelSelector: 'R', yChannelSelector: 'G', result,
+  });
+  if (cfg.chroma > 0) {
+    // Три сдвига с разной силой, из каждого берём один цветовой канал и складываем.
+    // Матрицы 4×5: оставить только R, только G или только B (альфа как была).
+    const keep = [
+      '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0',
+      '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0',
+      '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0',
+    ];
+    steps.push(
+      bend(1 + cfg.chroma, 'bentR'),
+      el('feColorMatrix', { in: 'bentR', type: 'matrix', values: keep[0], result: 'onlyR' }),
+      bend(1, 'bentG'),
+      el('feColorMatrix', { in: 'bentG', type: 'matrix', values: keep[1], result: 'onlyG' }),
+      bend(1 - cfg.chroma, 'bentB'),
+      el('feColorMatrix', { in: 'bentB', type: 'matrix', values: keep[2], result: 'onlyB' }),
+      el('feComposite', { in: 'onlyR', in2: 'onlyG', operator: 'arithmetic', k1: 0, k2: 1, k3: 1, k4: 0, result: 'rg' }),
+      el('feComposite', { in: 'rg', in2: 'onlyB', operator: 'arithmetic', k1: 0, k2: 1, k3: 1, k4: 0, result: 'bent' }),
+    );
+  } else {
+    steps.push(bend(1, 'bent'));
+  }
+  steps.push(el('feColorMatrix', { in: 'bent', type: 'saturate', values: cfg.saturate }));
 
   filter.append(...steps);
   ensureDefs().firstChild.appendChild(filter);
