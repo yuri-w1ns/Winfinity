@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { refractionField, resolveRadius, isLiquidGlassSupported, attachLiquidGlass } from '../lib/liquidGlass';
+import { GLASS_PRESET, refractionField, resolveRadius, isLiquidGlassSupported, attachLiquidGlass } from '../lib/liquidGlass';
 
 describe('liquidGlass: поле преломления', () => {
   const field = refractionField(200, 100, 20, 1000, 800);
@@ -29,6 +29,12 @@ describe('liquidGlass: поле преломления', () => {
     let maxAbs = 0;
     for (let i = 0; i < field.dx.length; i++) maxAbs = Math.max(maxAbs, Math.abs(field.dx[i]), Math.abs(field.dy[i]));
     expect(field.scale).toBeCloseTo(maxAbs * 2, 3);
+  });
+
+  it('прозрачная кромка: 1 у края, почти 0 в середине', () => {
+    const f = refractionField(200, 100, 20, 1000, 800, { ...GLASS_PRESET, clearEdge: 10 });
+    expect(f.clear[100 * f.width + f.width - 1]).toBeGreaterThan(0.9);
+    expect(f.clear[100 * f.width + 200]).toBeLessThan(0.01);
   });
 
   it('большие панели считаются грубее, но не больше 1400 px по длинной стороне', () => {

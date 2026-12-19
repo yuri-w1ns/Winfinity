@@ -55,10 +55,21 @@ const AnalyticsView = lazy(() => import('./components/AnalyticsView'));
 const ChatView = lazy(() => import('./components/ChatView'));
 const FriendsView = lazy(() => import('./components/FriendsView'));
 
-// Жидкое стекло окна: плотный мат (как прежний blur 24px, чуть прозрачнее),
-// чтобы текст читался, и преломление обоев по краю. Только на компьютере:
+// Жидкое стекло окна. Мат плотный (blur 18px), чтобы текст читался, а у края
+// полоса ~10px почти без мата (clearEdge): там видно, как стекло гнёт обои.
+// Линза шире, чем в пресете скилла (edge/rimDistance меньше), иначе на окне
+// в 1400px изгиб шириной 2px просто не заметен. Только на компьютере:
 // на телефоне окно во весь экран, его краёв не видно.
-const WINDOW_GLASS = { blurPx: 18, saturate: 1.6 };
+const WINDOW_GLASS = {
+  blurPx: 18,
+  saturate: 1.6,
+  clearEdge: 10,
+  edgeDistance: 0.08,
+  edgeIntensity: 0.02,
+  rimDistance: 0.4,
+  rimIntensity: 0.02,
+  rippleEffect: 0,
+};
 const WINDOW_GLASS_MEDIA = { media: '(min-width: 768px)' };
 
 

@@ -47,6 +47,9 @@ export const GLASS_PRESET = {
   // blurPx перекрывает blurRadius — нашему окну нужен плотный мат, чтобы текст читался.
   blurPx: null,
   saturate: 1,
+  // Ширина «прозрачной кромки» в px: у самого края стекло почти не матовое,
+  // и видно, как оно гнёт фон. 0 — мат одинаковый по всей панели, как в скилле.
+  clearEdge: 0,
 };
 
 const SUPERSAMPLE = 2; // карта в 2× размере: кромка шириной 1–2 px не размазывается
@@ -170,37 +173,35 @@ function acquireFilter(key, w, h, radius, pageW, pageH, cfg) {
   filter.setAttribute('color-interpolation-filters', 'sRGB');
 
   // В скилле размытие идёт ПОСЛЕ сдвига. У него мат слабый (0.7 px), а у нашего окна
-  // плотный (~18 px): размытие после сдвига стёрло бы тонкую кромку-линзу. Поэтому
-  // сначала матуем фон, потом гнём уже матовый — кромка остаётся чёткой.
-  const blur = document.createElementNS(SVG_NS, 'feGaussianBlur');
-  blur.setAttribute('in', 'SourceGraphic');
-  blur.setAttribute('stdDeviation', String(std));
-  blur.setAttribute('edgeMode', 'duplicate');
-  blur.setAttribute('result', 'frosted');
+  // плотный (~18 px): размытие после сдвига стёрло бы линзу. Поэтому сначала матуем
+  // фон, потом гнём уже матовый.
+  const el = (tag, attrs) => {
+    const node = document.createElementNS(SVG_NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, String(v)));
+    return node;
+  };
+  const steps = [
+    el('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: std, edgeMode: 'duplicate', result: 'frosted' }),
+    el('feImage', { href: mapUrl, x: 0, y: 0, width: w, height: h, preserveAspectRatio: 'none', result: 'map' }),
+  ];
+  let surface = 'frosted';
+  if (cfg.clearEdge > 0) {
+    // Кромка: почти чёткий фон, вырезанный по синему каналу карты и положенный
+    // поверх матового. Так у края видно сам изгиб, а середина остаётся матовой.
+    steps.push(
+      el('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: 1.2, edgeMode: 'duplicate', result: 'sharp' }),
+      el('feColorMatrix', { in: 'map', type: 'matrix', values: '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1 0 0', result: 'edgeMask' }),
+      el('feComposite', { in: 'sharp', in2: 'edgeMask', operator: 'in', result: 'sharpEdge' }),
+      el('feComposite', { in: 'sharpEdge', in2: 'frosted', operator: 'over', result: 'surface' }),
+    );
+    surface = 'surface';
+  }
+  steps.push(
+    el('feDisplacementMap', { in: surface, in2: 'map', scale, xChannelSelector: 'R', yChannelSelector: 'G', result: 'bent' }),
+    el('feColorMatrix', { in: 'bent', type: 'saturate', values: cfg.saturate }),
+  );
 
-  const image = document.createElementNS(SVG_NS, 'feImage');
-  image.setAttribute('href', mapUrl);
-  image.setAttribute('x', '0');
-  image.setAttribute('y', '0');
-  image.setAttribute('width', String(w));
-  image.setAttribute('height', String(h));
-  image.setAttribute('preserveAspectRatio', 'none');
-  image.setAttribute('result', 'map');
-
-  const displace = document.createElementNS(SVG_NS, 'feDisplacementMap');
-  displace.setAttribute('in', 'frosted');
-  displace.setAttribute('in2', 'map');
-  displace.setAttribute('scale', String(scale));
-  displace.setAttribute('xChannelSelector', 'R');
-  displace.setAttribute('yChannelSelector', 'G');
-  displace.setAttribute('result', 'bent');
-
-  const color = document.createElementNS(SVG_NS, 'feColorMatrix');
-  color.setAttribute('in', 'bent');
-  color.setAttribute('type', 'saturate');
-  color.setAttribute('values', String(cfg.saturate));
-
-  filter.append(blur, image, displace, color);
+  filter.append(...steps);
   ensureDefs().firstChild.appendChild(filter);
 
   entry = { key, id, node: filter, refs: 1 };
@@ -230,7 +231,7 @@ function ensureDefs() {
  * Чистая математика вынесена в refractionField, чтобы её можно было тестировать.
  */
 export function buildDisplacementMap(w, h, radius, pageW, pageH, cfg) {
-  const { width: bw, height: bh, dx, dy, scale } = refractionField(w, h, radius, pageW, pageH, cfg);
+  const { width: bw, height: bh, dx, dy, clear, scale } = refractionField(w, h, radius, pageW, pageH, cfg);
   // feDisplacementMap читает байт b как scale*(b/255 - 0.5). 128/255 ≠ 0.5, поэтому
   // «ноль» на 128 сдвигал бы всю середину на scale/510 px. Вычитаем эту поправку.
   const bias = scale * (128 / 255 - 0.5);
@@ -243,7 +244,7 @@ export function buildDisplacementMap(w, h, radius, pageW, pageH, cfg) {
   for (let i = 0; i < bw * bh; i++) {
     data[i * 4] = clampByte(255 * (0.5 + (dx[i] - bias) / scale));
     data[i * 4 + 1] = clampByte(255 * (0.5 + (dy[i] - bias) / scale));
-    data[i * 4 + 2] = 128;
+    data[i * 4 + 2] = clampByte(255 * clear[i]); // синий канал: где кромка прозрачная
     data[i * 4 + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
@@ -258,6 +259,7 @@ export function refractionField(w, h, radius, pageW, pageH, cfg = GLASS_PRESET) 
   const minDim = Math.min(w, h);
   const dx = new Float32Array(bw * bh);
   const dy = new Float32Array(bw * bh);
+  const clear = new Float32Array(bw * bh); // 1 у самого края → 0 внутри
   let maxAbs = 0;
 
   for (let py = 0; py < bh; py++) {
@@ -295,10 +297,11 @@ export function refractionField(w, h, radius, pageW, pageH, cfg = GLASS_PRESET) 
       const i = py * bw + px;
       dx[i] = fx;
       dy[i] = fy;
+      clear[i] = cfg.clearEdge > 0 ? Math.exp(-distPx / cfg.clearEdge) : 0;
       maxAbs = Math.max(maxAbs, Math.abs(fx), Math.abs(fy));
     }
   }
-  return { width: bw, height: bh, dx, dy, scale: Math.max(maxAbs * 2, 1e-4) };
+  return { width: bw, height: bh, dx, dy, clear, scale: Math.max(maxAbs * 2, 1e-4) };
 }
 
 /** border-radius из getComputedStyle (px или %) → CSS px. */
