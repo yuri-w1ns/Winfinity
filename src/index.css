@@ -225,6 +225,33 @@ textarea {
 
 }
 
+/* ── Жидкое стекло: блик кромки ──
+   Вторая половина эффекта (первая — преломление, lib/liquidGlass.js). Три
+   внутренних блика читаются как полированный край: светлая линия сверху,
+   тонкий обод по кругу и слабый отсвет снизу. Рисуем на ::after поверх
+   содержимого, чтобы не перебивать тень окна (shadow-2xl) и не трогать детей. */
+@media (min-width: 768px) {
+  .liquid-glass-rim::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.6),
+      inset 0 0 0 1px rgb(255 255 255 / 0.14),
+      inset 0 -1px 0 rgb(255 255 255 / 0.08);
+  }
+  :root[data-theme='dark'] .liquid-glass-rim::after {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.38),
+      inset 0 0 0 1px rgb(255 255 255 / 0.08),
+      inset 0 -1px 0 rgb(255 255 255 / 0.05);
+  }
+  :root[data-style='neu'] .liquid-glass-rim::after { display: none; }
+}
+
 /* ---- Анимации появления ---- */
 @keyframes fade-in {
   from { opacity: 0; }

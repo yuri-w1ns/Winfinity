@@ -1,0 +1,312 @@
+/*!
+ * Liquid Glass — преломление фона по краю стекла, как у Apple.
+ *
+ * Поле преломления перенесено из шейдера liquid-glass-js
+ * (https://github.com/dashersw/liquid-glass-js) — Copyright (c) 2025 Armagan
+ * Amcalar, MIT. Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of that software to deal in it without restriction,
+ * provided this notice travels with it; it is provided "as is", without
+ * warranty of any kind. Keep this header on any copy or port.
+ *
+ * Порт сделан по скиллу stormaref/LiquidGlassSkill (Angular-директива),
+ * переписан без фреймворка: React-обёртка — hooks/useLiquidGlass.js.
+ */
+
+// ── Как это работает ──────────────────────────────────────────────────
+// Обычное «стекло» в CSS — это backdrop-filter: blur(). Фон под панелью
+// размыт, но края плоские. Настоящее стекло у края ГНЁТ то, что за ним.
+//
+// В CSS нет «преломления», зато в SVG есть feDisplacementMap: он сдвигает
+// каждый пиксель картинки на расстояние, записанное в другой картинке
+// (карте смещений). Красный канал — сдвиг по X, зелёный — по Y, 128 = на месте.
+//
+// 1. Рисуем карту смещений в <canvas>: в середине панели сдвига нет,
+//    у края — сильный сдвиг наружу. Это и есть «линза» по краю.
+// 2. Собираем SVG-фильтр: размытие → сдвиг по карте → насыщенность.
+// 3. Вешаем его на элемент: backdrop-filter: url(#id). Фильтр получает
+//    живой фон под панелью, поэтому прокрутка и смена обоев работают сами.
+//
+// Работает только в Chromium (Chrome, Edge, Яндекс, Opera). Safari и Firefox
+// понимают строку, но ничего не рисуют, а @supports врёт, что всё ок.
+// Поэтому проверяем движок, а в остальных браузерах остаётся обычный
+// backdrop-blur из классов Tailwind — панель просто матовая, как раньше.
+
+/** Подобрано автором библиотеки на её демо; середина панели не искажается (warp: false). */
+export const GLASS_PRESET = {
+  edgeIntensity: 0.015,
+  rimIntensity: 0.028,
+  baseIntensity: 0.05,
+  edgeDistance: 0.5,
+  rimDistance: 1.7,
+  baseDistance: 0.2,
+  cornerBoost: 0.06,
+  rippleEffect: 0.26,
+  blurRadius: 2,
+  warp: false,
+  // Наши добавки к скиллу: сила матовости в px (как у blur(Npx)) и насыщенность.
+  // blurPx перекрывает blurRadius — нашему окну нужен плотный мат, чтобы текст читался.
+  blurPx: null,
+  saturate: 1,
+};
+
+const SUPERSAMPLE = 2; // карта в 2× размере: кромка шириной 1–2 px не размазывается
+const MAX_MAP_EDGE = 1400; // большие панели считаем грубее, середина у них всё равно ровная
+const BLUR_STD_PER_RADIUS = 0.35;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+const filters = new Map(); // key → { id, node, refs }: одинаковые панели делят один фильтр
+let defs = null;
+let nextId = 0;
+
+/** Chromium ли это. Только там backdrop-filter умеет ссылаться на SVG-фильтр. */
+export function isLiquidGlassSupported() {
+  if (typeof navigator === 'undefined' || typeof document === 'undefined') return false;
+  const brands = navigator.userAgentData?.brands;
+  if (brands) return brands.some((b) => /Chromium|Google Chrome|Microsoft Edge/i.test(b.brand));
+  return /Chrome\//.test(navigator.userAgent);
+}
+
+const blurStd = (cfg) => (cfg.blurPx ?? cfg.blurRadius * BLUR_STD_PER_RADIUS);
+
+/**
+ * Подключает стекло к элементу. Возвращает функцию отключения.
+ * media — CSS media query: вне его эффект снимается (например, только на компьютере).
+ */
+export function attachLiquidGlass(el, config = {}, { media } = {}) {
+  if (!el || !isLiquidGlassSupported()) return () => {};
+  const cfg = { ...GLASS_PRESET, ...config };
+  const mq = media ? window.matchMedia(media) : null;
+  let currentKey = null;
+  let frame = 0;
+  let debounce;
+
+  const release = () => {
+    if (!currentKey) return;
+    const entry = filters.get(currentKey);
+    currentKey = null;
+    if (entry && --entry.refs <= 0) {
+      filters.delete(entry.key);
+      entry.node.remove();
+    }
+  };
+
+  const rebuild = () => {
+    if (mq && !mq.matches) {
+      release();
+      el.style.removeProperty('backdrop-filter');
+      el.style.removeProperty('-webkit-backdrop-filter');
+      return;
+    }
+    const w = Math.round(el.offsetWidth);
+    const h = Math.round(el.offsetHeight);
+    if (w < 2 || h < 2) return;
+    const radius = Math.min(resolveRadius(getComputedStyle(el).borderTopLeftRadius, w, h), Math.min(w, h) / 2);
+    // Шейдер сдвигает в долях «снимка страницы»; живой аналог снимка — окно браузера.
+    const pageW = window.innerWidth;
+    const pageH = window.innerHeight;
+    const key = [w, h, radius, pageW, pageH, JSON.stringify(cfg)].join('|');
+    if (key === currentKey) return;
+    release();
+    const entry = acquireFilter(key, w, h, radius, pageW, pageH, cfg);
+    currentKey = key;
+    el.style.setProperty('backdrop-filter', `url(#${entry.id})`);
+    el.style.setProperty('-webkit-backdrop-filter', `url(#${entry.id})`);
+  };
+
+  // Пачку изменений размера сводим в одну пересборку за кадр.
+  const schedule = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(rebuild);
+  };
+  // Размер окна браузера меняет силу сдвига у всех панелей сразу: ждём, пока тянуть перестанут.
+  const onWindowResize = () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(schedule, 180);
+  };
+
+  const ro = new ResizeObserver(schedule);
+  ro.observe(el);
+  window.addEventListener('resize', onWindowResize, { passive: true });
+  mq?.addEventListener?.('change', schedule);
+  schedule();
+
+  return () => {
+    ro.disconnect();
+    window.removeEventListener('resize', onWindowResize);
+    mq?.removeEventListener?.('change', schedule);
+    clearTimeout(debounce);
+    cancelAnimationFrame(frame);
+    release();
+    el.style.removeProperty('backdrop-filter');
+    el.style.removeProperty('-webkit-backdrop-filter');
+  };
+}
+
+function acquireFilter(key, w, h, radius, pageW, pageH, cfg) {
+  let entry = filters.get(key);
+  // Если общий <svg> с фильтрами когда-то выпал из документа, url(#id) молча
+  // перестаёт работать — тогда собираем заново.
+  if (entry && entry.node.isConnected) {
+    entry.refs++;
+    return entry;
+  }
+  if (entry) filters.delete(key);
+
+  const { mapUrl, scale } = buildDisplacementMap(w, h, radius, pageW, pageH, cfg);
+  const id = `liquid-glass-${nextId++}`;
+  const std = blurStd(cfg);
+
+  const filter = document.createElementNS(SVG_NS, 'filter');
+  filter.setAttribute('id', id);
+  // Пиксели у края берут фон на scale/2 дальше плюс разлёт размытия:
+  // область фильтра должна выходить за панель, иначе углы станут прозрачными.
+  const marginPx = scale / 2 + 3 * std;
+  const mx = (marginPx / w) * 100;
+  const my = (marginPx / h) * 100;
+  filter.setAttribute('x', `${-mx}%`);
+  filter.setAttribute('y', `${-my}%`);
+  filter.setAttribute('width', `${100 + 2 * mx}%`);
+  filter.setAttribute('height', `${100 + 2 * my}%`);
+  filter.setAttribute('color-interpolation-filters', 'sRGB');
+
+  // В скилле размытие идёт ПОСЛЕ сдвига. У него мат слабый (0.7 px), а у нашего окна
+  // плотный (~18 px): размытие после сдвига стёрло бы тонкую кромку-линзу. Поэтому
+  // сначала матуем фон, потом гнём уже матовый — кромка остаётся чёткой.
+  const blur = document.createElementNS(SVG_NS, 'feGaussianBlur');
+  blur.setAttribute('in', 'SourceGraphic');
+  blur.setAttribute('stdDeviation', String(std));
+  blur.setAttribute('edgeMode', 'duplicate');
+  blur.setAttribute('result', 'frosted');
+
+  const image = document.createElementNS(SVG_NS, 'feImage');
+  image.setAttribute('href', mapUrl);
+  image.setAttribute('x', '0');
+  image.setAttribute('y', '0');
+  image.setAttribute('width', String(w));
+  image.setAttribute('height', String(h));
+  image.setAttribute('preserveAspectRatio', 'none');
+  image.setAttribute('result', 'map');
+
+  const displace = document.createElementNS(SVG_NS, 'feDisplacementMap');
+  displace.setAttribute('in', 'frosted');
+  displace.setAttribute('in2', 'map');
+  displace.setAttribute('scale', String(scale));
+  displace.setAttribute('xChannelSelector', 'R');
+  displace.setAttribute('yChannelSelector', 'G');
+  displace.setAttribute('result', 'bent');
+
+  const color = document.createElementNS(SVG_NS, 'feColorMatrix');
+  color.setAttribute('in', 'bent');
+  color.setAttribute('type', 'saturate');
+  color.setAttribute('values', String(cfg.saturate));
+
+  filter.append(blur, image, displace, color);
+  ensureDefs().firstChild.appendChild(filter);
+
+  entry = { key, id, node: filter, refs: 1 };
+  filters.set(key, entry);
+  return entry;
+}
+
+function ensureDefs() {
+  if (!defs || !defs.isConnected) {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('width', '0');
+    svg.setAttribute('height', '0');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.position = 'fixed';
+    svg.style.pointerEvents = 'none';
+    svg.appendChild(document.createElementNS(SVG_NS, 'defs'));
+    document.body.appendChild(svg);
+    defs = svg;
+  }
+  return defs;
+}
+
+/**
+ * Карта смещений: для каждого пикселя считаем, куда «смотрит» стекло.
+ * Формулы перенесены 1:1 из container.js библиотеки. Возвращает картинку
+ * (data: URL) и scale — максимальный сдвиг для feDisplacementMap.
+ * Чистая математика вынесена в refractionField, чтобы её можно было тестировать.
+ */
+export function buildDisplacementMap(w, h, radius, pageW, pageH, cfg) {
+  const { width: bw, height: bh, dx, dy, scale } = refractionField(w, h, radius, pageW, pageH, cfg);
+  // feDisplacementMap читает байт b как scale*(b/255 - 0.5). 128/255 ≠ 0.5, поэтому
+  // «ноль» на 128 сдвигал бы всю середину на scale/510 px. Вычитаем эту поправку.
+  const bias = scale * (128 / 255 - 0.5);
+  const canvas = document.createElement('canvas');
+  canvas.width = bw;
+  canvas.height = bh;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(bw, bh);
+  const data = img.data;
+  for (let i = 0; i < bw * bh; i++) {
+    data[i * 4] = clampByte(255 * (0.5 + (dx[i] - bias) / scale));
+    data[i * 4 + 1] = clampByte(255 * (0.5 + (dy[i] - bias) / scale));
+    data[i * 4 + 2] = 128;
+    data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return { mapUrl: canvas.toDataURL('image/png'), scale };
+}
+
+export function refractionField(w, h, radius, pageW, pageH, cfg = GLASS_PRESET) {
+  const ss = Math.max(0.25, Math.min(SUPERSAMPLE, MAX_MAP_EDGE / Math.max(w, h)));
+  const bw = Math.max(1, Math.round(w * ss));
+  const bh = Math.max(1, Math.round(h * ss));
+  const r = radius * ss;
+  const minDim = Math.min(w, h);
+  const dx = new Float32Array(bw * bh);
+  const dy = new Float32Array(bw * bh);
+  let maxAbs = 0;
+
+  for (let py = 0; py < bh; py++) {
+    for (let px = 0; px < bw; px++) {
+      const cx = (px + 0.5) / bw;
+      const cy = (py + 0.5) / bh;
+
+      // Расстояние от пикселя до края скруглённого прямоугольника, в CSS px.
+      const tx = Math.abs(px + 0.5 - bw / 2) - (bw / 2 - r);
+      const ty = Math.abs(py + 0.5 - bh / 2) - (bh / 2 - r);
+      const outside = Math.hypot(Math.max(tx, 0), Math.max(ty, 0));
+      const inside = Math.min(Math.max(tx, ty), 0);
+      const distPx = Math.max(-(outside + inside - r), 0) / ss;
+
+      // Чем ближе к краю, тем сильнее сдвиг (экспоненциально затухает внутрь).
+      const edgeFall = Math.exp(-distPx * cfg.edgeDistance);
+      const rimFall = Math.exp(-distPx * cfg.rimDistance);
+      const baseFall = 1 - Math.exp(-distPx * cfg.baseDistance);
+      const baseComponent = cfg.warp ? baseFall * cfg.baseIntensity : 0;
+      const total = baseComponent + edgeFall * cfg.edgeIntensity + rimFall * cfg.rimIntensity;
+
+      // Направление сдвига — от центра к краю.
+      let nx = cx - 0.5;
+      let ny = cy - 0.5;
+      const len = Math.hypot(nx, ny);
+      if (len > 0) { nx /= len; ny /= len; }
+
+      const cornerNorm = Math.max(Math.min(cx, 1 - cx), Math.min(cy, 1 - cy)) * minDim;
+      const corner = Math.exp(-cornerNorm * 0.3) * cfg.cornerBoost;
+      const ripple = Math.sin((distPx / minDim) * 25) * cfg.rippleEffect * rimFall;
+
+      const fx = (nx * (total + corner) - ny * ripple) * pageW;
+      const fy = (ny * (total + corner) + nx * ripple) * pageH;
+
+      const i = py * bw + px;
+      dx[i] = fx;
+      dy[i] = fy;
+      maxAbs = Math.max(maxAbs, Math.abs(fx), Math.abs(fy));
+    }
+  }
+  return { width: bw, height: bh, dx, dy, scale: Math.max(maxAbs * 2, 1e-4) };
+}
+
+/** border-radius из getComputedStyle (px или %) → CSS px. */
+export function resolveRadius(computed, w, h) {
+  const value = parseFloat(computed) || 0;
+  return String(computed).trim().endsWith('%') ? (value / 100) * Math.min(w, h) : value;
+}
+
+function clampByte(v) {
+  return Math.max(0, Math.min(255, Math.round(v)));
+}
