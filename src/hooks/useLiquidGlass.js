@@ -1,21 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { attachLiquidGlass } from '../lib/liquidGlass';
 
-// Жидкое стекло на элементе: const ref = useLiquidGlass({ blurPx: 18 }).
-// Вся работа — в lib/liquidGlass.js, здесь только подключение и отключение
-// вместе с компонентом. В Safari и Firefox ничего не делает: там остаётся
-// обычный backdrop-blur из классов элемента.
-//
-// config — настройки преломления (см. GLASS_PRESET), media — где включать.
-export function useLiquidGlass(config = {}, { media } = {}) {
+// Жидкое стекло на карточке: const ref = useLiquidGlass(CARD_GLASS).
+// Вся работа — в lib/liquidGlass.js («запечённая» линза по краю), здесь только
+// подключение и отключение вместе с компонентом. Работает в теме «Жидкое стекло»
+// на компьютере; в остальных случаях ничего не делает.
+export function useLiquidGlass(config = {}) {
   const ref = useRef(null);
-  // Объект настроек приходит новый на каждый рендер: сравниваем по содержимому,
-  // чтобы не пересобирать фильтр при каждом рендере окна.
+  // Объект настроек приходит новый на каждый рендер: сравниваем по содержимому.
   const configKey = JSON.stringify(config);
 
-  useEffect(() => {
-    return attachLiquidGlass(ref.current, JSON.parse(configKey), { media });
-  }, [configKey, media]);
+  useEffect(() => attachLiquidGlass(ref.current, JSON.parse(configKey)), [configKey]);
 
   return ref;
 }

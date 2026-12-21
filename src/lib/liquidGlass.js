@@ -8,30 +8,35 @@
  * provided this notice travels with it; it is provided "as is", without
  * warranty of any kind. Keep this header on any copy or port.
  *
- * Порт сделан по скиллу stormaref/LiquidGlassSkill (Angular-директива),
- * переписан без фреймворка: React-обёртка — hooks/useLiquidGlass.js.
+ * Идея и формулы — из скилла stormaref/LiquidGlassSkill (Angular-директива),
+ * но рисуем иначе (см. ниже). React-обёртка — hooks/useLiquidGlass.js.
  */
 
-// ── Как это работает ──────────────────────────────────────────────────
-// Обычное «стекло» в CSS — это backdrop-filter: blur(). Фон под панелью
-// размыт, но края плоские. Настоящее стекло у края ГНЁТ то, что за ним.
+// ── Как это работает: «запечённая» линза ──────────────────────────────
+// Настоящее стекло у края ГНЁТ то, что за ним. В CSS этого нет.
 //
-// В CSS нет «преломления», зато в SVG есть feDisplacementMap: он сдвигает
-// каждый пиксель картинки на расстояние, записанное в другой картинке
-// (карте смещений). Красный канал — сдвиг по X, зелёный — по Y, 128 = на месте.
+// Первая версия делала изгиб «вживую»: SVG-фильтр в backdrop-filter. Красиво,
+// но Chrome считает такой фильтр на процессоре и заново в КАЖДОМ кадре, где на
+// экране хоть что-то поменялось (наведение, анимация, таймер). 20 карточек →
+// 3–7 кадров в секунду при наведении мышки. Отсюда лаги.
 //
-// 1. Рисуем карту смещений в <canvas>: в середине панели сдвига нет,
-//    у края — сильный сдвиг наружу. Это и есть «линза» по краю.
-// 2. Собираем SVG-фильтр: размытие → сдвиг по карте → насыщенность.
-// 3. Вешаем его на элемент: backdrop-filter: url(#id). Фильтр получает
-//    живой фон под панелью, поэтому прокрутка и смена обоев работают сами.
+// Но обои за окном стоят на месте. Значит, изгиб под карточкой можно посчитать
+// ОДИН раз, как картинку, и показывать её как обычный фон:
 //
-// Работает только в Chromium (Chrome, Edge, Яндекс, Opera). Safari и Firefox
-// понимают строку, но ничего не рисуют, а @supports врёт, что всё ок.
-// Поэтому проверяем движок, а в остальных браузерах остаётся обычный
-// backdrop-blur из классов Tailwind — панель просто матовая, как раньше.
+// 1. Рисуем в <canvas> то, что видно за окном: обои, затемнение, размытие и
+//    подкраску стеклянного слоя окна (всё как в CSS).
+// 2. Для каждой карточки считаем карту сдвигов (refractionField): в середине
+//    сдвига нет, у края — сильный сдвиг наружу.
+// 3. Для пикселей кромки берём цвет обоев со сдвигом. Красный, зелёный и синий
+//    берём с чуть разным сдвигом — получается радуга по краю, как в толстом стекле.
+// 4. Середину оставляем прозрачной, кромку рисуем в <canvas> под содержимым карточки.
+//
+// Это обычная картинка: при наведении и анимациях её никто не пересчитывает.
+// Пересчёт только когда стекло сдвинулось или поменялось то, что за ним: смена
+// размера окна, темы или обоев. На листаемых карточках изгиба нет (там CSS):
+// в замерах картинки внутри прокрутки всё равно тормозили после остановки.
 
-/** Подобрано автором библиотеки на её демо; середина панели не искажается (warp: false). */
+/** Параметры поля (подобраны автором библиотеки). Середина не искажается (warp: false). */
 export const GLASS_PRESET = {
   edgeIntensity: 0.015,
   rimIntensity: 0.028,
@@ -41,75 +46,65 @@ export const GLASS_PRESET = {
   baseDistance: 0.2,
   cornerBoost: 0.06,
   rippleEffect: 0.26,
-  blurRadius: 2,
   warp: false,
-  // Наши добавки к скиллу: сила матовости в px (как у blur(Npx)) и насыщенность.
-  // blurPx перекрывает blurRadius — нашему окну нужен плотный мат, чтобы текст читался.
-  blurPx: null,
-  saturate: 1,
-  // Ширина «прозрачной кромки» в px: у самого края стекло почти не матовое,
-  // и видно, как оно гнёт фон. 0 — мат одинаковый по всей панели, как в скилле.
+  // Ширина кромки в px: насколько далеко от края видна линза. 0 — без маски.
   clearEdge: 0,
-  // Радуга по краю (хроматическая аберрация): каналы R и B сдвигаются чуть сильнее
-  // и чуть слабее, чем G, и цвет у кромки расслаивается, как в толстом стекле.
-  // 0 — без радуги. 0.3 — заметно, но текст рядом не «плывёт».
+  // Радуга: R и B сдвигаются чуть сильнее и чуть слабее, чем G. 0 — без радуги.
   chroma: 0,
 };
 
-// Пресет для карточек и плашек (задачи, квесты, табы, поиск): толстая линза по
-// краю, почти без мата в середине и с радугой. Сдвиги здесь в долях ширины окна
-// браузера, поэтому на 1440px edgeIntensity 0.014 — это ~20px у самого края.
+// Пресет для плашек, которые не листаются (табы, поиск): толстая линза по
+// краю. Сдвиги в долях ширины окна браузера: на 1440px edgeIntensity 0.014 —
+// это ~20px у самого края.
 export const CARD_GLASS = {
-  blurPx: 1.5,
-  saturate: 1.5,
-  chroma: 0.35,
   edgeDistance: 0.16,
   edgeIntensity: 0.014,
   rimDistance: 0.6,
   rimIntensity: 0.03,
   cornerBoost: 0.05,
   rippleEffect: 0.08,
+  clearEdge: 9,
+  chroma: 0.35,
+};
+
+// Пресет для края окна: линза шире и сильнее, окно большое.
+export const WINDOW_GLASS = {
+  edgeDistance: 0.07,
+  edgeIntensity: 0.02,
+  rimDistance: 0.35,
+  rimIntensity: 0.03,
+  cornerBoost: 0.04,
+  rippleEffect: 0.05,
+  clearEdge: 16,
+  chroma: 0.4,
 };
 
 const SUPERSAMPLE = 2; // карта в 2× размере: кромка шириной 1–2 px не размазывается
 const MAX_MAP_EDGE = 1400; // большие панели считаем грубее, середина у них всё равно ровная
-const BLUR_STD_PER_RADIUS = 0.35;
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
-const filters = new Map(); // key → { id, node, refs }: одинаковые панели делят один фильтр
-let defs = null;
-let nextId = 0;
-
-/** Chromium ли это. Только там backdrop-filter умеет ссылаться на SVG-фильтр. */
-export function isLiquidGlassSupported() {
-  if (typeof navigator === 'undefined' || typeof document === 'undefined') return false;
-  const brands = navigator.userAgentData?.brands;
-  if (brands) return brands.some((b) => /Chromium|Google Chrome|Microsoft Edge/i.test(b.brand));
-  return /Chrome\//.test(navigator.userAgent);
-}
-
-const blurStd = (cfg) => (cfg.blurPx ?? cfg.blurRadius * BLUR_STD_PER_RADIUS);
-
-// ── Почему было медленно и что с этим делаем ────────────────────────────
-// SVG-фильтр в backdrop-filter Chrome пересчитывает на процессоре, а не на
-// видеокарте, и делает это заново в каждом кадре, где под элементом что-то
-// поменялось. При прокрутке списка меняется всё: 20 карточек × (размытие +
-// 3 сдвига для радуги) каждый кадр. Отсюда 3 кадра в секунду вместо 37.
-//
-// 1. Включаемся только в теме «Жидкое стекло» и только при качестве «Максимум»
-//    (html[data-liquid-quality='max']), и только на табах и поиске.
-//    По умолчанию («Быстро») SVG нет вообще: стекло нарисовано чистым CSS.
-// 2. Пока что-то прокручивается, все стеклянные панели рисуются обычным
-//    дешёвым blur (его считает видеокарта), а через 150 мс после остановки
-//    преломление возвращается. Глаз этого почти не замечает.
-// 3. На телефоне, слабом железе и при «уменьшить прозрачность» в системе
-//    SVG не включаем вообще: остаётся CSS-версия стекла (блик и мат).
 const STYLE_ID = 'liquid';
-const SCROLL_FALLBACK = 'blur(10px) saturate(150%)';
-const instances = new Set();
+
+const lenses = new Set(); // { el, cfg } — подключённые карточки
+const fieldCache = new Map(); // одинаковые по размеру карточки делят одну карту сдвигов
+let backdrop = null; // { key, w, h, data } — «что видно за окном», в пикселях
 let globalsReady = false;
 let scrollTimer;
-const pausedNow = new Set();
+let bakeTimer;
+let bakeFrame = 0;
+let bakeToken = 0;
+
+/** Можно ли рисовать линзу: нужен canvas с ctx.filter (размытие обоев). */
+export function isLiquidGlassSupported() {
+  if (typeof document === 'undefined' || typeof navigator === 'undefined') return false;
+  if (/jsdom/i.test(navigator.userAgent)) return false;
+  try {
+    const ctx = document.createElement('canvas').getContext('2d');
+    if (!ctx) return false;
+    ctx.filter = 'blur(2px)';
+    return ctx.filter === 'blur(2px)';
+  } catch {
+    return false;
+  }
+}
 
 function isLowEnd() {
   const mem = navigator.deviceMemory;
@@ -118,269 +113,251 @@ function isLowEnd() {
   return Boolean(lessTransparency || (mem && mem < 4) || (cores && cores < 4));
 }
 
-function onAnyScroll() {
-  // Паузим ВСЕ панели, не только те, что внутри прокрутки: замер показал, что
-  // Chrome пересчитывает SVG-фильтр в каждом кадре, где хоть что-то на экране
-  // поменялось, даже если под самой панелью всё стоит на месте.
-  instances.forEach((inst) => {
-    if (!pausedNow.has(inst)) {
-      pausedNow.add(inst);
-      inst.pause();
+const html = () => document.documentElement;
+const enabled = () => html().dataset.style === STYLE_ID
+  && html().dataset.liquidQuality !== 'fast'
+  && window.matchMedia('(min-width: 768px)').matches
+  && !isLowEnd();
+
+// Кромка рисуется в отдельный <canvas> внутри карточки (класс liquid-lens, см.
+// index.css), а не в CSS-фон: картинка-фон из blob при прокрутке заставляла браузер
+// заново раскодировать её, и кадры проседали. Canvas просто лежит готовым слоем.
+const hideLens = (lens) => { if (lens.canvas) lens.canvas.style.visibility = 'hidden'; };
+const dropLens = hideLens;
+
+// ── Шаг 1: что видно за окном ────────────────────────────────────────
+// Берём ту картинку обоев, что сейчас видна (AppBackground кладёт её в
+// .app-backdrop, сначала размытую заглушку, потом чёткую).
+function wallpaperUrl() {
+  const layers = [...document.querySelectorAll('.app-backdrop [style*="background-image"]')];
+  for (let i = layers.length - 1; i >= 0; i--) {
+    const cs = getComputedStyle(layers[i]);
+    if (cs.opacity !== '1') continue;
+    const m = /url\("?(.*?)"?\)/.exec(cs.backgroundImage);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+const imageCache = new Map();
+function loadImage(url) {
+  if (!imageCache.has(url)) {
+    imageCache.set(url, new Promise((resolve) => {
+      const img = new Image();
+      // Чужие картинки (свои обои из хранилища) просим с CORS, иначе canvas
+      // их не отдаст. Не вышло — линзы просто не будет, останется CSS-стекло.
+      if (new URL(url, location.href).origin !== location.origin) img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = url;
+    }));
+  }
+  return imageCache.get(url);
+}
+
+async function getBackdrop() {
+  const url = wallpaperUrl();
+  if (!url) return null;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const dark = html().dataset.theme === 'dark';
+  const key = [url, w, h, dark].join('|');
+  if (backdrop?.key === key) return backdrop;
+  const img = await loadImage(url);
+  if (!img) return null;
+
+  // Обои «cover», по центру — как bg-cover bg-center в AppBackground.
+  const raw = document.createElement('canvas');
+  raw.width = w;
+  raw.height = h;
+  // Все canvas здесь — в обычной памяти (willReadFrequently), не на видеокарте:
+  // видеокарта нужна странице для прокрутки и анимаций, не будем её занимать.
+  const r = raw.getContext('2d', { willReadFrequently: true });
+  const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+  const iw = img.naturalWidth * scale;
+  const ih = img.naturalHeight * scale;
+  r.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih);
+  r.fillStyle = 'rgba(0,0,0,0.1)'; // .app-backdrop bg-black/10
+  r.fillRect(0, 0, w, h);
+  if (dark) { r.fillStyle = 'rgba(8,10,16,0.55)'; r.fillRect(0, 0, w, h); } // .theme-dim
+
+  // Стеклянный слой окна: blur(7px) saturate(150%) и подкраска (см. .app-window-glass).
+  const out = document.createElement('canvas');
+  out.width = w;
+  out.height = h;
+  const o = out.getContext('2d', { willReadFrequently: true });
+  o.filter = 'blur(7px) saturate(150%)';
+  o.drawImage(raw, 0, 0);
+  o.filter = 'none';
+  o.fillStyle = dark ? 'rgba(30,34,45,0.4)' : 'rgba(255,255,255,0.4)';
+  o.fillRect(0, 0, w, h);
+  let data;
+  try {
+    data = o.getImageData(0, 0, w, h).data;
+  } catch {
+    return null; // картинка без CORS — canvas «испорчен», линзы не будет
+  }
+  backdrop = { key, w, h, data };
+  return backdrop;
+}
+
+// ── Шаги 2–4: кромка одной карточки ──────────────────────────────────
+function fieldFor(w, h, radius, pageW, pageH, cfg) {
+  const key = [w, h, radius, pageW, pageH, JSON.stringify(cfg)].join('|');
+  let f = fieldCache.get(key);
+  if (!f) {
+    if (fieldCache.size > 40) fieldCache.clear();
+    // Картинка ровно в пикселях экрана (на Retina — 2×): браузеру не придётся
+    // масштабировать её при каждой перерисовке карточки.
+    f = refractionField(w, h, radius, pageW, pageH, cfg, Math.min(2, window.devicePixelRatio || 1));
+    fieldCache.set(key, f);
+  }
+  return f;
+}
+
+function bakeOne(lens, bd) {
+  const { el, cfg } = lens;
+  if (!el.isConnected) return;
+  const w = el.clientWidth;
+  const h = el.clientHeight;
+  const rect = el.getBoundingClientRect();
+  // Карточка за краем экрана: печь нечего, испечём, когда долистают.
+  if (w < 4 || h < 4 || rect.bottom < 0 || rect.top > bd.h) { dropLens(lens); return; }
+  const left = rect.left + el.clientLeft;
+  const top = rect.top + el.clientTop;
+  const radius = Math.min(resolveRadius(getComputedStyle(el).borderTopLeftRadius, w, h), Math.min(w, h) / 2);
+  const f = fieldFor(w, h, radius, bd.w, bd.h, cfg);
+  const ss = f.width / w;
+  const c = cfg.chroma;
+  if (!lens.canvas || !lens.canvas.isConnected) {
+    lens.canvas = document.createElement('canvas');
+    lens.canvas.className = 'liquid-lens';
+    lens.canvas.setAttribute('aria-hidden', 'true');
+    el.prepend(lens.canvas);
+    el.classList.add('has-lens');
+  }
+  const canvas = lens.canvas;
+  if (canvas.width !== f.width) canvas.width = f.width;
+  if (canvas.height !== f.height) canvas.height = f.height;
+  // willReadFrequently: canvas в обычной памяти, а не на видеокарте.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const img = ctx.createImageData(f.width, f.height);
+  const out = img.data;
+  const src = bd.data;
+  const sample = (x, y, ch) => {
+    const xi = Math.min(bd.w - 1, Math.max(0, x | 0));
+    const yi = Math.min(bd.h - 1, Math.max(0, y | 0));
+    return src[(yi * bd.w + xi) * 4 + ch];
+  };
+  for (let py = 0; py < f.height; py++) {
+    for (let px = 0; px < f.width; px++) {
+      const i = py * f.width + px;
+      const a = f.clear[i];
+      if (a < 0.02) continue; // середина прозрачная — там виден настоящий фон
+      const x = left + (px + 0.5) / ss;
+      const y = top + (py + 0.5) / ss;
+      const dx = f.dx[i];
+      const dy = f.dy[i];
+      const o = i * 4;
+      out[o] = sample(x + dx * (1 + c), y + dy * (1 + c), 0);
+      out[o + 1] = sample(x + dx, y + dy, 1);
+      out[o + 2] = sample(x + dx * (1 - c), y + dy * (1 - c), 2);
+      out[o + 3] = Math.round(255 * Math.min(1, a * 1.15));
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  canvas.style.visibility = 'visible';
+}
+
+// Печём по несколько штук за кадр, чтобы не было рывка.
+async function bakeAll(only) {
+  const token = ++bakeToken;
+  cancelAnimationFrame(bakeFrame);
+  const targets = only ? [...only] : [...lenses];
+  if (!enabled()) { targets.forEach(dropLens); return; }
+  const bd = await getBackdrop();
+  if (token !== bakeToken) return;
+  if (!bd) { targets.forEach(dropLens); return; }
+  const step = () => {
+    if (token !== bakeToken) return;
+    const t0 = performance.now();
+    while (targets.length && performance.now() - t0 < 8) {
+      const lens = targets.shift();
+      if (lenses.has(lens)) bakeOne(lens, bd);
+    }
+    if (targets.length) bakeFrame = requestAnimationFrame(step);
+  };
+  bakeFrame = requestAnimationFrame(step);
+}
+
+function scheduleBake(delay = 120) {
+  clearTimeout(bakeTimer);
+  bakeTimer = setTimeout(bakeAll, delay);
+}
+
+// Если стекло лежит внутри того, что листают, его кромка «прилипла» бы к месту
+// и ехала вместе с ним. Поэтому на время прокрутки такие кромки прячем, а через
+// 150 мс после остановки печём на новом месте. Окно, табы и поиск не двигаются,
+// их не трогаем.
+const scrolled = new Set();
+function onAnyScroll(e) {
+  const target = e.target === document ? document.documentElement : e.target;
+  if (!(target instanceof Node)) return;
+  lenses.forEach((lens) => {
+    if (target.contains(lens.el) && !scrolled.has(lens)) {
+      scrolled.add(lens);
+      dropLens(lens);
     }
   });
+  if (!scrolled.size) return;
   clearTimeout(scrollTimer);
   scrollTimer = setTimeout(() => {
-    pausedNow.forEach((inst) => inst.resume());
-    pausedNow.clear();
+    const batch = new Set(scrolled);
+    scrolled.clear();
+    bakeAll(batch);
   }, 150);
 }
 
 function setupGlobals() {
   if (globalsReady) return;
   globalsReady = true;
-  // Сменили тему в настройках — включаем или снимаем стекло у всех сразу.
-  new MutationObserver(() => instances.forEach((inst) => inst.schedule()))
-    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-style', 'data-liquid-quality'] });
-  // capture: события прокрутки не всплывают, а так ловим прокрутку любого блока.
+  // Сменили стиль, качество или тему — перепекаем (или снимаем) всё сразу.
+  new MutationObserver(() => scheduleBake(0)).observe(html(), {
+    attributes: true, attributeFilter: ['data-style', 'data-liquid-quality', 'data-theme'],
+  });
+  // Обои поменялись или чёткая картинка проявилась поверх заглушки.
+  const bg = document.querySelector('.app-backdrop');
+  if (bg) new MutationObserver(() => scheduleBake(600)).observe(bg, { attributes: true, childList: true, subtree: true });
   document.addEventListener('scroll', onAnyScroll, { capture: true, passive: true });
+  window.addEventListener('resize', () => scheduleBake(200), { passive: true });
 }
 
 /**
- * Подключает стекло к элементу. Возвращает функцию отключения.
- * media — CSS media query: вне его эффект снимается (по умолчанию только компьютер).
+ * Подключает линзу к элементу. Возвращает функцию отключения.
+ * Кромка рисуется в <canvas class="liquid-lens"> внутри карточки (CSS — в index.css).
  */
-export function attachLiquidGlass(el, config = {}, { media = '(min-width: 768px)' } = {}) {
+export function attachLiquidGlass(el, config = {}) {
   if (!el || !isLiquidGlassSupported()) return () => {};
   setupGlobals();
-  const cfg = { ...GLASS_PRESET, ...config };
-  const mq = media ? window.matchMedia(media) : null;
-  const lowEnd = isLowEnd();
-  let currentKey = null;
-  let frame = 0;
-  let debounce;
-  let paused = false;
-
-  // У некоторых панелей свой blur прямо в style (поиск, пустой экран). Запоминаем
-  // его и возвращаем, когда стекло снимается, чтобы в других темах всё было как раньше.
-  const own = el.style.getPropertyValue('backdrop-filter');
-  const ownWebkit = el.style.getPropertyValue('-webkit-backdrop-filter');
-  const clearInline = () => {
-    if (own) el.style.setProperty('backdrop-filter', own); else el.style.removeProperty('backdrop-filter');
-    if (ownWebkit) el.style.setProperty('-webkit-backdrop-filter', ownWebkit); else el.style.removeProperty('-webkit-backdrop-filter');
-  };
-  const setFilter = (value) => {
-    el.style.setProperty('backdrop-filter', value);
-    el.style.setProperty('-webkit-backdrop-filter', value);
-  };
-
-  const release = () => {
-    if (!currentKey) return;
-    const entry = filters.get(currentKey);
-    currentKey = null;
-    if (entry && --entry.refs <= 0) {
-      filters.delete(entry.key);
-      entry.node.remove();
-    }
-  };
-
-  const html = document.documentElement;
-  const enabled = () => html.dataset.style === STYLE_ID && html.dataset.liquidQuality === 'max' && !lowEnd && (!mq || mq.matches);
-
-  const rebuild = () => {
-    if (!enabled()) {
-      release();
-      clearInline();
-      return;
-    }
-    const w = Math.round(el.offsetWidth);
-    const h = Math.round(el.offsetHeight);
-    if (w < 2 || h < 2) return;
-    const radius = Math.min(resolveRadius(getComputedStyle(el).borderTopLeftRadius, w, h), Math.min(w, h) / 2);
-    // Шейдер сдвигает в долях «снимка страницы»; живой аналог снимка — окно браузера.
-    const pageW = window.innerWidth;
-    const pageH = window.innerHeight;
-    const key = [w, h, radius, pageW, pageH, JSON.stringify(cfg)].join('|');
-    if (key === currentKey) return;
-    release();
-    const entry = acquireFilter(key, w, h, radius, pageW, pageH, cfg);
-    currentKey = key;
-    if (!paused) setFilter(`url(#${entry.id})`);
-  };
-
-  // Пачку изменений размера сводим в одну пересборку за кадр.
-  const schedule = () => {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(rebuild);
-  };
-  // Размер окна браузера меняет силу сдвига у всех панелей сразу: ждём, пока тянуть перестанут.
-  const onWindowResize = () => {
-    clearTimeout(debounce);
-    debounce = setTimeout(schedule, 180);
-  };
-
-  const inst = {
-    el,
-    schedule,
-    pause() {
-      paused = true;
-      if (currentKey) setFilter(SCROLL_FALLBACK);
-    },
-    resume() {
-      paused = false;
-      const entry = currentKey && filters.get(currentKey);
-      if (entry) setFilter(`url(#${entry.id})`);
-    },
-  };
-  instances.add(inst);
-
-  const ro = new ResizeObserver(schedule);
+  const lens = { el, cfg: { ...GLASS_PRESET, ...config } };
+  lenses.add(lens);
+  // Карточка поменяла размер (или список перестроился) — кромку надо перепечь.
+  const ro = new ResizeObserver(() => scheduleBake());
   ro.observe(el);
-  window.addEventListener('resize', onWindowResize, { passive: true });
-  mq?.addEventListener?.('change', schedule);
-  schedule();
-
+  // 350 мс: даём карточке доиграть анимацию появления, иначе испечём кромку
+  // по ещё не доехавшей позиции.
+  scheduleBake(350);
   return () => {
-    instances.delete(inst);
-    pausedNow.delete(inst);
+    lenses.delete(lens);
     ro.disconnect();
-    window.removeEventListener('resize', onWindowResize);
-    mq?.removeEventListener?.('change', schedule);
-    clearTimeout(debounce);
-    cancelAnimationFrame(frame);
-    release();
-    clearInline();
+    lens.canvas?.remove();
+    el.classList.remove('has-lens');
+    scheduleBake();
   };
 }
 
-function acquireFilter(key, w, h, radius, pageW, pageH, cfg) {
-  let entry = filters.get(key);
-  // Если общий <svg> с фильтрами когда-то выпал из документа, url(#id) молча
-  // перестаёт работать — тогда собираем заново.
-  if (entry && entry.node.isConnected) {
-    entry.refs++;
-    return entry;
-  }
-  if (entry) filters.delete(key);
-
-  const { mapUrl, scale } = buildDisplacementMap(w, h, radius, pageW, pageH, cfg);
-  const id = `liquid-glass-${nextId++}`;
-  const std = blurStd(cfg);
-
-  const filter = document.createElementNS(SVG_NS, 'filter');
-  filter.setAttribute('id', id);
-  // Пиксели у края берут фон на scale/2 дальше плюс разлёт размытия:
-  // область фильтра должна выходить за панель, иначе углы станут прозрачными.
-  const marginPx = (scale * (1 + cfg.chroma)) / 2 + 3 * std;
-  const mx = (marginPx / w) * 100;
-  const my = (marginPx / h) * 100;
-  filter.setAttribute('x', `${-mx}%`);
-  filter.setAttribute('y', `${-my}%`);
-  filter.setAttribute('width', `${100 + 2 * mx}%`);
-  filter.setAttribute('height', `${100 + 2 * my}%`);
-  filter.setAttribute('color-interpolation-filters', 'sRGB');
-
-  // В скилле размытие идёт ПОСЛЕ сдвига. У него мат слабый (0.7 px), а у нашего окна
-  // плотный (~18 px): размытие после сдвига стёрло бы линзу. Поэтому сначала матуем
-  // фон, потом гнём уже матовый.
-  const el = (tag, attrs) => {
-    const node = document.createElementNS(SVG_NS, tag);
-    Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, String(v)));
-    return node;
-  };
-  const steps = [
-    el('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: std, edgeMode: 'duplicate', result: 'frosted' }),
-    el('feImage', { href: mapUrl, x: 0, y: 0, width: w, height: h, preserveAspectRatio: 'none', result: 'map' }),
-  ];
-  let surface = 'frosted';
-  if (cfg.clearEdge > 0) {
-    // Кромка: почти чёткий фон, вырезанный по синему каналу карты и положенный
-    // поверх матового. Так у края видно сам изгиб, а середина остаётся матовой.
-    steps.push(
-      el('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: 1.2, edgeMode: 'duplicate', result: 'sharp' }),
-      el('feColorMatrix', { in: 'map', type: 'matrix', values: '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1 0 0', result: 'edgeMask' }),
-      el('feComposite', { in: 'sharp', in2: 'edgeMask', operator: 'in', result: 'sharpEdge' }),
-      el('feComposite', { in: 'sharpEdge', in2: 'frosted', operator: 'over', result: 'surface' }),
-    );
-    surface = 'surface';
-  }
-  const bend = (k, result) => el('feDisplacementMap', {
-    in: surface, in2: 'map', scale: scale * k, xChannelSelector: 'R', yChannelSelector: 'G', result,
-  });
-  if (cfg.chroma > 0) {
-    // Три сдвига с разной силой, из каждого берём один цветовой канал и складываем.
-    // Матрицы 4×5: оставить только R, только G или только B (альфа как была).
-    const keep = [
-      '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0',
-      '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0',
-      '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0',
-    ];
-    steps.push(
-      bend(1 + cfg.chroma, 'bentR'),
-      el('feColorMatrix', { in: 'bentR', type: 'matrix', values: keep[0], result: 'onlyR' }),
-      bend(1, 'bentG'),
-      el('feColorMatrix', { in: 'bentG', type: 'matrix', values: keep[1], result: 'onlyG' }),
-      bend(1 - cfg.chroma, 'bentB'),
-      el('feColorMatrix', { in: 'bentB', type: 'matrix', values: keep[2], result: 'onlyB' }),
-      el('feComposite', { in: 'onlyR', in2: 'onlyG', operator: 'arithmetic', k1: 0, k2: 1, k3: 1, k4: 0, result: 'rg' }),
-      el('feComposite', { in: 'rg', in2: 'onlyB', operator: 'arithmetic', k1: 0, k2: 1, k3: 1, k4: 0, result: 'bent' }),
-    );
-  } else {
-    steps.push(bend(1, 'bent'));
-  }
-  steps.push(el('feColorMatrix', { in: 'bent', type: 'saturate', values: cfg.saturate }));
-
-  filter.append(...steps);
-  ensureDefs().firstChild.appendChild(filter);
-
-  entry = { key, id, node: filter, refs: 1 };
-  filters.set(key, entry);
-  return entry;
-}
-
-function ensureDefs() {
-  if (!defs || !defs.isConnected) {
-    const svg = document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('width', '0');
-    svg.setAttribute('height', '0');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.style.position = 'fixed';
-    svg.style.pointerEvents = 'none';
-    svg.appendChild(document.createElementNS(SVG_NS, 'defs'));
-    document.body.appendChild(svg);
-    defs = svg;
-  }
-  return defs;
-}
-
-/**
- * Карта смещений: для каждого пикселя считаем, куда «смотрит» стекло.
- * Формулы перенесены 1:1 из container.js библиотеки. Возвращает картинку
- * (data: URL) и scale — максимальный сдвиг для feDisplacementMap.
- * Чистая математика вынесена в refractionField, чтобы её можно было тестировать.
- */
-export function buildDisplacementMap(w, h, radius, pageW, pageH, cfg) {
-  const { width: bw, height: bh, dx, dy, clear, scale } = refractionField(w, h, radius, pageW, pageH, cfg);
-  // feDisplacementMap читает байт b как scale*(b/255 - 0.5). 128/255 ≠ 0.5, поэтому
-  // «ноль» на 128 сдвигал бы всю середину на scale/510 px. Вычитаем эту поправку.
-  const bias = scale * (128 / 255 - 0.5);
-  const canvas = document.createElement('canvas');
-  canvas.width = bw;
-  canvas.height = bh;
-  const ctx = canvas.getContext('2d');
-  const img = ctx.createImageData(bw, bh);
-  const data = img.data;
-  for (let i = 0; i < bw * bh; i++) {
-    data[i * 4] = clampByte(255 * (0.5 + (dx[i] - bias) / scale));
-    data[i * 4 + 1] = clampByte(255 * (0.5 + (dy[i] - bias) / scale));
-    data[i * 4 + 2] = clampByte(255 * clear[i]); // синий канал: где кромка прозрачная
-    data[i * 4 + 3] = 255;
-  }
-  ctx.putImageData(img, 0, 0);
-  return { mapUrl: canvas.toDataURL('image/png'), scale };
-}
-
-export function refractionField(w, h, radius, pageW, pageH, cfg = GLASS_PRESET) {
-  const ss = Math.max(0.25, Math.min(SUPERSAMPLE, MAX_MAP_EDGE / Math.max(w, h)));
+export function refractionField(w, h, radius, pageW, pageH, cfg = GLASS_PRESET, scale) {
+  const ss = scale ?? Math.max(0.25, Math.min(SUPERSAMPLE, MAX_MAP_EDGE / Math.max(w, h)));
   const bw = Math.max(1, Math.round(w * ss));
   const bh = Math.max(1, Math.round(h * ss));
   const r = radius * ss;
@@ -438,6 +415,3 @@ export function resolveRadius(computed, w, h) {
   return String(computed).trim().endsWith('%') ? (value / 100) * Math.min(w, h) : value;
 }
 
-function clampByte(v) {
-  return Math.max(0, Math.min(255, Math.round(v)));
-}

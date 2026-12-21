@@ -78,16 +78,16 @@ export function setStyle(style) {
   applyStyle(style);
 }
 
-// Качество жидкого стекла. «Быстро» — чистый CSS без преломления, работает
-// на любом компьютере. «Максимум» — настоящий изгиб фона (SVG-фильтр) на табах
-// и поиске; красиво, но грузит процессор.
+// Качество жидкого стекла. «Красиво» (по умолчанию) — кромка карточек гнёт
+// фон: изгиб считается один раз как картинка (lib/liquidGlass.js), поэтому не
+// тормозит. «Быстро» — только CSS-стекло без изгиба, на случай слабого компьютера.
 export const LIQUID_QUALITIES = [
+  { id: 'max', label: 'Красиво' },
   { id: 'fast', label: 'Быстро' },
-  { id: 'max', label: 'Максимум' },
 ];
 
 export function getLiquidQuality() {
-  return safeGet(LIQUID_QUALITY_KEY) === 'max' ? 'max' : 'fast';
+  return safeGet(LIQUID_QUALITY_KEY) === 'fast' ? 'fast' : 'max';
 }
 
 export function applyLiquidQuality(quality = getLiquidQuality()) {
