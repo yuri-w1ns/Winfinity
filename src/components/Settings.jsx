@@ -11,7 +11,7 @@ import { STARTER_AVATARS, REWARD_AVATARS } from '../data/avatars';
 import AvatarChoice from './settings/AvatarChoice';
 import AvatarPromptCard from './settings/AvatarPromptCard';
 import RemindersCard from './settings/RemindersCard';
-import { ACCENTS, THEMES, STYLES, getAccent, setAccent, getTheme, setTheme, getStyle, setStyle } from '../lib/appearance';
+import { ACCENTS, THEMES, STYLES, LIQUID_QUALITIES, getAccent, setAccent, getTheme, setTheme, getStyle, setStyle, getLiquidQuality, setLiquidQuality } from '../lib/appearance';
 import { alertDialog, confirmDialog } from '../lib/dialog';
 
 // У аккаунта картинки уходят файлами в Storage (см. imageUpload.js).
@@ -91,6 +91,8 @@ const Settings = ({
     const pickAccent = (id) => { setAccent(id); setAccentState(id); };
     const [style, setStyleState] = useState(getStyle);
     const pickStyle = (id) => { setStyle(id); setStyleState(id); };
+    const [liquidQuality, setLiquidQualityState] = useState(getLiquidQuality);
+    const pickLiquidQuality = (id) => { setLiquidQuality(id); setLiquidQualityState(id); };
     const [theme, setThemeState] = useState(getTheme);
     const pickTheme = (id) => { setTheme(id); setThemeState(id); };
     const restartOnboarding = useAppStore((s) => s.restartOnboarding);
@@ -387,6 +389,26 @@ const Settings = ({
                             </button>
                         ))}
                     </div>
+
+                    {style === 'liquid' && (
+                        <>
+                            <h3 className={H3}>Качество стекла</h3>
+                            <div className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-gray-100 mb-2" role="radiogroup" aria-label="Качество стекла">
+                                {LIQUID_QUALITIES.map((q) => (
+                                    <button type="button"
+                                        key={q.id}
+                                        role="radio"
+                                        aria-checked={liquidQuality === q.id}
+                                        onClick={() => pickLiquidQuality(q.id)}
+                                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${liquidQuality === q.id ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                                    >
+                                        {q.label}
+                                    </button>
+                                ))}
+                            </div>
+                            <p className="text-[11px] text-gray-500 mb-8">«Максимум» добавляет настоящий изгиб фона на табах и поиске (только Chrome и Edge на компьютере). Если тормозит, оставь «Быстро».</p>
+                        </>
+                    )}
 
                     <h3 className={H3}>Тема</h3>
                     <div className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-gray-100 mb-8" role="radiogroup" aria-label="Тема">

@@ -1,14 +1,4 @@
 import TaskItem from './TaskItem';
-import { useLiquidGlass } from '../../hooks/useLiquidGlass';
-import { CARD_GLASS } from '../../lib/liquidGlass';
-
-// Блок со стеклом. Отдельный компонент, потому что пустой экран появляется и
-// исчезает: хук должен подключаться и отключаться вместе с ним.
-function GlassBlock({ children, ...props }) {
-  const ref = useLiquidGlass(CARD_GLASS);
-  return <div ref={ref} {...props}>{children}</div>;
-}
-
 // Готовые первые дела для пустого экрана: новичку не нужно придумывать, с чего начать.
 const STARTERS = {
   tasks: [
@@ -100,7 +90,7 @@ export default function TaskList({
 
   if (items.length === 0) {
     return (
-      <GlassBlock
+      <div
         className="liquid-card flex flex-col items-center justify-center py-20 animate-fade-in"
         style={{
           background: 'rgb(var(--white) / 0.45)',
@@ -126,7 +116,7 @@ export default function TaskList({
             ))}
           </div>
         )}
-      </GlassBlock>
+      </div>
     );
   }
 

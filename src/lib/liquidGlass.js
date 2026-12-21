@@ -96,7 +96,9 @@ const blurStd = (cfg) => (cfg.blurPx ?? cfg.blurRadius * BLUR_STD_PER_RADIUS);
 // поменялось. При прокрутке списка меняется всё: 20 карточек × (размытие +
 // 3 сдвига для радуги) каждый кадр. Отсюда 3 кадра в секунду вместо 37.
 //
-// 1. Включаемся только в теме «Жидкое стекло» (html[data-style='liquid']).
+// 1. Включаемся только в теме «Жидкое стекло» и только при качестве «Максимум»
+//    (html[data-liquid-quality='max']), и только на табах и поиске.
+//    По умолчанию («Быстро») SVG нет вообще: стекло нарисовано чистым CSS.
 // 2. Пока что-то прокручивается, все стеклянные панели рисуются обычным
 //    дешёвым blur (его считает видеокарта), а через 150 мс после остановки
 //    преломление возвращается. Глаз этого почти не замечает.
@@ -138,7 +140,7 @@ function setupGlobals() {
   globalsReady = true;
   // Сменили тему в настройках — включаем или снимаем стекло у всех сразу.
   new MutationObserver(() => instances.forEach((inst) => inst.schedule()))
-    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-style'] });
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-style', 'data-liquid-quality'] });
   // capture: события прокрутки не всплывают, а так ловим прокрутку любого блока.
   document.addEventListener('scroll', onAnyScroll, { capture: true, passive: true });
 }
@@ -181,7 +183,8 @@ export function attachLiquidGlass(el, config = {}, { media = '(min-width: 768px)
     }
   };
 
-  const enabled = () => document.documentElement.dataset.style === STYLE_ID && !lowEnd && (!mq || mq.matches);
+  const html = document.documentElement;
+  const enabled = () => html.dataset.style === STYLE_ID && html.dataset.liquidQuality === 'max' && !lowEnd && (!mq || mq.matches);
 
   const rebuild = () => {
     if (!enabled()) {

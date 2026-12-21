@@ -3,6 +3,7 @@
 const ACCENT_KEY = 'winfinity_accent';
 const THEME_KEY = 'winfinity_theme';
 const STYLE_KEY = 'winfinity_style';
+const LIQUID_QUALITY_KEY = 'winfinity_liquid_quality';
 
 export const ACCENTS = [
   { id: 'teal', label: 'Бирюза', swatch: '#0abab5' },
@@ -77,10 +78,32 @@ export function setStyle(style) {
   applyStyle(style);
 }
 
+// Качество жидкого стекла. «Быстро» — чистый CSS без преломления, работает
+// на любом компьютере. «Максимум» — настоящий изгиб фона (SVG-фильтр) на табах
+// и поиске; красиво, но грузит процессор.
+export const LIQUID_QUALITIES = [
+  { id: 'fast', label: 'Быстро' },
+  { id: 'max', label: 'Максимум' },
+];
+
+export function getLiquidQuality() {
+  return safeGet(LIQUID_QUALITY_KEY) === 'max' ? 'max' : 'fast';
+}
+
+export function applyLiquidQuality(quality = getLiquidQuality()) {
+  document.documentElement.dataset.liquidQuality = quality;
+}
+
+export function setLiquidQuality(quality) {
+  safeSet(LIQUID_QUALITY_KEY, quality);
+  applyLiquidQuality(quality);
+}
+
 // Один раз при старте: применяем всё и следим, не сменилась ли тема системы.
 export function initAppearance() {
   applyAccent();
   applyStyle();
+  applyLiquidQuality();
   applyTheme();
   darkQuery()?.addEventListener?.('change', () => {
     if (getTheme() === 'system') applyTheme('system');

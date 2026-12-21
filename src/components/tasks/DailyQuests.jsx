@@ -3,8 +3,6 @@ import { useDailyQuests } from '../../hooks/useDailyQuests';
 import { IconCheck } from '../Icons';
 import { QUEST_ALL_BONUS_XP } from '../../lib/gameRules';
 import { STAT_LABELS } from '../../data/stats';
-import { useLiquidGlass } from '../../hooks/useLiquidGlass';
-import { CARD_GLASS } from '../../lib/liquidGlass';
 
 // Свёрнуты или нет — помним между заходами.
 const OPEN_KEY = 'winfinity_quests_open';
@@ -39,7 +37,6 @@ export default function DailyQuests() {
     const t = setTimeout(() => setPhase(phase === 'celebrate' ? 'hiding' : 'hidden'), phase === 'celebrate' ? 1800 : 600);
     return () => clearTimeout(t);
   }, [phase]);
-  const glassRef = useLiquidGlass(CARD_GLASS);
   if (phase === 'hidden') return null;
   const hiding = phase === 'hiding';
 
@@ -53,7 +50,6 @@ export default function DailyQuests() {
     >
     <div className="min-h-0 overflow-hidden">
     <section
-      ref={glassRef}
       data-guide="quests"
       className={`rounded-2xl border ${allDone ? '' : 'liquid-card'} shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-colors ${
         allDone ? 'bg-green-50/80 border-green-200/70' : 'border-white/80'
