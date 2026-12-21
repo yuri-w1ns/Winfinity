@@ -250,9 +250,12 @@ textarea {
 /* Главная причина лагов при прокрутке: Chrome не выносил прокручиваемый блок
    на отдельный слой видеокарты (из-за полупрозрачного фона), и на каждый кадр
    перерисовывал весь список заново. will-change: scroll-position просит его
-   прокручивать готовую картинку слоя. Замер: 11 → 60 кадров/с. */
+   прокручивать готовую картинку слоя. Замер: 11 → 60 кадров/с.
+   В обычном «Стекле» то же самое: 37 → 60. */
 :root[data-style='liquid'] .overflow-y-auto,
-:root[data-style='liquid'] .overflow-auto {
+:root[data-style='liquid'] .overflow-auto,
+:root[data-style='glass'] .overflow-y-auto,
+:root[data-style='glass'] .overflow-auto {
   will-change: scroll-position;
 }
 /* Маска затухания списка тоже «запирает» фон — в этом стиле её нет. */
