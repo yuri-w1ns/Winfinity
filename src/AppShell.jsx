@@ -31,7 +31,6 @@ import OnboardingGuide from './components/onboarding/OnboardingGuide';
 import WindowNotch, { NOTCH_BAND_HEIGHT } from './components/shell/WindowNotch';
 import FocusPill from './components/shell/FocusPill';
 import { useFocusPillVisible } from './hooks/useFocusPillVisible';
-import { useLiquidGlass } from './hooks/useLiquidGlass';
 import Avatar, { MiniLevelRing } from './components/ui/Avatar';
 import DialogHost from './components/ui/DialogHost';
 import ToastHost from './components/ui/ToastHost';
@@ -55,21 +54,6 @@ const AnalyticsView = lazy(() => import('./components/AnalyticsView'));
 const ChatView = lazy(() => import('./components/ChatView'));
 const FriendsView = lazy(() => import('./components/FriendsView'));
 
-// Жидкое стекло окна: толстая линза по краю с радугой и лёгкий мат внутри.
-// Мат слабее прежнего (7px вместо 24px): за окном должен читаться рисунок обоев,
-// иначе карточкам внутри нечего преломлять. Только на компьютере: на телефоне
-// окно во весь экран, его краёв не видно.
-const WINDOW_GLASS = {
-  blurPx: 7,
-  saturate: 1.5,
-  chroma: 0.3,
-  edgeDistance: 0.06,
-  edgeIntensity: 0.022,
-  rimDistance: 0.35,
-  rimIntensity: 0.025,
-  rippleEffect: 0,
-};
-const WINDOW_GLASS_MEDIA = { media: '(min-width: 768px)' };
 
 
 // AppShell — само приложение. Монтируется ТОЛЬКО когда пользователь вошёл,
@@ -88,7 +72,6 @@ export default function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const showFocusPill = useFocusPillVisible();
-  const windowGlassRef = useLiquidGlass(WINDOW_GLASS, WINDOW_GLASS_MEDIA);
 
   // Sidebar подсвечивает активную кнопку по имени раздела — выводим его из URL.
   // '/' -> 'tasks', '/calendar' -> 'calendar' и т.д.
@@ -229,14 +212,14 @@ export default function AppShell() {
       {/* Окно. Стекло (размытие фона) — ОДИН слой на всё окно: шапка,
           сайдбар и контент поверх него только чуть подкрашены. Раньше у каждой
           части был свой blur, и фон «преломлялся» тремя разными полосами.
-          В Chrome поверх blur включается жидкое стекло (useLiquidGlass):
-          фон гнётся по краю окна, liquid-glass-rim рисует блик кромки,
-          а карточки внутри (.liquid-card) преломляют обои своими краями. */}
-      <div className="app-window liquid-glass-rim relative z-10 w-full h-[100dvh] md:w-[94vw] md:h-[90vh] lg:w-[90vw] lg:h-[85vh] md:max-w-[1400px] md:rounded-[32px] md:shadow-2xl flex flex-col overflow-hidden md:border md:border-white/30">
-        {/* Стекло окна — отдельным слоем ПОД содержимым, а не на самом окне.
-            Элемент с backdrop-filter «запирает» фон для всех своих детей: карточки
-            внутри видели бы только подкраску окна, а не обои. Слой-сосед этого не делает. */}
-        <div ref={windowGlassRef} aria-hidden="true" className="app-window-glass absolute inset-0 -z-10 rounded-[inherit] pointer-events-none bg-white/40 backdrop-blur-[24px] backdrop-saturate-[160%]" />
+          В теме «Жидкое стекло» карточки внутри (.liquid-card) преломляют обои
+          своими краями, а liquid-glass-rim рисует блик кромки окна. */}
+      <div className="app-window liquid-glass-rim relative z-10 w-full h-[100dvh] md:w-[94vw] md:h-[90vh] lg:w-[90vw] lg:h-[85vh] md:max-w-[1400px] md:rounded-[32px] md:shadow-2xl flex flex-col overflow-hidden bg-white/25 backdrop-blur-[24px] backdrop-saturate-[160%] md:border md:border-white/30">
+        {/* Слой стекла для темы «Жидкое стекло» (в других темах скрыт, см. index.css).
+            Там размытие снимается с самого окна и переезжает сюда: элемент с
+            backdrop-filter «запирает» фон для своих детей, и карточки внутри
+            видели бы только подкраску окна, а не обои. */}
+        <div aria-hidden="true" className="app-window-glass absolute inset-0 -z-10 rounded-[inherit] pointer-events-none" />
         <WindowNotch onSignOut={confirmSignOut} title={sectionTitle(location.pathname)} />
         <div className="h-full flex flex-col overflow-hidden">
           {/* Место под полосу шапки; сама «чёлка» нарисована поверх (WindowNotch) */}

@@ -14,10 +14,12 @@ export const THEMES = [
   { id: 'system', label: 'Как в системе' },
 ];
 
-// Стиль всего приложения: стекло на картинке или неоморфизм на ровном фоне.
+// Стиль всего приложения: стекло на картинке, неоморфизм на ровном фоне
+// или жидкое стекло (края карточек гнут фон, см. lib/liquidGlass.js).
 export const STYLES = [
   { id: 'glass', label: 'Стекло' },
   { id: 'neu', label: 'Неоморфизм' },
+  { id: 'liquid', label: 'Жидкое стекло' },
 ];
 
 const safeGet = (key) => { try { return localStorage.getItem(key); } catch { return null; } };

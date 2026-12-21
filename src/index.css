@@ -225,13 +225,37 @@ textarea {
 
 }
 
-/* ── Жидкое стекло: блик кромки ──
-   Вторая половина эффекта (первая — преломление, lib/liquidGlass.js). Три
-   внутренних блика читаются как полированный край: светлая линия сверху,
-   тонкий обод по кругу и слабый отсвет снизу. Рисуем на ::after поверх
-   содержимого, чтобы не перебивать тень окна (shadow-2xl) и не трогать детей. */
+/* ══ Третий стиль: жидкое стекло (Настройки → Оформление → Стиль) ══
+   Стекло и неоморфизм остаются как были: всё ниже работает только при
+   html[data-style='liquid']. Преломление по краю рисует lib/liquidGlass.js
+   (SVG-фильтр, только Chrome/Edge на компьютере). Здесь — дешёвая CSS-часть:
+   прозрачность, блик кромки и лёгкая «радуга», которая есть везде. */
+
+/* Окно: размытие уезжает с самого окна на слой под содержимым (.app-window-glass).
+   Иначе окно «запирает» фон, и карточкам внутри нечего преломлять. */
+.app-window-glass { display: none; }
+:root[data-style='liquid'] .app-window {
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+:root[data-style='liquid'] .app-window-glass {
+  display: block;
+  background: rgb(var(--white) / 0.4);
+  /* Обычный blur считает видеокарта — это быстро. Мат слабый (7px), чтобы
+     за окном читался рисунок обоев. */
+  -webkit-backdrop-filter: blur(7px) saturate(150%);
+  backdrop-filter: blur(7px) saturate(150%);
+}
+/* Маска затухания списка тоже «запирает» фон — в этом стиле её нет. */
+:root[data-style='liquid'] .scroll-fade {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+/* Блик кромки окна: светлая линия сверху, тонкий обод и слабый отсвет снизу. */
 @media (min-width: 768px) {
-  .liquid-glass-rim::after {
+  :root[data-style='liquid'] .liquid-glass-rim::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -243,41 +267,39 @@ textarea {
       inset 0 0 0 1px rgb(255 255 255 / 0.14),
       inset 0 -1px 0 rgb(255 255 255 / 0.08);
   }
-  :root[data-theme='dark'] .liquid-glass-rim::after {
+  :root[data-style='liquid'][data-theme='dark'] .liquid-glass-rim::after {
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.38),
       inset 0 0 0 1px rgb(255 255 255 / 0.08),
       inset 0 -1px 0 rgb(255 255 255 / 0.05);
   }
-  :root[data-style='neu'] .liquid-glass-rim::after { display: none; }
 }
 
-/* Стекло окна живёт отдельным слоем (.app-window-glass); в «пластике» он не нужен. */
-:root[data-style='neu'] .app-window-glass { display: none; }
-
-/* ── Жидкое стекло на карточках ──
-   data-liquid ставит lib/liquidGlass.js, только если браузер правда рисует
-   преломление (Chromium). Тогда карточки становятся почти прозрачными: фон под
-   ними виден, а край гнёт его. В Safari и Firefox правила не срабатывают, и
-   карточки остаются прежними матовыми. !important — потому что фон у карточек
-   задан прямо в style, и обычный класс его не перебьёт. */
-:root[data-liquid]:not([data-style='neu']) .liquid-card {
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.30), rgb(255 255 255 / 0.12)) !important;
+/* Карточки: почти прозрачные, с бликом и радужной каймой (розовая слева,
+   голубая справа). backdrop-filter здесь — запасной вариант для Safari,
+   Firefox и телефона; в Chrome на компьютере его заменяет SVG-преломление.
+   !important — потому что фон у карточек задан прямо в style. */
+:root[data-style='liquid'] .liquid-card {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.30), rgb(255 255 255 / 0.14)) !important;
   border-color: rgb(255 255 255 / 0.55) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
+  backdrop-filter: blur(10px) saturate(150%);
   box-shadow:
     0 10px 28px rgb(15 23 42 / 0.14),
     inset 0 1.5px 0 rgb(255 255 255 / 0.9),
     inset 0 -1px 0 rgb(255 255 255 / 0.3),
-    inset 0 0 0 1px rgb(255 255 255 / 0.15) !important;
+    inset 1.5px 0 0 rgb(255 90 140 / 0.28),
+    inset -1.5px 0 0 rgb(80 200 255 / 0.32) !important;
 }
-:root[data-liquid][data-theme='dark']:not([data-style='neu']) .liquid-card {
+:root[data-style='liquid'][data-theme='dark'] .liquid-card {
   background: linear-gradient(180deg, rgb(24 28 40 / 0.38), rgb(10 12 20 / 0.52)) !important;
   border-color: rgb(255 255 255 / 0.16) !important;
   box-shadow:
     0 12px 32px rgb(0 0 0 / 0.35),
     inset 0 1.5px 0 rgb(255 255 255 / 0.38),
     inset 0 -1px 0 rgb(255 255 255 / 0.08),
-    inset 0 0 0 1px rgb(255 255 255 / 0.06) !important;
+    inset 1.5px 0 0 rgb(255 90 140 / 0.22),
+    inset -1.5px 0 0 rgb(80 200 255 / 0.26) !important;
 }
 
 /* ---- Анимации появления ---- */

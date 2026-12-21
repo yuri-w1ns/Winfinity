@@ -57,3 +57,12 @@ describe('liquidGlass: служебное', () => {
     expect(() => detach()).not.toThrow();
   });
 });
+
+describe('liquidGlass: третья тема', () => {
+  it('«Жидкое стекло» — отдельный стиль, «Стекло» остаётся по умолчанию', async () => {
+    const { STYLES, getStyle } = await import('../lib/appearance');
+    expect(STYLES.map((s) => s.id)).toEqual(['glass', 'neu', 'liquid']);
+    localStorage.removeItem('winfinity_style');
+    expect(getStyle()).toBe('glass');
+  });
+});

@@ -372,7 +372,7 @@ const Settings = ({
                     <>
                         <section className={CARD} aria-label="Тема и цвет">
                     <h3 className={H3}>Стиль</h3>
-                    <div className="grid grid-cols-2 gap-3 mb-8 max-w-md" role="radiogroup" aria-label="Стиль">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-8 max-w-xl" role="radiogroup" aria-label="Стиль">
                         {STYLES.map((st) => (
                             <button type="button"
                                 key={st.id}
@@ -383,7 +383,7 @@ const Settings = ({
                             >
                                 <StylePreview id={st.id} />
                                 <span className="mt-2 block text-sm font-semibold text-gray-800">{st.label}</span>
-                                <span className="block text-[11px] text-gray-500">{st.id === 'glass' ? 'Прозрачные панели на картинке' : 'Мягкий пластик на ровном фоне'}</span>
+                                <span className="block text-[11px] text-gray-500">{STYLE_HINTS[st.id]}</span>
                             </button>
                         ))}
                     </div>
@@ -599,7 +599,22 @@ const Settings = ({
 export default Settings;
 
 // Мини-превью стиля в настройках: как выглядит карточка с кнопкой.
+// Подпись под карточкой стиля.
+const STYLE_HINTS = {
+    glass: 'Прозрачные панели на картинке',
+    neu: 'Мягкий пластик на ровном фоне',
+    liquid: 'Края карточек гнут фон, как толстое стекло',
+};
+
 function StylePreview({ id }) {
+    if (id === 'liquid') {
+        return (
+            <div className="neu-skip h-20 rounded-xl flex items-center justify-center gap-3 bg-cover bg-center" style={{ backgroundImage: 'url(/bg/marble-thumb-v1.webp)' }} aria-hidden="true">
+                <span className="w-14 h-9 rounded-xl" style={{ background: 'rgb(255 255 255 / 0.18)', backdropFilter: 'blur(2px)', boxShadow: 'inset 0 1.5px 0 rgb(255 255 255 / 0.9), inset 1.5px 0 0 rgb(255 90 140 / 0.45), inset -1.5px 0 0 rgb(80 200 255 / 0.5), 0 4px 10px rgb(15 23 42 / 0.18)' }} />
+                <span className="w-9 h-9 rounded-full" style={{ background: 'rgb(var(--brand-500))' }} />
+            </div>
+        );
+    }
     if (id === 'neu') {
         return (
             <div className="h-20 rounded-xl flex items-center justify-center gap-3" style={{ background: 'var(--neu-bg)' }} aria-hidden="true">

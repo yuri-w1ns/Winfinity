@@ -183,9 +183,7 @@ export default function MainContent({
       />
 
       {/* Контентная область со списком */}
-      {/* Без scroll-fade: его маска (mask-image) «запирает» фон, и стеклянные
-          карточки задач внутри перестают видеть обои и преломлять их. */}
-      <div className="flex-1 overflow-y-auto p-3 sm:p-6 custom-scrollbar">
+      <div className="flex-1 overflow-y-auto scroll-fade p-3 sm:p-6 custom-scrollbar">
         <div
           key={activeTab}
           // key пересоздаёт список при смене вкладки, animate-fade-in — плавное появление

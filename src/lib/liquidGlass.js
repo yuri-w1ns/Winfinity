@@ -88,26 +88,88 @@ export function isLiquidGlassSupported() {
   return /Chrome\//.test(navigator.userAgent);
 }
 
-/** Ставит data-liquid на <html>: CSS включает «стеклянный» вид карточек только там,
- *  где преломление правда рисуется. В Safari и Firefox карточки остаются прежними. */
-function markSupport() {
-  if (!('liquid' in document.documentElement.dataset)) document.documentElement.dataset.liquid = '';
+const blurStd = (cfg) => (cfg.blurPx ?? cfg.blurRadius * BLUR_STD_PER_RADIUS);
+
+// ── Почему было медленно и что с этим делаем ────────────────────────────
+// SVG-фильтр в backdrop-filter Chrome пересчитывает на процессоре, а не на
+// видеокарте, и делает это заново в каждом кадре, где под элементом что-то
+// поменялось. При прокрутке списка меняется всё: 20 карточек × (размытие +
+// 3 сдвига для радуги) каждый кадр. Отсюда 3 кадра в секунду вместо 37.
+//
+// 1. Включаемся только в теме «Жидкое стекло» (html[data-style='liquid']).
+// 2. Пока что-то прокручивается, все стеклянные панели рисуются обычным
+//    дешёвым blur (его считает видеокарта), а через 150 мс после остановки
+//    преломление возвращается. Глаз этого почти не замечает.
+// 3. На телефоне, слабом железе и при «уменьшить прозрачность» в системе
+//    SVG не включаем вообще: остаётся CSS-версия стекла (блик и мат).
+const STYLE_ID = 'liquid';
+const SCROLL_FALLBACK = 'blur(10px) saturate(150%)';
+const instances = new Set();
+let globalsReady = false;
+let scrollTimer;
+const pausedNow = new Set();
+
+function isLowEnd() {
+  const mem = navigator.deviceMemory;
+  const cores = navigator.hardwareConcurrency;
+  const lessTransparency = window.matchMedia?.('(prefers-reduced-transparency: reduce)').matches;
+  return Boolean(lessTransparency || (mem && mem < 4) || (cores && cores < 4));
 }
 
-const blurStd = (cfg) => (cfg.blurPx ?? cfg.blurRadius * BLUR_STD_PER_RADIUS);
+function onAnyScroll() {
+  // Паузим ВСЕ панели, не только те, что внутри прокрутки: замер показал, что
+  // Chrome пересчитывает SVG-фильтр в каждом кадре, где хоть что-то на экране
+  // поменялось, даже если под самой панелью всё стоит на месте.
+  instances.forEach((inst) => {
+    if (!pausedNow.has(inst)) {
+      pausedNow.add(inst);
+      inst.pause();
+    }
+  });
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => {
+    pausedNow.forEach((inst) => inst.resume());
+    pausedNow.clear();
+  }, 150);
+}
+
+function setupGlobals() {
+  if (globalsReady) return;
+  globalsReady = true;
+  // Сменили тему в настройках — включаем или снимаем стекло у всех сразу.
+  new MutationObserver(() => instances.forEach((inst) => inst.schedule()))
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-style'] });
+  // capture: события прокрутки не всплывают, а так ловим прокрутку любого блока.
+  document.addEventListener('scroll', onAnyScroll, { capture: true, passive: true });
+}
 
 /**
  * Подключает стекло к элементу. Возвращает функцию отключения.
- * media — CSS media query: вне его эффект снимается (например, только на компьютере).
+ * media — CSS media query: вне его эффект снимается (по умолчанию только компьютер).
  */
-export function attachLiquidGlass(el, config = {}, { media } = {}) {
+export function attachLiquidGlass(el, config = {}, { media = '(min-width: 768px)' } = {}) {
   if (!el || !isLiquidGlassSupported()) return () => {};
-  markSupport();
+  setupGlobals();
   const cfg = { ...GLASS_PRESET, ...config };
   const mq = media ? window.matchMedia(media) : null;
+  const lowEnd = isLowEnd();
   let currentKey = null;
   let frame = 0;
   let debounce;
+  let paused = false;
+
+  // У некоторых панелей свой blur прямо в style (поиск, пустой экран). Запоминаем
+  // его и возвращаем, когда стекло снимается, чтобы в других темах всё было как раньше.
+  const own = el.style.getPropertyValue('backdrop-filter');
+  const ownWebkit = el.style.getPropertyValue('-webkit-backdrop-filter');
+  const clearInline = () => {
+    if (own) el.style.setProperty('backdrop-filter', own); else el.style.removeProperty('backdrop-filter');
+    if (ownWebkit) el.style.setProperty('-webkit-backdrop-filter', ownWebkit); else el.style.removeProperty('-webkit-backdrop-filter');
+  };
+  const setFilter = (value) => {
+    el.style.setProperty('backdrop-filter', value);
+    el.style.setProperty('-webkit-backdrop-filter', value);
+  };
 
   const release = () => {
     if (!currentKey) return;
@@ -119,11 +181,12 @@ export function attachLiquidGlass(el, config = {}, { media } = {}) {
     }
   };
 
+  const enabled = () => document.documentElement.dataset.style === STYLE_ID && !lowEnd && (!mq || mq.matches);
+
   const rebuild = () => {
-    if (mq && !mq.matches) {
+    if (!enabled()) {
       release();
-      el.style.removeProperty('backdrop-filter');
-      el.style.removeProperty('-webkit-backdrop-filter');
+      clearInline();
       return;
     }
     const w = Math.round(el.offsetWidth);
@@ -138,8 +201,7 @@ export function attachLiquidGlass(el, config = {}, { media } = {}) {
     release();
     const entry = acquireFilter(key, w, h, radius, pageW, pageH, cfg);
     currentKey = key;
-    el.style.setProperty('backdrop-filter', `url(#${entry.id})`);
-    el.style.setProperty('-webkit-backdrop-filter', `url(#${entry.id})`);
+    if (!paused) setFilter(`url(#${entry.id})`);
   };
 
   // Пачку изменений размера сводим в одну пересборку за кадр.
@@ -153,6 +215,21 @@ export function attachLiquidGlass(el, config = {}, { media } = {}) {
     debounce = setTimeout(schedule, 180);
   };
 
+  const inst = {
+    el,
+    schedule,
+    pause() {
+      paused = true;
+      if (currentKey) setFilter(SCROLL_FALLBACK);
+    },
+    resume() {
+      paused = false;
+      const entry = currentKey && filters.get(currentKey);
+      if (entry) setFilter(`url(#${entry.id})`);
+    },
+  };
+  instances.add(inst);
+
   const ro = new ResizeObserver(schedule);
   ro.observe(el);
   window.addEventListener('resize', onWindowResize, { passive: true });
@@ -160,14 +237,15 @@ export function attachLiquidGlass(el, config = {}, { media } = {}) {
   schedule();
 
   return () => {
+    instances.delete(inst);
+    pausedNow.delete(inst);
     ro.disconnect();
     window.removeEventListener('resize', onWindowResize);
     mq?.removeEventListener?.('change', schedule);
     clearTimeout(debounce);
     cancelAnimationFrame(frame);
     release();
-    el.style.removeProperty('backdrop-filter');
-    el.style.removeProperty('-webkit-backdrop-filter');
+    clearInline();
   };
 }
 
