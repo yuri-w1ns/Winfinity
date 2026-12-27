@@ -2973,3 +2973,15 @@ as $$
 $$;
 revoke all on function public.refund_ai_quota(uuid) from public, anon, authenticated;
 grant execute on function public.refund_ai_quota(uuid) to service_role;
+
+-- ============================================================
+--  ЭТАП 22: ТРИГГЕРНЫЕ ФУНКЦИИ НЕ ТОРЧАТ НАРУЖУ (2026-12)
+--  Это функции триггеров, их вызывает сама база. Через /rest/v1/rpc их
+--  всё равно не запустить, но лишний доступ убираем: советник Supabase
+--  (Security Advisor) на них ругался. Триггеры работают как раньше,
+--  право EXECUTE проверяется только при создании триггера.
+-- ============================================================
+revoke all on function public.apply_completion_xp() from public, anon, authenticated;
+revoke all on function public.check_completion() from public, anon, authenticated;
+revoke all on function public.check_item_folder_owner() from public, anon, authenticated;
+revoke all on function public.handle_new_user() from public, anon, authenticated;
