@@ -26,9 +26,12 @@ const TOTAL_BUDGET_MS = 54000;
 // Сколько символов истории отдаём модели: длинная переписка съедает квоту токенов.
 const HISTORY_MAX_CHARS = 12000;
 
-// Подробности ошибок (тексты Google, базы) нужны при отладке, но на проде
-// посторонним их видеть незачем: там они остаются только в логах Vercel.
-const showDetail = () => process.env.VERCEL_ENV !== 'production';
+// Подробности ошибок (тексты Google, базы) нужны при отладке, но посторонним
+// их видеть незачем: включаются явно (DEBUG_API=1), иначе только в логах Vercel.
+// Раньше было «всё, что не production» — и превью-деплои отдавали детали всем.
+// trim и снятие кавычек: при вставке в Vercel легко прихватить пробел, перенос строки или кавычки.
+const env = (name) => (process.env[name] || '').trim().replace(/^['"]|['"]$/g, '');
+const showDetail = () => env('DEBUG_API') === '1';
 function fail(res, status, error, detail, extra) {
   const body = { error, ...extra };
   if (detail && showDetail()) body.detail = String(detail).slice(0, 200);
@@ -44,7 +47,12 @@ export default async function handler(req, res) {
   }
 }
 
-export const stripDataTags = (text) => String(text || '').replace(/<\s*\/?\s*user_data\s*>/gi, '');
+// Угловые скобки в данных пользователя заменяем похожими символами: тогда никакая
+// склейка вида «</user_<user_data>data>» не соберёт настоящий тег </user_data>.
+// (Раньше теги вырезались за один проход, и после вырезания тег собирался заново.)
+export const stripDataTags = (text) => String(text || '')
+  .replace(/<\s*\/?\s*user_data\s*>/gi, '')
+  .replace(/[<>]/g, (c) => (c === '<' ? '‹' : '›'));
 
 async function handle(req, res) {
   if (req.method !== 'POST') {
@@ -52,11 +60,14 @@ async function handle(req, res) {
     return res.status(405).json({ error: 'method_not_allowed' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-  const supabaseKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+  const apiKey = env('GEMINI_API_KEY');
+  const supabaseUrl = env('SUPABASE_URL') || env('VITE_SUPABASE_URL');
+  const supabaseKey = env('SUPABASE_ANON_KEY') || env('VITE_SUPABASE_ANON_KEY');
   // Без сервисного ключа чат работает, но переписка не сохранится (saved: false).
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
+  const writer = serviceKey
+    ? createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
+    : null;
   if (!apiKey || !supabaseUrl || !supabaseKey) {
     return res.status(503).json({ error: 'not_configured' });
   }
@@ -113,16 +124,33 @@ async function handle(req, res) {
       maxOutputTokens: 8192,
     },
   });
-  const models = [...new Set([process.env.GEMINI_MODEL, ...FALLBACK_MODELS].filter(Boolean))];
+  const models = [...new Set([env('GEMINI_MODEL'), ...FALLBACK_MODELS].filter(Boolean))];
   const deadline = Date.now() + TOTAL_BUDGET_MS;
   const stream = createNdjsonStream(res);
   let raw = '';
   let failure;
   let finishReason;
+  // Человек закрыл вкладку — обрываем запрос к Gemini: иначе модель писала бы
+  // ответ ещё до минуты, тратя квоту ключа, а ответ сохранялся бы в историю.
+  let activeCtrl = null;
+  let clientGone = false;
+  const onClose = () => {
+    if (res.writableEnded) return;
+    clientGone = true;
+    activeCtrl?.abort(new Error('client_closed'));
+  };
+  // Слушаем ответ, а не запрос: у запроса 'close' приходит сразу после чтения тела,
+  // а у ответа — когда он отправлен целиком или соединение оборвалось.
+  res.on?.('close', onClose);
+  // Модель так и не ответила — попытку возвращаем (вызов только сервисным ключом).
+  const refund = () => writer?.rpc('refund_ai_quota', { uid: user.id })
+    .then(({ error }) => { if (error) console.error('refund_ai_quota failed', error.message); }, () => {});
 
   for (const model of models) {
-    if (Date.now() > deadline - 5000) break;
+    if (clientGone || Date.now() > deadline - 5000) break;
     const ctrl = new AbortController();
+    activeCtrl = ctrl;
+    let reader = null;
     // Пока модель молчит — ждём не дольше FIRST_CHUNK_TIMEOUT_MS, потом общий лимит.
     let timer = setTimeout(() => ctrl.abort(new Error('timeout')), Math.min(FIRST_CHUNK_TIMEOUT_MS, deadline - Date.now()));
     try {
@@ -147,7 +175,7 @@ async function handle(req, res) {
         continue; // перегрузка, модель отключена, не поддерживает параметр — пробуем следующую
       }
 
-      const reader = geminiRes.body.getReader();
+      reader = geminiRes.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
       let sent = 0;
@@ -192,14 +220,25 @@ async function handle(req, res) {
         detail: `${model}: ${String(err?.message || err).slice(0, 200)}`,
       };
       // Если часть ответа уже ушла в браузер, другую модель не подставить.
-      if (stream.started) break;
+      if (stream.started || clientGone) break;
     } finally {
       clearTimeout(timer);
+      reader?.cancel().catch(() => {});
     }
+  }
+  res.off?.('close', onClose);
+
+  // Отвечать уже некому: ничего не сохраняем, попытку возвращаем, если ответа не было.
+  if (clientGone) {
+    if (!stream.started) await refund();
+    if (!res.writableEnded) res.end();
+    return undefined;
   }
 
   const answer = failure ? null : parseAnswerText(raw);
   if (!answer) {
+    // До первых слов человек ответа не получил — попытка не засчитывается.
+    if (!stream.started) await refund();
     const f = failure || { error: 'ai_empty', code: `Gemini: ${finishReason || 'пустой ответ'}`, detail: `Gemini: ${finishReason || 'пустой ответ'}` };
     console.error('chat failed', f.detail);
     // До первых слов можно ответить обычной ошибкой, после — только строкой в потоке.
@@ -212,9 +251,6 @@ async function handle(req, res) {
   // вставляются по порядку, так что ответ всегда окажется после вопроса.
   // Пишет только сервер (ключ service_role, правила RLS он обходит), поэтому
   // user_id берём из проверенного токена, а не из запроса.
-  const writer = serviceKey
-    ? createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
-    : null;
   if (!writer) console.error('chat insert skipped: SUPABASE_SERVICE_ROLE_KEY is not set');
   const { error: insertError } = writer ? await writer.from('chat_messages').insert([
     { user_id: user.id, role: 'user', content: message },

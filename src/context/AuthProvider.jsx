@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { AuthContext } from './authContext';
 import { readJSON } from '../lib/localStore';
@@ -28,6 +28,8 @@ export function AuthProvider({ children }) {
   const [recovery, setRecovery] = useState(false);
   // С какого экрана открыть форму входа, когда гость сам захотел аккаунт.
   const [authIntent, setAuthIntent] = useState(null);
+  // Кто был в аккаунте до события выхода: его кэши и чистим.
+  const lastUserId = useRef(null);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
@@ -45,6 +47,15 @@ export function AuthProvider({ children }) {
     const { data: sub } = supabase.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession);
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
+      // Выход не по кнопке (сессия истекла, вышли в другой вкладке, удалили аккаунт):
+      // раньше данные прошлого аккаунта оставались в памяти до перезагрузки.
+      if (event === 'SIGNED_OUT') {
+        const prevId = lastUserId.current;
+        lastUserId.current = null;
+        resetSessionState(prevId);
+      } else if (newSession?.user) {
+        lastUserId.current = newSession.user.id;
+      }
     });
 
     // 3) При размонтировании — отписываемся, чтобы не было утечек.
@@ -80,13 +91,12 @@ export function AuthProvider({ children }) {
       if (demoUser) {
         removeDemoUser();
         setDemoUser(null);
-        resetSessionState(prevId);
-        return Promise.resolve();
+        return resetSessionState(prevId);
       }
       // Сначала отписываем это устройство от пушей: иначе следующему, кто войдёт
       // в этом браузере, приходили бы напоминания прошлого аккаунта.
       return supabase
-        ? flushSync().then(unsubscribePush).then(() => supabase.auth.signOut()).finally(() => resetSessionState(prevId))
+        ? flushSync().then(unsubscribePush).then(() => supabase.auth.signOut()).finally(() => resetSessionState(prevId).catch(() => {}))
         : Promise.resolve();
     },
     authIntent,

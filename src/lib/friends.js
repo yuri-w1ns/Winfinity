@@ -6,8 +6,10 @@ import { localDay } from './gameRules';
 
 // Друзья: код, ссылка-приглашение и сводка по другу из его активности по дням.
 
-export const INVITE_PARAM = 'code';
-const PENDING_KEY = 'winfinity_pending_friend';
+import { INVITE_PARAM } from './pendingInvite';
+
+// Код из ссылки до входа живёт в pendingInvite.js (лендинг берёт его без клиента базы).
+export { INVITE_PARAM, rememberPendingCode, hasPendingCode, takePendingCode } from './pendingInvite';
 
 // «k7m2qx», «K7M 2QX», «k7m-2qx» → «K7M-2QX». Пусто, если на код не похоже.
 export function normalizeCode(raw) {
@@ -16,22 +18,6 @@ export function normalizeCode(raw) {
 }
 
 export const inviteLink = (code, origin = window.location.origin) => `${origin}/friends?${INVITE_PARAM}=${code}`;
-
-// Код из ссылки запоминаем до входа: после регистрации человек попадёт сразу к добавлению.
-export function rememberPendingCode(code) {
-  try { if (code) localStorage.setItem(PENDING_KEY, code); } catch { /* приватный режим */ }
-}
-// Есть ли код, который ждёт добавления (не забирая его).
-export function hasPendingCode() {
-  try { return Boolean(localStorage.getItem(PENDING_KEY)); } catch { return false; }
-}
-export function takePendingCode() {
-  try {
-    const code = localStorage.getItem(PENDING_KEY);
-    localStorage.removeItem(PENDING_KEY);
-    return code || '';
-  } catch { return ''; }
-}
 
 const ERRORS = {
   code_not_found: 'Такого кода нет. Проверь буквы и цифры.',

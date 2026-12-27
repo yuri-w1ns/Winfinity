@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/authContext';
 import { resetUserData, deleteAccount } from '../lib/resetData';
 import { supabase } from '../lib/supabaseClient';
-import { uploadImage, removeOwnImage, MAX_UPLOAD_BYTES, IMAGE_ACCEPT, isAllowedImage } from '../lib/imageUpload';
+import { uploadImage, removeOwnImage, MAX_UPLOAD_BYTES, IMAGE_ACCEPT, isAllowedImage, shrinkImage } from '../lib/imageUpload';
 import { DEFAULT_BACKGROUND, GRADIENT_BACKGROUND, useAppStore } from '../store/useAppStore';
 import Mascot, { MASCOT_NAME } from './onboarding/Mascot';
 import Avatar from './ui/Avatar';
@@ -158,6 +158,8 @@ const Settings = ({
             return;
         }
         if (canUseStorage) {
+            // Сначала уменьшаем: фото с телефона в 8 МБ после сжатия весит пару сотен КБ.
+            file = await shrinkImage(file, kind);
             if (file.size > MAX_UPLOAD_BYTES) {
                 alertDialog({ title: 'Файл слишком большой', message: `Максимум ${MAX_UPLOAD_BYTES / 1024 / 1024} МБ.` });
                 return;

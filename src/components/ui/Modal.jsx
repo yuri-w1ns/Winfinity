@@ -7,6 +7,12 @@ import { createPortal } from 'react-dom';
 //
 // className — вид самого окна (размер, фон, скругление), он у модалок разный.
 // align="bottom" — на телефоне окно выезжает снизу, с sm — по центру.
+// Открытые окна по порядку. Окно поверх окна (например, «Закрыть без сохранения?»
+// над заметкой): Esc и Tab обрабатывает только верхнее. Раньше Esc ловили оба,
+// и закрывалось сразу два окна (или нижнее снова спрашивало подтверждение).
+const modalStack = [];
+const isTopModal = (panel) => modalStack[modalStack.length - 1] === panel;
+
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export default function Modal({ onClose, label, className = '', align = 'center', children }) {
@@ -24,14 +30,17 @@ export default function Modal({ onClose, label, className = '', align = 'center'
   useEffect(() => {
     const previous = previousFocus.current;
     const panel = panelRef.current;
+    modalStack.push(panel);
     // Фокус в окно, если внутри ещё ничего не сфокусировано: autoFocus у поля важнее,
     // а React ставит его позже этого эффекта, поэтому проверяем в следующем кадре.
     const frame = requestAnimationFrame(() => {
       if (panel && !panel.contains(document.activeElement)) panel.focus();
     });
     const onKey = (e) => {
+      if (!isTopModal(panel)) return;
       // defaultPrevented — Esc уже обработало поле внутри (например, отмена переименования).
       if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault();
         onCloseRef.current?.();
         return;
       }
@@ -54,6 +63,8 @@ export default function Modal({ onClose, label, className = '', align = 'center'
     return () => {
       cancelAnimationFrame(frame);
       document.removeEventListener('keydown', onKey);
+      const at = modalStack.lastIndexOf(panel);
+      if (at !== -1) modalStack.splice(at, 1);
       // Возвращаем фокус, только когда окно правда закрылось (в StrictMode React
       // «снимает» эффект понарошку, а окно остаётся на месте).
       requestAnimationFrame(() => {

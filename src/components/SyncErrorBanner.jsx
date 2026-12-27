@@ -44,7 +44,13 @@ export default function SyncErrorBanner() {
   const isLocal = useAppStore((s) => s.isLocal);
   if (offline && !syncError && !isLocal) {
     return (
-      <div role="status" className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 -translate-x-1/2 z-[10000] px-4 py-2 rounded-full bg-gray-900/85 text-white text-xs font-medium shadow-lg animate-fade-in">
+      // Фон задан явно, как у тостов: в тёмной теме gray-900 становится светлым,
+      // и белый текст на нём не читался (контраст 1.1:1).
+      <div
+        role="status"
+        className="neu-skip fixed bottom-[calc(76px+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 -translate-x-1/2 z-[10000] px-4 py-2 rounded-full text-white text-xs font-medium shadow-lg animate-fade-in"
+        style={{ backgroundColor: 'rgb(23 25 35 / 0.92)', color: '#fff' }}
+      >
         Нет сети. Изменения отправятся, когда она вернётся
       </div>
     );

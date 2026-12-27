@@ -70,7 +70,7 @@ it('buildUserContext: сводка с целями, привычками и на
 
 // ---------- серверная функция ----------
 
-const db = { count: 0, history: [], inserted: null, insertedWith: null, user: { id: 'u1' } };
+const db = { count: 0, history: [], inserted: null, insertedWith: null, user: { id: 'u1' }, refunds: [] };
 vi.mock('@supabase/supabase-js', () => ({
   createClient: (_url, key) => {
     const query = {
@@ -92,15 +92,23 @@ vi.mock('@supabase/supabase-js', () => ({
       auth: { getUser: async (t) => (t === 'good' ? { data: { user: db.user }, error: null } : { data: {}, error: new Error('bad') }) },
       from: () => query,
       // Лимит считает функция в базе: db.count — сколько уже потрачено сегодня.
-      rpc: async (name) => (name === 'consume_ai_quota'
-        ? { data: db.count >= CHAT_DAILY_LIMIT ? -1 : CHAT_DAILY_LIMIT - db.count - 1, error: null }
-        : { data: null, error: new Error('unknown rpc') }),
+      rpc: async (name, args) => {
+        if (name === 'consume_ai_quota') return { data: db.count >= CHAT_DAILY_LIMIT ? -1 : CHAT_DAILY_LIMIT - db.count - 1, error: null };
+        // Вернуть попытку может только сервер (сервисный ключ).
+        if (name === 'refund_ai_quota') { db.refunds.push({ key, args }); return { data: null, error: null }; }
+        return { data: null, error: new Error('unknown rpc') };
+      },
     };
   },
 }));
 
 const mockRes = () => {
-  const res = { statusCode: 0, body: null, headers: {}, chunks: [], ended: false };
+  const res = { statusCode: 0, body: null, headers: {}, chunks: [], ended: false, listeners: {} };
+  res.on = (ev, fn) => { res.listeners[ev] = fn; };
+  res.off = (ev) => { delete res.listeners[ev]; };
+  // Человек закрыл вкладку: соединение оборвалось, ответ не дописан.
+  res.disconnect = () => res.listeners.close?.();
+  Object.defineProperty(res, 'writableEnded', { get: () => res.ended });
   res.status = (c) => { res.statusCode = c; return res; };
   res.json = (b) => { res.body = b; return res; };
   res.setHeader = (k, v) => { res.headers[k] = v; };
@@ -137,7 +145,9 @@ describe('/api/chat', () => {
     process.env.SUPABASE_URL = 'https://x.supabase.co';
     process.env.SUPABASE_ANON_KEY = 'anon';
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'service';
-    Object.assign(db, { count: 0, history: [], inserted: null, insertedWith: null });
+    // Подробности ошибок в ответе — только при отладке; большинство тестов их проверяет.
+    process.env.DEBUG_API = '1';
+    Object.assign(db, { count: 0, history: [], inserted: null, insertedWith: null, refunds: [] });
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -242,10 +252,11 @@ describe('/api/chat', () => {
     expect(res.body.error).toBe('ai_key');
   });
 
-  it('на проде вместо текста ошибки только код', async () => {
+  it('без DEBUG_API вместо текста ошибки только код (и на превью-деплоях тоже)', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 400, text: async () => 'secret details' })));
-    process.env.VERCEL_ENV = 'production';
+    delete process.env.DEBUG_API;
+    process.env.VERCEL_ENV = 'preview';
     try {
       const res = await call({});
       expect(res.statusCode).toBe(502);
@@ -253,6 +264,49 @@ describe('/api/chat', () => {
     } finally {
       delete process.env.VERCEL_ENV;
     }
+  });
+
+  it('Gemini не ответил -> попытка возвращается сервисным ключом', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 503, text: async () => 'overloaded' })));
+    const res = await call({});
+    expect(res.statusCode).toBe(502);
+    expect(db.refunds).toEqual([{ key: 'service', args: { uid: 'u1' } }]);
+  });
+
+  it('ответ дошёл -> попытка не возвращается', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => sse(['{"reply":"ok","tasks":[]}'])));
+    await call({});
+    expect(db.refunds).toEqual([]);
+  });
+
+  it('ключи из Vercel с пробелами и кавычками работают', async () => {
+    process.env.GEMINI_API_KEY = '  "k2"\n';
+    const fetchMock = vi.fn(async () => sse(['{"reply":"ok","tasks":[]}']));
+    vi.stubGlobal('fetch', fetchMock);
+    await call({});
+    expect(fetchMock.mock.calls[0][1].headers['x-goog-api-key']).toBe('k2');
+  });
+
+  it('закрыл вкладку -> запрос к Gemini обрывается, в историю ничего не пишется', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let signal;
+    let res;
+    vi.stubGlobal('fetch', vi.fn(async (_url, opts) => {
+      signal = opts.signal;
+      // Модель «думает», пока её не оборвут.
+      return new Promise((_, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason));
+        setTimeout(() => res.disconnect(), 0);
+      });
+    }));
+    res = mockRes();
+    await handler({ method: 'POST', headers: { authorization: 'Bearer good' }, body: { message: 'Привет' } }, res);
+    expect(signal.aborted).toBe(true);
+    expect(fetch).toHaveBeenCalledTimes(1); // запасные модели уже не пробуем
+    expect(db.inserted).toBeNull();
+    expect(db.refunds).toHaveLength(1);
+    expect(res.ended).toBe(true);
   });
 
   it('пустой ответ -> следующая модель, у всех пусто -> 502 с причиной', async () => {

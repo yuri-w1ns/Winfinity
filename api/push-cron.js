@@ -33,6 +33,15 @@ export async function fetchPaged(makeQuery) {
 
 // Отправка пачками: по одному в цикле рассылка на тысячи подписок упиралась в таймаут.
 const BATCH = 20;
+// Сколько id людей в одном запросе .in(...): фильтр едет в адресе GET-запроса,
+// и при сотнях людей в одном часовом поясе адрес не влезал в лимит (HTTP 414).
+// 60 uuid — около 2,3 КБ адреса.
+export const USER_CHUNK = 60;
+export const chunk = (list, size) => {
+  const out = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+};
 
 // Дата и час «у человека», по его часовому поясу из подписки.
 export function localNow(timeZone, now = new Date()) {
@@ -110,10 +119,16 @@ export async function sendDueReminders(db, now, send) {
   const userIds = [...new Set(due.map((d) => d.sub.user_id))];
   // 9 дней: хватает, чтобы понять, потрачена ли заморозка этой недели.
   const minDay = new Date(now.getTime() - 9 * 86400000).toISOString().slice(0, 10);
-  const [items, comps] = await Promise.all([
-    fetchPaged(() => db.from('items').select('id, user_id, title, icon, completed, repeat_days, due_date').in('user_id', userIds).order('id')),
-    fetchPaged(() => db.from('completions').select('user_id, item_id, kind, day').in('user_id', userIds).gte('day', minDay).order('id')),
-  ]);
+  const items = [];
+  const comps = [];
+  for (const ids of chunk(userIds, USER_CHUNK)) {
+    const [i, c] = await Promise.all([
+      fetchPaged(() => db.from('items').select('id, user_id, title, icon, completed, repeat_days, due_date').in('user_id', ids).order('id')),
+      fetchPaged(() => db.from('completions').select('user_id, item_id, kind, day').in('user_id', ids).gte('day', minDay).order('id')),
+    ]);
+    items.push(...i);
+    comps.push(...c);
+  }
   const byUser = (rows, map) => {
     const m = new Map();
     for (const r of rows || []) {
@@ -129,7 +144,15 @@ export async function sendDueReminders(db, now, send) {
   let removed = 0;
   const deliver = async ({ sub, kind, day }) => {
     // Отмечаем сразу: даже если говорить нечего, позже в этот день этот вид не шлём.
-    await db.from('push_subscriptions').update({ [`last_${kind}`]: day }).eq('endpoint', sub.endpoint);
+    // Отметка с условием «ещё не отмечено сегодня»: если два запуска планировщика
+    // наложились, второй не обновит ни строки и второй раз не пришлёт.
+    const { data: marked, error: markError } = await db.from('push_subscriptions')
+      .update({ [`last_${kind}`]: day })
+      .eq('endpoint', sub.endpoint)
+      .or(`last_${kind}.is.null,last_${kind}.neq.${day}`)
+      .select('endpoint');
+    if (markError) { console.error('push mark failed', markError.message); return; }
+    if (!marked?.length) return;
     const msg = buildReminder(kind, itemsOf.get(sub.user_id) || [], compsOf.get(sub.user_id) || [], day);
     if (!msg) return;
     try {

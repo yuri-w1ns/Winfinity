@@ -127,7 +127,8 @@ function trackBuilder(src) {
     const node = ac.createMediaElementSource(el);
     node.connect(out);
     el.play().catch(() => {});
-    return [{ stop: () => { el.pause(); el.src = ''; } }];
+    // disconnect: иначе узел остаётся в графе звука, и каждая смена трека его копила.
+    return [{ stop: () => { el.pause(); el.src = ''; node.disconnect(); } }];
   };
 }
 
